@@ -56,11 +56,6 @@ async function begin() {
   async function prepareJourney() {
     await checkpoint(53)
     const recall = memory()
-    await opening
-    if (title) {
-      title.draw(performance.now())
-      document.getElementById('boarding')?.classList.add('lit')
-    }
     await checkpoint(65)
     const travel = route()
     travel(0, 0)
@@ -90,6 +85,7 @@ async function begin() {
   const cushion = fitCushion(bench, props.bag)
   const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
 
+  await opening
   await checkpoint(95)
   const game = play(camera, world)
   window.addEventListener('keydown', (e) => {

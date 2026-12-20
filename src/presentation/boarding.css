@@ -4,80 +4,88 @@
   inset: 0;
   overflow: hidden;
   --progress: 0;
-  background:
-    radial-gradient(ellipse at 43% 44%, #50361c50 0, #190f0b66 44%, #090709e6 98%),
-    linear-gradient(148deg, #170d09c9 6%, #c28a444f 29%, #3c291535 37%, #170f0ca6 72%);
+  background: #090809;
 }
 #boarding:not(.transfer):not(.reveal) ~ #game { visibility: hidden }
-#boarding::before, #boarding::after {
+#boarding .movement {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse closest-side, #241a19, #131012 56%, #090809 145%);
+}
+#boarding .movement::after {
   content: '';
   position: absolute;
   inset: 0;
+  background: radial-gradient(ellipse, transparent 40%, #05030644 73%, #050306af);
 }
-#boarding::before {
-  background: radial-gradient(ellipse at 34% 33%, #412e1f, #1d1510 40%, #080709 80%);
-  transition: opacity 1s ease-out;
-}
-#boarding.lit::before { opacity: 0 }
-#boarding::after {
-  background:
-    linear-gradient(148deg, transparent 25%, #ffdf913d 29%, #ffdf9105 32%, #ffdf9124 33%, transparent 43%),
-    radial-gradient(ellipse at 32% 0%, #ffdc8a35, transparent 45%);
-  animation: lamplight 4s ease-in-out infinite alternate;
-}
-#boarding .movement {
+#boarding svg {
   position: absolute;
-  left: 50%;
   top: 50%;
-  width: min(184vw, 135vh);
-  overflow: visible;
+  left: 50%;
   translate: -50% -50%;
-  animation: examine 18s ease-out both;
+  overflow: visible;
 }
-#boarding .outside { opacity: .8 }
-#boarding .rotor {
+#boarding .depth {
+  width: 94vmin;
+  animation: through-time 20s linear infinite;
+  will-change: transform, opacity;
+}
+#boarding .hour, #boarding .minute, #boarding .track, #boarding .pointer { width: 74vmin }
+#boarding .hour, #boarding .minute {
+  animation: sweep 36s linear infinite;
+  animation-delay: -4s;
   will-change: transform;
-  animation: wind-clock linear infinite;
+  filter: drop-shadow(1px 4px 4px #050202c9);
 }
-#boarding .apparitions {
-  filter: blur(1.5px) drop-shadow(0 0 7px #ffd677) drop-shadow(0 0 20px #ffb650);
-  animation: drift 9s ease-in-out infinite alternate;
-}
-#boarding .minute {
+#boarding .minute { animation-duration: 3s; animation-delay: -1.8s }
+#boarding .pivot { width: 4.4vmin }
+#boarding .pointer {
   transform: rotate(calc(var(--progress) * 3.6deg));
-  transition: transform .32s ease-in-out;
+  transition: transform .25s ease;
 }
 #boarding .elapsed {
   stroke-dasharray: 100;
   stroke-dashoffset: calc(100 - var(--progress));
-  transition: stroke-dashoffset .32s ease-in-out;
-  filter: drop-shadow(0 0 4px #ffb446);
+  transition: stroke-dashoffset .25s ease;
+  filter: drop-shadow(0 0 4px #ffc56e);
 }
-#boarding .glint { animation: lamplight 1.5s ease-in-out infinite alternate }
 #boarding.reveal {
   pointer-events: none;
-  animation: to-desk 1s ease-in-out forwards;
+  animation: to-desk .92s ease-out forwards;
 }
+#boarding.reveal .movement { animation: midnight .46s ease-in forwards }
 #boarding.transfer {
   inset: auto 3vmin 3vmin auto;
-  width: clamp(88px, 12vmin, 176px);
+  width: clamp(90px, 12vmin, 176px);
   aspect-ratio: 1;
-  background: none;
+  border-radius: 50%;
   pointer-events: none;
 }
-#boarding.transfer::before, #boarding.transfer::after, #boarding.transfer .outside, #boarding.transfer .apparitions { display: none }
-#boarding.transfer .movement { width: 218%; animation: none }
-#boarding.transfer .elapsed { stroke-width: 14px }
-#boarding.transfer.reveal { animation-duration: .45s }
-@keyframes examine { from { scale: 1.08 } to { scale: 1 } }
-@keyframes wind-clock { to { transform: rotate(1turn) } }
-@keyframes drift {
-  from { opacity: .3; transform: rotate(-9deg) }
-  to { opacity: .86; transform: rotate(9deg) }
+#boarding.transfer .depth { display: none }
+#boarding.transfer .depth:nth-of-type(2) {
+  display: block;
+  width: 90%;
+  animation: none;
 }
-@keyframes lamplight { from { opacity: .44 } to { opacity: 1 } }
-@keyframes to-desk { 0%, 25% { opacity: 1 } 100% { opacity: 0 } }
+#boarding.transfer .hour, #boarding.transfer .minute { width: 76% }
+#boarding.transfer .track, #boarding.transfer .pointer { width: 110% }
+#boarding.transfer .pivot { width: 6% }
+#boarding.transfer .elapsed { stroke-width: 14px }
+#boarding.transfer.reveal { animation-duration: .42s }
+#boarding.transfer.reveal .movement { animation: none }
+@keyframes through-time {
+  0% { transform: rotate(0deg) scale(.21); opacity: 0 }
+  25% { transform: rotate(65deg) scale(.4); opacity: .4 }
+  50% { transform: rotate(130deg) scale(.76); opacity: .8 }
+  75% { transform: rotate(195deg) scale(1.45); opacity: .97 }
+  100% { transform: rotate(260deg) scale(2.76); opacity: 0 }
+}
+@keyframes sweep { to { transform: rotate(1turn) } }
+@keyframes midnight { 0%, 40% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes to-desk { 0%, 52% { opacity: 1 } 100% { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) {
-  #boarding.reveal, #boarding::after, #boarding .movement, #boarding .rotor, #boarding .glint, #boarding .apparitions { animation: none }
-  #boarding::before, #boarding .minute, #boarding .elapsed { transition: none }
+  #boarding .depth, #boarding .minute, #boarding .hour { animation-play-state: paused }
+  #boarding .pointer, #boarding .elapsed { transition: none }
+  #boarding.reveal, #boarding.reveal .movement { animation: none }
 }
