@@ -45,6 +45,15 @@ svg{width:72%;height:72%;filter:drop-shadow(1px 2px 2px #0e0904);transition:tran
 button:hover,button:focus-visible,button[aria-pressed=true]{color:#fff3c5}
 button:hover svg,button:focus-visible svg{transform:translateY(-2px);filter:drop-shadow(0 0 5px #d7954f)}
 button:is(:hover,:focus-visible)::after{content:attr(aria-label);white-space:nowrap;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:15px FolioKR,serif;padding:6px 14px;background:#25150ee8;color:#fff1ca}
+.guide{position:absolute;z-index:4;pointer-events:none;translate:-50% -50%;width:clamp(70px,12vh,148px);aspect-ratio:2.05;border:2px solid #ffd989;border-radius:50%;box-shadow:0 0 4px #652306,inset 0 0 6px #773805;animation:guide 1.45s ease-in-out infinite alternate}
+.guide.card{aspect-ratio:.84;rotate:-5deg}
+.guide::before{content:"";position:absolute;left:50%;top:-1.45em;width:.68em;height:.68em;background:#ffd989;rotate:45deg;box-shadow:0 0 6px #501c04}
+.guide::after{content:"";position:absolute;inset:-4px 1px;border:1px solid #882d16;rotate:-4deg;border-radius:50%}
+@keyframes guide{from{scale:1.08;opacity:.78}
+to{scale:1;opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.guide{animation:none}
+}
 section{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 aside{position:absolute;inset:0;display:grid;place-items:center;font-family:Caslon,serif;letter-spacing:.38em}
 @media(max-width:720px){nav{gap:0}button:first-child::after{transform:translateX(-20%)}button:last-child::after{transform:translateX(-85%)}}
@@ -61,7 +70,7 @@ export function mount(options, detached = false) {
   root.innerHTML =
     '<style>' +
     css +
-    '</style><canvas tabindex="0" aria-label="호손의 수첩"></canvas><div class="shading"></div><aside>VESTIGE</aside><section aria-live="polite"></section><nav hidden></nav>'
+    '</style><i class="guide" hidden></i><canvas tabindex="0" aria-label="호손의 수첩"></canvas><div class="shading"></div><aside>VESTIGE</aside><section aria-live="polite"></section><nav hidden></nav>'
   root.querySelector('nav').innerHTML = tools
     .map(
       ([id, key, name, d]) =>
@@ -79,6 +88,7 @@ export function mount(options, detached = false) {
     document.body.append(box)
     canvas.focus({ preventScroll: true })
   }
+  const guide = get('.guide')
   let magnified = false
   return {
     canvas,
@@ -86,6 +96,13 @@ export function mount(options, detached = false) {
     signal,
     shade,
     help,
+    guide(point, card) {
+      guide.hidden = !point
+      if (!point) return
+      guide.classList.toggle('card', card)
+      guide.style.left = point[0] + 'px'
+      guide.style.top = point[1] + 'px'
+    },
     status(s, narrow, focus, zoom) {
       if (zoom !== undefined) magnified = zoom > 1
       const busy = s?.selected

@@ -1194,6 +1194,15 @@ function build(frame, img, options, shared = false) {
     pose(angle, flip, innerWidth / innerHeight, focus, scale)
     const optical = loupe.draw(dt, uv, reduced)
     r.render(scene, camera)
+    let next = ''
+    if (angle === 1 && !closing && !moving && !inspecting) {
+      if (s.identifying && !s.page) {
+        if (!s.selected) next = s.view === 'G' ? 'pick' : 'G'
+        else if (!s.target) next = s.selected === 'G' ? 'M' : 'G'
+        else next = s.rule ? 'confirm' : 'retry'
+      } else if (s.lesson?.guided && s.lesson.owner && s.page === 1) next = 'callM'
+    }
+    frame.guide(next ? api.project(next) : null, !!cards[next])
     if (!drawn) {
       frame.ready()
       drawn = true

@@ -156,6 +156,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
   }
   function stamp(i) {
     const b = menu.children[i]
+    b.classList.toggle('guided', who.id === 'M' && i === 1 && !locked(i) && !heard.has('M1'))
     b.querySelector('svg')?.remove()
     if (locked(i)) b.insertAdjacentHTML('beforeend', icon('locked'))
     else if (heard.has(who.id + i)) b.insertAdjacentHTML('beforeend', icon('heard'))

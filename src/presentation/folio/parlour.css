@@ -670,3 +670,22 @@ output {
     transition: none !important;
   }
 }
+
+#options button.guided {
+  color: #ffda87;
+  filter: drop-shadow(0 0 5px #c7832a);
+  outline: 1px solid #edbe70;
+  outline-offset: 4px;
+  animation: cueGlow 1.4s ease-in-out infinite alternate;
+}
+#options button.guided.focus {
+  color: #351909;
+  text-shadow: none;
+}
+@keyframes cueGlow {
+  from { outline-color: #edbe7044; }
+  to { outline-color: #ffda87; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #options button.guided { animation: none; }
+}
