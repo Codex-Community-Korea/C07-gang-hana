@@ -8,14 +8,12 @@ import { evening } from './evening'
 import { railway } from './railway'
 import './title.css'
 
-export function titleScreen(renderer, img, prefs) {
+export function titleScreen(renderer, img) {
   const splash = document.getElementById('splash')
   const start = document.getElementById('start')
   const full = document.getElementById('fullStart')
   const veil = document.getElementById('veil')
-  const { base, settings } = preferencesPage(img, prefs, !full.hidden)
-  full.hidden = true
-  const audio = folioAudio(prefs.muted, () => {})
+  let base, prefs, audio
   const left = paint(W, H), home = leaf(img, false), right = paint(W, H)
   const reverse = leaf(img, true)
   frontispiece(reverse)
@@ -42,13 +40,14 @@ export function titleScreen(renderer, img, prefs) {
     splash.append(el)
     return el
   }
-  start.textContent = '게임 시작'
   const menu = [{ el: start, y: 399 }, { el: button('설정'), y: 480 }]
-  const options = settings.map(row => ({ ...row, el: button(row.label) }))
-  options.push({ el: button('돌아가기'), y: 503 })
-  const controls = [...menu, ...options]
+  menu[1].el.hidden = true
+  const options = []
+  const controls = [...menu]
   const current = () => target ? options : menu
   splash.classList.add('desk')
+  right.drawImage(home.canvas, 0, 0, W, H)
+  option(right, start.textContent, 430, false, 24)
 
   function print() {
     if (departing) {
@@ -96,16 +95,29 @@ export function titleScreen(renderer, img, prefs) {
     turn(1, false)
   }, true)
   listen(menu[1].el, 'click', e => turn(1, !e.detail))
-  listen(options.at(-1).el, 'click', e => turn(0, !e.detail))
-  for (const row of controls) {
+  function bind(row) {
     if (row.change) listen(row.el, 'click', e =>
       change(row, e.detail && e.clientX < row.el.getBoundingClientRect().left + row.el.offsetWidth*.67 ? -1 : 1))
     for (const event of ['pointerenter','pointerleave','focus','blur'])
       listen(row.el, event, () => { if (page === target) print() })
   }
+  function ready(preferences) {
+    prefs = preferences
+    const pageStock = preferencesPage(img, prefs, !full.hidden)
+    base = pageStock.base
+    full.hidden = true
+    audio = folioAudio(prefs.muted, () => {})
+    start.textContent = '게임 시작'
+    options.push(...pageStock.settings.map(row => ({ ...row, el: button(row.label) })))
+    options.push({ el: button('돌아가기'), y: 503 })
+    controls.push(...options)
+    listen(options.at(-1).el, 'click', e => turn(0, !e.detail))
+    controls.forEach(bind)
+    reveal()
+  }
   listen(window, 'resize', () => { dirty = true })
   listen(window, 'keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
+    if (!prefs || e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
     const key = e.code
     if (!['Enter','Space','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(key)) return
     e.stopImmediatePropagation()
@@ -124,7 +136,6 @@ export function titleScreen(renderer, img, prefs) {
       } else turn(+(step === 1),true)
     } else rows[(i + step + rows.length) % rows.length].el.focus()
   }, true)
-  reveal()
 
   function align(el, y) {
     const pt = (x, offset) => new T.Vector3(x, H/2-y+offset, 14).applyMatrix4(book.matrixWorld).project(camera)
@@ -190,6 +201,7 @@ export function titleScreen(renderer, img, prefs) {
   }
   return {
     draw,
+    ready,
     get departing() {
       return departing && page < 1
     },

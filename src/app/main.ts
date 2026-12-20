@@ -43,6 +43,11 @@ async function begin() {
     showTitle ? stock().catch(() => null) : null,
     textures, loadPrint(), lightField(), localVisibility(props),
   ])
+  let title = paperStock && titleScreen(renderer, paperStock)
+  if (title) {
+    title.draw(performance.now())
+    renderer.setAnimationLoop(title.draw)
+  }
   props.lamp.userData.bake = true
   await atlas.apply(room)
   await recall.mount()
@@ -74,7 +79,7 @@ async function begin() {
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
   const step = frameLoop(renderer, camera, world, game, travel, render)
-  let title = paperStock && titleScreen(renderer, paperStock, game.preferences)
+  title?.ready(game.preferences)
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [
@@ -192,6 +197,7 @@ async function begin() {
   } else renderer.setAnimationLoop(draw)
 }
 begin().catch((error) => {
+  renderer.setAnimationLoop(null)
   console.error(error)
   unavailable('객실을 불러오지 못했습니다. 게임 파일이 온전히 저장됐는지 확인해 주세요.')
 })
