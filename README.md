@@ -2,6 +2,10 @@
 
 **사물의 시간을 되감아 증언의 모순을 밝히는 3D 추리 어드벤처**
 
+## [▶ VESTIGE 바로 플레이](https://kh32-7.github.io/Vestige/)
+
+제작자 강한아의 [개인 GitHub 저장소](https://github.com/KH32-7/Vestige)에서 GitHub Pages로 배포했습니다. PC에서 Chrome 또는 Edge로 열면 설치 없이 플레이할 수 있습니다.
+
 Campus War: AI Game Build · 2026년 12월 20일 · 서울대학교 39동
 
 | 조 | 팀 번호 | 팀명 | 제작자 |
