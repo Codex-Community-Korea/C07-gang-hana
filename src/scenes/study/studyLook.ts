@@ -6,6 +6,8 @@ export function studyLook(lens: T.PerspectiveCamera, door: T.Group, blocked: (x:
     up = new T.Vector3(0, 1, 0)
   const fixtures = [
     [-3.6, -1.69, -1.661, 0.56],
+    [-1.95, -1.219, 0.79, 1.386],
+    [-1.665, -0.992, 1.386, 1.913],
     [-1.75, -0.394, -2.451, -1.023],
     [0.55, 1.969, -2.352, -1.043],
     [1.87, 2.196, -2.584, -2.133],

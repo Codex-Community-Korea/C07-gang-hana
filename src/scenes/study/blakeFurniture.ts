@@ -536,16 +536,34 @@ export function furnish(shell: Obj, kit) {
   light(desk, 0.793, 0.817, -0.21)
   stack(desk, -0.795, 0.817, -0.183, 4)
   writingSet(desk, { aged, post, olive, wine })
-  const chairBack = group(shell, -3.131, 0, -0.51)
-  chairBack.rotation.y = 1.34
+  const fallen = group(shell, -1.732, 0, 0.871)
+  fallen.rotation.y = -1.073
+  const chairBack = group(fallen, 0, 0.313, 0)
+  chairBack.rotation.z = -PI / 2 - 0.024
+  const detail = group(shell.parent!)
+  detail.position.copy(fallen.position)
+  detail.rotation.copy(fallen.rotation)
+  const trimChair = group(detail)
+  trimChair.position.copy(chairBack.position)
+  trimChair.rotation.copy(chairBack.rotation)
+  shadow(detail, 0.46, 0.017, 0, 1.15, 0.85, 0.49)
+  shadow(detail, 0.447, 0.017, 0, 0.27, 0.77, 0.85)
+  shadow(detail, 0.574, 0.017, -0.211, 1.48, 0.23, 0.62)
   box(chairBack, post, 0, 0.447, 0, 0.579, 0.084, 0.536, 0.028)
   box(chairBack, wine, 0, 0.512, 0, 0.562, 0.094, 0.499, 0.047, 4)
   for (const s of [-1, 1]) {
+    box(trimChair, oak, s * 0.24, 0.376, 0, 0.037, 0.069, 0.434, 0.008)
+    box(trimChair, post, 0, 0.376, s * 0.219, 0.475, 0.064, 0.039, 0.008)
+    for (let i = -5; i <= 5; i++) ball(trimChair, aged, s * 0.28, 0.51, 0.037 * i, 0.006)
     turn(chairBack, post, s * 0.241, 0, 0.219, 0.042, 0.416)
     turn(chairBack, post, s * 0.241, 0, -0.219, 0.043, 1.118)
   }
   for (let j = -3; j <= 3; j++) turn(chairBack, oak, 0.061 * j, 0.451, -0.222, 0.021, 0.521)
   box(chairBack, post, 0, 1.021, -0.227, 0.56, 0.138, 0.056, 0.02)
+  box(trimChair, oak, 0, 0.651, -0.221, 0.476, 0.042, 0.035, 0.007)
+  box(trimChair, post, 0, 1.021, -0.256, 0.557, 0.137, 0.012, 0.006)
+  box(trimChair, burl, 0, 1.021, -0.195, 0.412, 0.096, 0.011, 0.005)
+  frame(trimChair, aged, 0, 1.021, -0.188, 0.395, 0.077, 0.003)
   const globe = group(shell, 2.647, 0, -1.739)
   turn(globe, post, 0, 0, 0, 0.136, 0.741)
   for (let j = 0; j < 3; j++) {
