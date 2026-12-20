@@ -1558,8 +1558,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       )
       el('veil').hidden = true
       if (walk.active) {
+        const { position } = obj.study.lens
+        const { x, z } = position
         if (!folio && !openingFolio && !meeting && !inquiry.busy && !inquiry.time.assist)
           walk.move(keys, dt, cam.aspect)
+        snd.journey('study', dt, position.x !== x || position.z !== z)
       } else if (elapsed > 4.86) el('end').hidden = false
     }
     if (state === 'room' || state === 'wake') {
