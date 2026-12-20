@@ -82,7 +82,8 @@ function body(car, { iron, steel, brass, wood, claret, cream }) {
     [0.206, 9.61, 0.012, 0.064, brass],
     [1.076, 9.61, 0.108, 0.053, wood],
     [1.117, 9.61, 0.016, 0.083, brass],
-    [1.144, 9.61, 0.054, 0.02, cream],
+    [1.188, 9.61, 0.13, 0.02, cream],
+    [2.501, 9.61, 0.115, 0.02, cream],
     [2.565, 11.876, 0.112, 0.041, wood],
     [2.623, 11.888, 0.025, 0.073, brass],
     [2.664, 11.895, 0.051, 0.082, iron],
@@ -93,7 +94,7 @@ function body(car, { iron, steel, brass, wood, claret, cream }) {
   box(car, claret, 0, 0.601, -0.036, 9.65, 1.114, 0.115)
   for (let i = 0; i <= 8; i++) {
     const x = -4.8 + i * 1.2
-    box(car, cream, x, 1.848, -0.012, 0.226, 1.397, 0.145)
+    box(car, cream, x, 1.848, -0.018, 0.308, 1.397, 0.145)
     box(car, wood, x, 0.614, 0.034, 0.09, 0.836, 0.04)
     box(car, claret, x, 1.34, 0.058, 0.072, 2.55, 0.041)
     for (const s of [-1, 1]) box(car, brass, x + s * 0.028, 1.35, 0.081, 0.006, 2.487, 0.009)
@@ -171,6 +172,24 @@ function salon(car, mats) {
     upholstery(unit, mats, s)
     const wall = group(unit, s * 1.143, 1.945, -1.293)
     wall.rotation.y = (-s * PI) / 2
+    for (const z of [0.076, 0.214, 0.335]) rod(wall, brass, [-1.074, 0.289, z], [1.074, 0.289, z], 0.009, 7)
+    for (const x of [-1.047, 0.011, 1.047]) {
+      wire(
+        wall,
+        brass,
+        [
+          [x, 0.115, 0.018],
+          [x, 0.157, 0.133],
+          [x, 0.223, 0.284],
+          [x, 0.303, 0.359],
+          [x, 0.375, 0.357],
+        ],
+        0.012,
+        false,
+        10,
+        6,
+      )
+    }
     flat(wall, lining, 0, 0, 0, 2.411, 1.159)
     box(wall, brass, 0, 0.246, 0.014, 2.327, 0.01, 0.009)
     box(wall, brass, 0, -0.298, 0.014, 2.327, 0.01, 0.009)
@@ -180,6 +199,8 @@ function salon(car, mats) {
     }
     for (const h of [0.32, -0.315]) box(wall, oak, 0, h, 0.013, 2.33, 0.06, 0.044)
     const x = s * 0.585
+    box(wall, mats.claret, -0.431, 0.387, 0.167, 0.636, 0.182, 0.274, 0.033, 1)
+    for (const x of [-0.633, -0.266]) box(wall, brass, x, 0.388, 0.169, 0.026, 0.189, 0.278, 0.01, 1)
     box(unit, wood, x, 1.547, -2.43, 1.07, 1.424, 0.07)
     box(unit, brass, x, 1.549, -2.391, 0.973, 1.306, 0.012)
     flat(unit, shade, x, 1.549, -2.383, 0.938, 1.275)
@@ -213,7 +234,17 @@ function salon(car, mats) {
     cylinder(drape, brass, -s * 0.063, 0.419, 0.019, 0.006, 0.071, 0.019, 8)
     rod(unit, brass, [s * 0.58, 2.438, -0.121], [s * 1.097, 2.438, -0.121], 0.012)
   }
-  const lamp = group(unit, 0.196, 1.99, -0.793)
+  const lamp = group(unit, 0.268, 1.978, -0.698)
+  const board = group(unit, 0, 0.983, -0.524)
+  box(board, oak, 0, 0, 0, 0.918, 0.065, 0.67, 0.031, 1)
+  box(board, brass, 0, -0.014, 0, 0.922, 0.012, 0.672, 0.005, 1)
+  cylinder(board, brass, 0, -0.415, 0, 0.054, 0.807, 0.085, 12)
+  cylinder(board, brass, 0.108, 0.048, -0.124, 0.096, 0.023, 0.103, 16)
+  cylinder(board, brass, 0.108, 0.173, -0.124, 0.014, 0.247, 0.038, 10)
+  cylinder(board, mats.hide, 0.108, 0.365, -0.124, 0.123, 0.142, 0.168, 22)
+  cylinder(board, glow, 0.108, 0.296, -0.124, 0.161, 0.012, 0.167, 22)
+  ball(board, brass, 0.108, 0.441, -0.124, 0.026, 0.026, 0.026, 9)
+  box(board, shade, -0.175, 0.043, 0.062, 0.279, 0.017, 0.353, 0.006, 1).rotation.y = 0.27
   cylinder(lamp, brass, 0, 0.39, 0, 0.018, 0.463, 0.018, 10)
   ball(lamp, glow, 0, 0.016, 0, 0.142, 0.161, 0.142, 16)
   cylinder(lamp, brass, 0, 0.141, 0, 0.048, 0.079, 0.158, 20)
@@ -248,14 +279,43 @@ export function* railcar(scene, mats) {
   const materials = { ...mats, cream, claret, hide, velvet, glow, shade, glass: sheet() }
   body(car, materials)
   yield
-  panel(car, materials)
-  yield
   salon(car, materials)
   yield
   vestibule(car, materials)
   runningGear(car, materials)
   yield
   combine(car)
+  const next = car.clone()
+  next.position.z -= 12
+  next.traverse((o) => {
+    o.castShadow = false
+  })
+  scene.add(next)
+  yield
+  panel(car, materials)
+  yield
+  const frame = group(next)
+  box(frame, mats.wood, 0, 0.617, 0.041, 1.016, 0.789, 0.049, 0.017, 1)
+  box(frame, claret, 0, 0.617, 0.066, 0.963, 0.753, 0.024, 0.008, 1)
+  for (const s of [-1, 1]) {
+    box(frame, mats.oak, 0.481 * s, 1.856, 0.021, 0.097, 1.392, 0.129, 0.017, 1)
+    box(frame, mats.oak, 0, 1.856 + s * 0.648, 0.021, 0.902, 0.097, 0.129, 0.017, 1)
+    box(frame, mats.brass, s * 0.444, 1.867, 0.093, 0.014, 1.226, 0.018)
+    box(frame, mats.brass, 0, 1.868 + s * 0.593, 0.093, 0.893, 0.015, 0.018)
+    box(frame, mats.brass, s * 0.468, 0.621, 0.082, 0.011, 0.699, 0.009)
+    box(frame, mats.brass, 0, 0.621 + s * 0.349, 0.082, 0.936, 0.011, 0.009)
+  }
+  box(frame, mats.wood, 0, 2.172, 0.033, 0.911, 0.047, 0.083)
+  flat(frame, materials.glass, 0, 1.862, 0.029, 0.9, 1.285)
+  repeat(
+    next,
+    frame,
+    Array.from({ length: 8 }, (_, i) => (i - 3.5) * 1.2),
+  )
+  const end = next.clone()
+  end.position.z = car.position.z + 12
+  scene.add(end)
+  yield
   coaches(scene, materials)
 }
 
@@ -398,14 +458,13 @@ function runningGear(car, { iron, steel, brass }) {
 }
 
 function coaches(scene, mats) {
-  const { wood, oak, brass, claret } = mats
-  const coach = group(scene, 3.74, 0, -12.66)
+  const { wood, oak, brass } = mats
+  const coach = group(scene, 3.74, 0, -24.66)
   coach.rotation.y = -PI / 2
   const glass = glazing(true)
   body(coach, mats)
-  for (let i = 0; i < 10; i++) {
+  for (let i = 1; i < 9; i++) {
     const x = (i - 4.5) * 1.2
-    if (i === 0 || i === 9) box(coach, claret, x, 1.346, -0.027, 1.011, 2.62, 0.08)
     box(coach, wood, x, 1.855, 0.028, 1.026, 1.41, 0.066)
     box(coach, oak, x, 1.855, 0.065, 0.959, 1.312, 0.03)
     flat(coach, glass[i % 3], x, 1.856, 0.09, 0.879, 1.199)
@@ -416,7 +475,8 @@ function coaches(scene, mats) {
     }
   }
   combine(coach)
-  for (const z of [-24.66, -36.66, 11.34, 23.34]) {
+  for (const x of [-5.352, 5.352]) box(coach, wood, x, 1.357, 0, 1.045, 2.6, 0.116)
+  for (const z of [-36.66, 23.34]) {
     const copy = coach.clone()
     copy.position.z = z
     copy.traverse((o) => {
