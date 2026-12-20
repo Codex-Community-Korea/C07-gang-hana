@@ -188,7 +188,9 @@ export function writingSet(desk, { aged, post, olive, wine }) {
   box(ledger, leaves, 0, 0.026, 0, 0.335, 0.0398, 0.374, 0.002)
   for (let j = 0; j < 7; j++) {
     const y = 0.0085 + 0.00538 * j
-    box(ledger, leaves, 0.1665, y, 0, 0.004 + rnd() * 0.002, 0.0049, 0.371, 0.0008)
+    const signature = box(ledger, leaves, 0.1665, y, 0, 0.004 + rnd() * 0.002, 0.0049, 0.371, 0.0008)
+    signature.position.x -= 0.0022 * sin((PI * j) / 6)
+    signature.rotation.y = 0.005 * sin(j * 4.2)
   }
   box(ledger, wine, 0, 0.049, 0, 0.351, 0.006, 0.386, 0.003)
   box(ledger, wine, -0.166, 0.026, 0, 0.031, 0.052, 0.389, 0.014, 5)
@@ -211,6 +213,36 @@ export function writingSet(desk, { aged, post, olive, wine }) {
         }
         c.restore()
       }
+    c.save()
+    c.translate(512, 512)
+    for (let edge = 0; edge < 4; edge++) {
+      c.rotate(PI / 2)
+      c.lineWidth = 2
+      c.beginPath()
+      c.moveTo(-374, -455)
+      c.bezierCurveTo(-372, -409, -398, -386, -455, -374)
+      c.moveTo(-398, -425)
+      c.bezierCurveTo(-306, -310, -275, -472, -343, -423)
+      c.moveTo(-425, -398)
+      c.bezierCurveTo(-310, -306, -472, -275, -423, -343)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(-362, -446)
+      c.lineTo(-55, -446)
+      c.quadraticCurveTo(-26, -446, 0, -414)
+      c.quadraticCurveTo(26, -446, 55, -446)
+      c.lineTo(362, -446)
+      c.stroke()
+      for (const s of [-1, 1]) {
+        c.beginPath()
+        c.ellipse(s * 18, -442, 14, 4, -s * 0.42, 0, tau)
+        c.fill()
+      }
+    }
+    c.restore()
+    c.shadowColor = '#391703'
+    c.shadowOffsetY = 2.5
+    c.shadowBlur = 2
     c.font = 'bold 71px Georgia'
     c.textAlign = 'center'
     c.fillText('RELIEF FUND', 512, 351)
@@ -228,6 +260,8 @@ export function writingSet(desk, { aged, post, olive, wine }) {
     new T.MeshStandardMaterial({
       transparent: true,
       map: label,
+      bumpMap: label,
+      bumpScale: 0.00034,
       metalness: 0.57,
       roughness: 0.41,
       depthWrite: false,
@@ -239,11 +273,23 @@ export function writingSet(desk, { aged, post, olive, wine }) {
     0.378,
   ).rotation.x = -PI / 2
   shadow(ledger, 0, -0.0003, 0, 0.511, 0.54, 0.79)
-  const ribbon = paint('#752920', 0.91)
+  const silk = canvas(96, 256, (c) => {
+    c.fillStyle = '#792929'
+    c.fillRect(0, 0, 96, 256)
+    for (let y = 0; y < 256; y += 3) {
+      c.fillStyle = '#d4826450'
+      c.fillRect(0, y, 96, 1)
+      c.fillStyle = '#4e15167d'
+      c.fillRect(0, y + 1, 96, 1)
+    }
+    c.fillStyle = '#cba567'
+    for (const x of [6, 12, 82, 88]) c.fillRect(x, 0, 2, 256)
+  })
+  const ribbon = paint('#ffffff', 0.75, 0, silk, { bumpMap: silk, bumpScale: 0.00009 })
   surface(ledger, ribbon, 3, 26, (u, v) => [
     0.07 + (u - 0.5) * 0.016 - 0.013 * sin(PI * v),
-    0.018 - 0.017 * v + 0.002 * sin(v * 5),
-    0.183 + 0.081 * v,
+    0.018 - 0.015 * v + 0.0015 * sin(v * 5) + 0.0013 * cos(tau * u),
+    0.183 + 0.081 * v - 0.009 * (1 - Math.abs(2 * u - 1)) * v ** 12,
   ]).material.side = T.DoubleSide
   const ink = group(desk, 0.673, 0.8166, 0.206)
   const bottle = paint('#17302b', 0.134, 0.33, undefined, { bumpMap: wear, bumpScale: 0.00031 })
@@ -316,10 +362,37 @@ export function writingSet(desk, { aged, post, olive, wine }) {
     const q = group(tray, i * 0.022, 0.02, i * 0.014)
     q.rotation.y = 0.04 * i
     const handle = i < 0 ? black : trim
-    rod(q, handle, [0, 0, -0.115], [0, 0, 0.059], 0.0081, 24)
+    lathe(
+      q,
+      handle,
+      0,
+      0,
+      0,
+      [
+        [0.0081, -0.115],
+        [0.0081, -0.093],
+        [0.007, 0.027],
+        [0.0082, 0.059],
+      ],
+      16,
+    ).rotation.x = PI / 2
     ball(q, handle, 0, 0, -0.115, 0.0081, 0.0081, 0.009)
     for (let z of [-0.097, -0.093, 0.046, 0.057]) ring(q, bright, 0, 0, z, 0.0082, 0.0009)
-    rod(q, aged, [0, 0, 0.059], [0, 0, 0.082], 0.0078, 28)
+    lathe(
+      q,
+      aged,
+      0,
+      0,
+      0,
+      [
+        [0.0082, 0.059],
+        [0.0085, 0.061],
+        [0.0068, 0.077],
+        [0.0071, 0.08],
+        [i > 0 ? 0 : 0.008, 0.082],
+      ],
+      14,
+    ).rotation.x = PI / 2
     if (i < 0) {
       rod(q, handle, [0, 0, 0.082], [0, 0, 0.112], 0.009, 24)
       ball(q, handle, 0, 0, 0.112, 0.009)
@@ -334,11 +407,31 @@ export function writingSet(desk, { aged, post, olive, wine }) {
         0.0017,
       )
     } else {
-      const nib = surface(q, bright.clone(), 18, 26, (u, v) => [
-        (u - 0.5) * (0.012 + 0.006 * sin(1.61 * PI * v)) * (1 - v ** 4),
-        0.004 * cos((u - 0.5) * 2.6),
-        0.08 + 0.031 * v,
-      ])
+      const emboss = canvas(128, 256, (c) => {
+        c.fillStyle = '#f3dfbf'
+        c.fillRect(0, 0, 128, 256)
+        c.strokeStyle = '#725137'
+        c.lineWidth = 3
+        for (const s of [-1, 1]) {
+          c.beginPath()
+          c.moveTo(64, 111)
+          c.bezierCurveTo(64 + s * 44, 144, 64 + s * 51, 178, 64 + s * 34, 234)
+          c.moveTo(64, 212)
+          c.bezierCurveTo(64 + s * 44, 214, 64 + s * 18, 158, 64, 192)
+          c.stroke()
+        }
+      })
+      const nib = surface(
+        q,
+        paint('#ffce85', 0.24, 0.83, emboss, { bumpMap: emboss, bumpScale: 0.000093 }),
+        18,
+        26,
+        (u, v) => [
+          (u - 0.5) * (0.012 + 0.006 * sin(1.61 * PI * v)) * (1 - v ** 4),
+          0.004 * cos((u - 0.5) * (2.8 - 2.7 * v ** 3)),
+          0.08 + 0.031 * v,
+        ],
+      )
       nib.material.side = T.DoubleSide
       ball(q, black, 0, 0.004, 0.095, 0.0013, 0.00016, 0.0017)
       rod(q, black, [0, 0.0041, 0.096], [0, 0.0041, 0.111], 0.00014)
