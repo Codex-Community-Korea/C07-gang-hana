@@ -185,6 +185,7 @@ export function field(ctx) {
       }
     }
     if (!fixed && !bank) take()
+    if (fixed) ctx.inspectTrace(id)
     const detach = handleInspection(
       modal,
       (dx, dy) => {
@@ -202,6 +203,7 @@ export function field(ctx) {
     )
     cleanup = () => {
       detach()
+      if (fixed) ctx.narrator.stop()
       if (hand) ctx.holdItem(null)
       hand?.dispose()
       hand = null

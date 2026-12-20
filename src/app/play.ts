@@ -33,7 +33,8 @@ import { visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
 import { narration } from '../presentation/voice'
-import { thoughts } from '../cases/blake/dialogue'
+import { carriageThoughts, studyThoughts, thoughts } from '../cases/blake/dialogue'
+import '../presentation/thought.css'
 import { stage, eyeCam, held } from '../engine/render/film'
 const clamp = T.MathUtils.clamp,
   smooth = (t: number) => T.MathUtils.smoothstep(t, 0, 1)
@@ -222,7 +223,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   stage.add(rim)
   const small = () => innerWidth < 901 || innerWidth / innerHeight < 1.4 || innerHeight < 601
   const by = (i: string) => obj[i] as T.Object3D
-  const narrator = narration(updateReading)
+  const subtitle = document.createElement('p')
+  subtitle.id = 'hawthorne-thought'
+  subtitle.setAttribute('aria-live', 'polite')
+  document.body.append(subtitle)
+  const narrator = narration(updateReading, (line: string) => {
+    subtitle.textContent = line
+  })
   const audio = () => {
     snd.mute()
     if (snd.muted) narrator.stop()
@@ -234,9 +241,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     el('notice').style.opacity = '1'
     timer = setTimeout(() => (el('notice').style.opacity = '0'), duration)
   }
-  function reflect(cue: number) {
-    tip(thoughts[cue], 4200)
-    if (!snd.muted) narrator.say(cue, 120, true)
+  function reflect(cue: number, delay = 320) {
+    if (!cue || narrator.active === cue) return
+    narrator.say(cue, delay, true, { subtitle: thoughts[cue], muted: snd.muted })
+  }
+  function readLetter(cue: number, delay = 0) {
+    if (snd.muted) return
+    narrator.say(cue, delay, false, { onEnd: cue === 1 ? () => reflect(64, 750) : undefined })
   }
   const log = (item: string) => {
     if (notes[item]) discover.add(item)
@@ -276,14 +287,16 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   function toggleReading(cue: number) {
     if (snd.muted || !cue) return
     if (narrator.active === cue) narrator.stop()
-    else narrator.say(cue)
+    else readLetter(cue)
   }
   const inquiry = field({
     narrator,
+    inspectTrace: (name: string) => reflect(studyThoughts[name]),
     holdItem(item: typeof studyItem) {
       narrator.stop()
       studyItem = item
-      if (item?.id === 'L' && !snd.muted) narrator.say(2, 380)
+      if (item?.id === 'L') readLetter(2, 380)
+      else if (item) reflect(studyThoughts[item.id])
       handPage = 0
       lastRead = ''
       el('game').classList.toggle('study-item', !!item)
@@ -403,7 +416,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   async function showFolio(inStudy: boolean, restoreLook = false) {
     if (openingFolio || folio) return
-    narrator.stop()
+    if (inStudy || narrator.active !== carriageThoughts.journal) narrator.stop()
     let temporal = ''
     inquiry.hide()
     openingFolio = true
@@ -459,6 +472,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         onClose: done,
       })
       openingFolio = false
+      if (!inStudy) reflect(carriageThoughts.journal)
       lastStatement = ''
     } catch (error) {
       done()
@@ -503,8 +517,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     const lines = what === 'study' ? studyItem?.lines : reading[what] || copy[what]
     if (!lines) return
     const cue = what === 'letter' ? 1 : what === 'study' ? letterCue() : 0
-    if (!cue) narrator.stop()
-    else if (fromNote && !snd.muted) narrator.say(cue)
+    if (what === 'study' && studyItem?.id === 'K') reflect(studyThoughts.medical)
+    else if (fromNote && cue) readLetter(cue)
+    else if (!cue && (fromNote || what === 'help')) narrator.stop()
     el('leaf').hidden = false
     const issue = what.startsWith('article')
     const sheet = el('book')
@@ -793,6 +808,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     keys.clear()
     if (item === 'lamp') {
       lit = !lit
+      if (lit) reflect(63)
       globals.bulbGI.value = Number(lit)
       obj.light.intensity = lit ? 0.4 : 0
       obj.glass.emissiveIntensity = lit ? 2.8 : 0.48
@@ -802,6 +818,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (item === 'bag' && !obj.bag.visible) return
     if (item === 'door') {
       doorOpen = inquiry.solved || !doorOpen
+      if (doorOpen && !inquiry.solved) reflect(65)
       return
     }
     if (item === 'clock') {
@@ -811,10 +828,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       else tip(notes.clock)
       return
     }
-    if (item === 'plaid') {
-      reflect(52)
-      return
-    }
+    if (carriageThoughts[item]) reflect(carriageThoughts[item])
     if (!extent[item]) return
     if (locked()) centrePointer()
     id = item
@@ -860,7 +874,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       obj.identity.position.set(0.003, 0.1898, 0.005)
       obj.identity.rotation.set(-PI / 2, 0, 0)
     }
-    if (id === 'watch' && !discover.has('watch') && discover.has('clock')) reflect(51)
+    if (id === 'watch' && !discover.has('watch')) reflect(discover.has('clock') ? 51 : 61)
     if (id === 'ticket' || id === 'watch') log(id)
     actions()
   }
@@ -971,6 +985,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         reflect(53)
         return
       }
+      narrator.stop()
       state = 'memory'
       mag = 1
       ty = Math.round(y / (2 * PI)) * 2 * PI
@@ -987,8 +1002,12 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     open = !open
+    if (id === 'article') {
+      if (open && !inquiry.solved) reflect(62, 780)
+      else narrator.stop()
+    }
     if (id === 'letter') {
-      if (open && !snd.muted) narrator.say(1, 920)
+      if (open) readLetter(1, 920)
       else narrator.stop()
     }
     orient()
@@ -1521,6 +1540,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       if (elapsed > 3.89) {
         el('veil').hidden = true
         state = 'room'
+        reflect(54, 100)
         elapsed = 0
         el('hud').hidden = false
       }

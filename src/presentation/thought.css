@@ -1,0 +1,23 @@
+#hawthorne-thought {
+  position: fixed;
+  z-index: 2147483646;
+  top: max(3.8vh, 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+  margin: 0;
+  padding: .42em 1.5em;
+  box-sizing: border-box;
+  font: 500 clamp(16px, 1.45vw, 26px)/1.55 FolioKR, Carriage, serif;
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+  color: #fff3dc;
+  text-shadow: 0 1px 4px #100906;
+  background: linear-gradient(90deg, transparent, #170f0be0 9%, #170f0be0 91%, transparent);
+  pointer-events: none;
+}
+#hawthorne-thought:empty {
+  display: none;
+}

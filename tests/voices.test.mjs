@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import test from 'node:test'
 import { compare, investigation, links, match, order } from '../src/cases/blake/case.js'
-import { answers, comparisonVoice, greetings, questions, reportVoice, thoughts } from '../src/cases/blake/dialogue.js'
+import {
+  answers, carriageThoughts, comparisonVoice, greetings, questions, reportVoice, studyThoughts, thoughts,
+} from '../src/cases/blake/dialogue.js'
 import { collectCards, judge } from '../src/cases/blake/conclusion.js'
 
 const range = (start, count) => Array.from({ length: count }, (_, i) => start + i)
@@ -10,11 +12,21 @@ const range = (start, count) => Array.from({ length: count }, (_, i) => start + 
 test('each letter, conversation, arrival and thought has a separate recording', () => {
   const ids = [1, 2, ...Object.values(greetings), ...Object.values(questions), ...Object.values(answers), 18,
     ...Object.keys(thoughts).map(Number)]
-  assert.deepEqual(ids.sort((a, b) => a - b), range(1, 53))
+  assert.deepEqual(ids.sort((a, b) => a - b), range(1, 71))
   for (const id of ids) {
     const file = new URL('../src/presentation/voices/' + String(id).padStart(2, '0') + '.mp3', import.meta.url)
     assert.ok(statSync(file).size > 0)
   }
+})
+
+test('inspection lines cover both rooms and leave the original letter readings separate', () => {
+  assert.equal(carriageThoughts.identity, 55)
+  assert.equal(carriageThoughts.journal, 56)
+  assert.equal(carriageThoughts.letter, undefined)
+  assert.equal(studyThoughts.L, undefined)
+  const ids = [...Object.values(carriageThoughts), ...Object.values(studyThoughts)]
+  assert.equal(new Set(ids).size, ids.length)
+  for (const id of ids) assert.match(thoughts[id], /[가-힣]/)
 })
 
 test('every unproductive comparison has one thought in either order at first availability', () => {
