@@ -220,7 +220,12 @@ try {
     await mode('G')
     assert((await read()).seenEvidence.includes('G'))
     assert(!(await read()).traced.includes('G'))
-    assert.equal(await p.evaluate(() => document.querySelector('#verso').textContent + document.querySelector('#recto').textContent), '')
+    assert.equal(
+      await p.evaluate(
+        () => document.querySelector('#verso').textContent + document.querySelector('#recto').textContent,
+      ),
+      '',
+    )
     await p.mouse.click(width / 2, height / 2, { button: 'right' })
     await mode('')
     await key('4')
@@ -480,13 +485,53 @@ try {
     document
       .querySelector('[data-inquiry]')
       .shadowRoot.getElementById('objective')
-      .textContent.includes('내리기'),
+      .textContent.includes('복도'),
   )
   await shot('door')
   await key('e')
   await mode('arrival')
-  await test(() => window.audit().inquiry.sceneTime > 4)
+  const phase = (s) => test((v) => window.audit().inquiry.phase === v, s)
+  await phase('corridor')
+  await wait(880)
+  await shot('corridor')
+  if (!simulate) await p.mouse.move(width / 2, height / 2)
+  await p.keyboard.down('w')
+  await test(() =>
+    document
+      .querySelector('[data-inquiry]')
+      .shadowRoot.querySelector('#journey .callout')
+      .textContent.includes('승강장'),
+  )
+  await p.keyboard.up('w')
+  await key('e')
+  await phase('platform')
+  await test(() => window.audit().inquiry.sceneTime > 1.77)
+  await shot('arrival')
+  await test(() => window.audit().inquiry.sceneTime > 4.75)
   await shot('platform')
+  await p.keyboard.down('w')
+  await test(() =>
+    document
+      .querySelector('[data-inquiry]')
+      .shadowRoot.querySelector('#journey .callout')
+      .textContent.includes('마부'),
+  )
+  await wait(780)
+  await p.keyboard.up('w')
+  await shot('coachman')
+  if (simulate) {
+    await p.mouse.down()
+    await p.mouse.up()
+  } else await p.mouse.click(width / 2, height / 2)
+  await phase('greeting')
+  await wait(1850)
+  await shot('greeting')
+  await phase('carriage')
+  await test(() => window.audit().inquiry.sceneTime > 6)
+  await shot('carriage')
+  await phase('manor')
+  await test(() => window.audit().inquiry.sceneTime > 2)
+  await shot('manor')
   a = await read()
   assert.equal(a.inquiry.finishCount, 1)
   assert.deepEqual(faults, [])
