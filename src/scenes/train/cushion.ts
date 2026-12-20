@@ -4,8 +4,7 @@ export function fitCushion(bench: T.Group, bag: T.Group) {
   const { surface, batch } = bench.userData.cushion as { surface: T.BufferGeometry; batch: T.BufferGeometry }
   delete bench.userData.cushion
   const pos = surface.getAttribute('position'),
-    uv = surface.getAttribute('uv'),
-    idx = surface.index!
+    uv = surface.getAttribute('uv')
   const height = bag.position.y,
     dx = bag.position.x - bench.position.x,
     dz = bag.position.z - bench.position.z
@@ -55,16 +54,13 @@ export function fitCushion(bench: T.Group, bag: T.Group) {
   const p = batch.getAttribute('position') as T.BufferAttribute
   const n = batch.getAttribute('normal') as T.BufferAttribute
   const col = batch.getAttribute('color') as T.BufferAttribute
-  let local = -1
   const offsets: number[] = [],
     values: number[] = []
-  for (let j = 0; j < idx.count; j++) {
-    const i = idx.getX(j)
-    if (Math.abs(p.getX(j) - pos.getX(i)) > 1e-5 || Math.abs(p.getZ(j) - pos.getZ(i)) > 1e-5)
+  for (let i = 0; i < pos.count; i++) {
+    if (Math.abs(p.getX(i) - pos.getX(i)) > 1e-5 || Math.abs(p.getZ(i) - pos.getZ(i)) > 1e-5)
       throw Error('Seat surface batch order changed')
-    if (i === centre) local = j
     if (pos.getX(i) > 0.17) continue
-    offsets.push(3 * j)
+    offsets.push(3 * i)
     values.push(release.getY(i), pos.getY(i) - release.getY(i))
     for (const k of ['color', 'normal'])
       for (let channel = 0; channel < (k === 'normal' ? 3 : 1); channel++) {
@@ -74,7 +70,7 @@ export function fitCushion(bench: T.Group, bag: T.Group) {
   }
   const slots = Uint32Array.from(offsets),
     data = Float32Array.from(values)
-  const count = 3 * idx.count,
+  const count = 3 * pos.count,
     depth = Math.max(0, release.getY(centre) - pos.getY(centre))
   let pressure = 1,
     rate = 0,
@@ -101,7 +97,7 @@ export function fitCushion(bench: T.Group, bag: T.Group) {
   }
   deform(1, 1)
   return {
-    sample: () => ({ pressure, height: p.getY(local), shade: col.getX(local), depth, base: bag.position.y }),
+    sample: () => ({ pressure, height: p.getY(centre), shade: col.getX(centre), depth, base: bag.position.y }),
     step(dt: number, lifted: boolean, travel: number, descending: boolean) {
       const target = lifted && (!descending || travel > 0.18) ? 0 : 1
       if (pressure === target && rate === 0 && previous === target && shadeBefore === target) return

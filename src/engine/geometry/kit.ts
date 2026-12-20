@@ -140,7 +140,7 @@ export function flat(p: Obj, m: Mat, x: number, y: number, z: number, w: number,
   a.castShadow = false
   return a
 }
-export function combine(p: Obj) {
+export function combine(p: Obj, indexedMaterials: Mat[] = []) {
   p.updateWorldMatrix(true, true)
   const inv = p.matrixWorld.clone().invert()
   const bins = new Map<T.Material, T.Mesh[]>()
@@ -153,14 +153,17 @@ export function combine(p: Obj) {
   })
   for (const [m, ls] of bins) {
     if (ls.length < 2) continue
+    const indexed = indexedMaterials.includes(m)
+    if (indexed && ls.some((o) => !o.geometry.index)) throw Error('Indexed batch requires indexed meshes')
     const batch = ls.map((o) => {
-      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+      const g = !indexed && o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
       g.applyMatrix4(inv.clone().multiply(o.matrixWorld))
       o.removeFromParent()
       return g
     })
     let g = mergeGeometries(batch)
     if (g) {
+      if (indexed) g.userData.indexedBatch = true
       let a = mesh(p, g, m)
       a.castShadow = ls.some((o) => o.castShadow)
       a.name = m.name
