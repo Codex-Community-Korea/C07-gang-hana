@@ -76,7 +76,7 @@ export function titleScreen(renderer, img) {
   function turn(to, keyboard) {
     if (page !== target || target === to) return
     hold = 0
-    focus = 1
+    focus = departing ? 1 : approach
     focusAfterTurn = keyboard
     for (const { el } of controls) el.hidden = true
     if (to) fold.use(right.canvas, reverse.canvas)
@@ -141,7 +141,6 @@ export function titleScreen(renderer, img) {
     const rows = current(), i = rows.findIndex(row => row.el === document.activeElement)
     const row = rows[Math.max(0,i)]
     if (key === 'Escape') return target ? turn(0,true) : moveCamera(0)
-    if (!target && !focus) moveCamera(1)
     if (key === 'Enter' || key === 'Space') return row.el.click()
     const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -163,9 +162,9 @@ export function titleScreen(renderer, img) {
   function frame(aspect) {
     const portrait = aspect < 1.03
     const far = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
-    const f = smooth(page,.32,1)
-    const lift = Math.sin(page*Math.PI)
-    const close = departing ? Math.max(380,390/aspect) : Math.max(706,596/aspect)
+    const f = departing ? smooth(page,.32,1) : 0
+    const lift = departing ? Math.sin(page*Math.PI) : 0
+    const close = Math.max(380,390/aspect)
     const height = T.MathUtils.lerp(far, close, f) + 105*lift
     const wide = 1-smooth(approach,0,1)
     const span = portrait ? Math.max(1030,1030/aspect) : Math.max(1320, 2120/aspect)
@@ -188,7 +187,7 @@ export function titleScreen(renderer, img) {
     const dt = Math.min(.064, (now-last)/1000)
     last = now
     if (prefs && hold > 0) hold -= dt
-    if (hold <= 0 && approach !== focus) {
+    if (hold <= 0 && approach !== focus && (!page && !target || departing)) {
       const stride = reduced.matches ? 1 : dt / (target ? .68 : focus ? 2.6 : 1.65)
       approach = focus ? Math.min(1,approach+stride) : Math.max(0,approach-stride)
       dirty = true
