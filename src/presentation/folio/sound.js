@@ -1,4 +1,4 @@
-import { answers } from '../../cases/blake/dialogue.js'
+import { answers, thoughts } from '../../cases/blake/dialogue.js'
 import { voiceUrl } from '../voice'
 import { rng } from './materials'
 export function folioAudio(muted, changed, narrator) {
@@ -161,7 +161,7 @@ export function folioAudio(muted, changed, narrator) {
     stop,
     think(cue) {
       stop()
-      if (!muted && cue) narrator?.say(cue, 280, true)
+      if (cue) narrator?.say(cue, 280, true, { subtitle: thoughts[cue], muted })
     },
     mute(v) {
       muted = v

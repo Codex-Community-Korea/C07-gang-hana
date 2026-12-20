@@ -41,3 +41,10 @@ body:has(#hud:not([hidden]) #actions:not([hidden]), [data-inquiry="D"], [data-in
 #hawthorne-thought:not(:empty) + #hawthorne-reminder {
   bottom: 24vh;
 }
+
+body:has([data-vestige-folio]) #hawthorne-thought {
+  bottom: max(7.2vh, 36px);
+  max-width: min(76vw, 44em);
+  left: 50%;
+  background: linear-gradient(90deg, transparent, #160c06ef 9% 91%, transparent);
+}
