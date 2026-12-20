@@ -1,3 +1,4 @@
+import { command, glyph } from '../presentation/commands'
 import { bindKeyboard } from './keyboard'
 import type { desk, pocket } from '../scenes/train/desk'
 import type { papers } from '../scenes/train/papers'
@@ -263,7 +264,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     for (const button of document.querySelectorAll<HTMLElement>('[data-narrate]')) {
       button.hidden = snd.muted
       const label = button.querySelector('span')!
-      label.textContent = narrator.active === Number(button.dataset.narrate) ? '낭독 중지' : '편지 듣기'
+      const speaking = narrator.active === Number(button.dataset.narrate)
+      label.textContent = speaking ? '낭독 중지' : '편지 듣기'
+      button.setAttribute('aria-pressed', String(speaking))
+      const icon = button.querySelector('svg')
+      if (icon) icon.outerHTML = glyph(speaking ? 'stop' : 'narrate')
     }
   }
   function toggleReading(cue: number) {
@@ -717,26 +722,26 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
             : '신문 펼치기',
       journal: '기록 읽기',
     }[id]
-    let btn = (f, k, s) => '<button id="' + f + '"><span>' + s + '</span><kbd>' + k + '</kbd></button>'
     a.innerHTML =
       '<h2>' +
       (studyItem?.title || ids[id]) +
       '</h2>' +
-      (main && !studyItem ? btn('primary', 'E', main) : '') +
-      btn('turn', 'F', id === 'tea' ? '반대쪽 보기' : '뒤집기') +
+      (main && !studyItem ? command('primary', 'E', main) : '') +
+      command('turn', 'F', id === 'tea' ? '반대쪽 보기' : '뒤집기') +
       (canRead()
-        ? btn('tr', 'T', translate ? '번역 숨기기' : '번역 보기') +
-          btn('read', 'R', '크게 읽기') +
-          (small() && (studyItem || ['article', 'letter'].includes(id))
-            ? btn('next', '→', handPage ? '앞 문단' : '다음 문단')
+        ? command('tr', 'T', translate ? '번역 숨기기' : '번역 보기') +
+          command('read', 'R', '크게 읽기') +
+          (small() && translate && (studyItem ? (studyItem.lines?.length || 0) > 3 : ['article', 'letter'].includes(id))
+            ? command('next', '→', handPage ? '앞 문단' : '다음 문단')
             : '')
         : studyItem?.lines
-          ? btn('read', 'R', '검시서')
+          ? command('read', 'R', '검시서')
           : '') +
-      btn('back', 'Esc', '내려놓기')
+      command('back', 'Esc', '내려놓기')
+    el('tr')?.setAttribute('aria-pressed', String(translate))
     const cue = letterCue()
     if (cue) {
-      el('read').insertAdjacentHTML('afterend', btn('narrate', 'V', '편지 듣기'))
+      el('read').insertAdjacentHTML('afterend', command('narrate', 'V', '편지 듣기'))
       el('narrate').dataset.narrate = String(cue)
       el('narrate').onclick = () => toggleReading(cue)
       updateReading()
@@ -756,12 +761,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     lastRead = ''
     drag = false
     px = py = -1
-    if (id) {
+    if (id || studyItem) {
       actions()
       if (!studyItem) translations()
     }
   })
   function more() {
+    if (!small() || !translate || !el('next')) return
     handPage = 1 - handPage
     actions()
   }
@@ -1299,7 +1305,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       freeLook = false
       wanted = false
       windowLook = false
-      if (state === 'room') el('hint').textContent = '드래그로 둘러보기 · 클릭으로 조사'
+      el('hint').hidden = true
       return true
     },
     interview: () => corridor(),
@@ -1596,9 +1602,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       pointed = target
       pointed?.classList.add('pointed')
     }
-    if (virtual) {
-      pointerOverlay.classList.toggle('hot', !!target)
-    }
+    if (virtual) pointerOverlay.classList.toggle('hot', !!target)
     let movedDistance = 0
     if (id && !walk.active) lift(dt, t)
     if (handoff) obj.cushion.step(dt, true, 1 - blend, true)
