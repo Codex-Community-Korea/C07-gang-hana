@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {
+  wood as walnut,
+  cross,
+  dark,
   ball,
   box,
   canvas,
@@ -17,21 +20,21 @@ import {
   wire,
 } from '../../engine/geometry/kit'
 
-const enamel = (color, shine = 0x292625) => new T.MeshPhongMaterial({ color, specular: shine, shininess: 36 })
+import { finish, patina } from './finishes'
 const glow = (color, map = null, power = 1) =>
   new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), map })
 const arch = (u) => [1.6 - 6.1 * Math.cos(PI * u), 5 + 4.8 * Math.sin(PI * u)]
 const span = 6
 
 export function hall(scene, withTrain = true) {
-  const iron = enamel('#233436'),
-    steel = enamel('#3d5558'),
-    brass = enamel('#b38a4b', 0xffdc8c),
-    stone = enamel('#696255'),
-    limestone = enamel('#ada495'),
-    wood = enamel('#493022'),
+  const iron = patina('#23393a', 0.86, 0.5),
+    steel = patina('#405553', 0.78, 0.44),
+    brass = patina('#ebae56', 0.72, 0.83, 0.005),
+    stone = patina('#5c564e', 1.54, 0, 0.052),
+    limestone = patina('#948877', 1.45, 0, 0.033),
+    wood = finish(dark, '#95755e', 0.64),
     lamps = glow('#ffdb91', null, 4),
-    oak = enamel('#78533a')
+    oak = finish(cross, '#d5b180', 0.6)
   const halo = new T.SpriteMaterial({
     map: canvas(128, 128, (c) => {
       const light = c.createRadialGradient(64, 64, 0, 64, 64, 64)
@@ -292,8 +295,8 @@ export function hall(scene, withTrain = true) {
 function carriage(bay, wood, oak, window, brass, iron, steel) {
   const car = group(bay, 3.74, 0, 3)
   car.rotation.y = -PI / 2
-  const claret = enamel('#722c20'),
-    cream = enamel('#c1ae84')
+  const claret = finish(walnut, '#d3644e', 0.39),
+    cream = patina('#c6b58d', 0.87, 0.13, 0.006)
   box(car, iron, 0, 1.23, -1.35, 6, 2.96, 2.65)
   box(car, claret, 0, 0.61, 0, 6, 1.25, 0.12)
   for (const h of [0.1, 0.23, 1.04, 1.17, 2.61, 2.7]) box(car, brass, 0, h, 0.065, 6, 0.019, 0.023)

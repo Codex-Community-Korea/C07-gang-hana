@@ -34,7 +34,7 @@ export function stoneFloor(scene, noise = grain()) {
     c.fillRect(0, 0, 1024, 1024)
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 8; x++) {
-        const shade = Math.random() * 30 + 85
+        const shade = Math.random() * 16 + 54
         for (const d of [0, -1024]) {
           c.beginPath()
           c.roundRect(x * 128 + (y % 2) * 64 + d + 1, y * 64 + 1, 126, 62, 3)
@@ -47,18 +47,34 @@ export function stoneFloor(scene, noise = grain()) {
       }
     }
     c.globalCompositeOperation = 'overlay'
-    c.globalAlpha = 0.24
+    c.globalAlpha = 0.14
     for (let i = 0; i < 2; i++) c.drawImage(noise.image, 0, 0, 1024, 1024)
-    c.globalAlpha = 0.18
+    c.globalAlpha = 0.22
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) c.drawImage(noise.image, x * 256, y * 256, 256, 256)
   })
   paving.repeat.set(2, 20)
-  const floor = new T.MeshPhongMaterial({
+  const edge = canvas(256, 256, (c) => {
+    const g = c.createLinearGradient(0, 0, 256, 0)
+    for (const [t, color] of [
+      [0, '#403634'],
+      [0.15, '#776964'],
+      [0.48, '#e6e2da'],
+      [0.69, '#f8faff'],
+      [0.91, '#948882'],
+      [1, '#443936'],
+    ])
+      g.addColorStop(t, color)
+    c.fillStyle = g
+    c.fillRect(0, 0, 256, 256)
+  })
+  edge.colorSpace = T.NoColorSpace
+  const floor = new T.MeshStandardMaterial({
     map: paving,
+    aoMap: edge,
     bumpMap: paving,
-    bumpScale: 0.038,
-    specular: 0x242424,
-    shininess: 55,
+    bumpScale: 0.019,
+    roughness: 0.83,
+    metalness: 0.08,
   })
   flat(scene, floor, -0.5, 0, -14, 8, 80).rotation.x = -PI / 2
 }
@@ -77,13 +93,13 @@ export function weather(scene) {
       varying vec2 floorUV;
       void main(){
         vec2 grit = vec2(texture2D(rain, floorUV*3.).r,texture2D(rain, floorUV*5.).r) - .23;
-        float pool = smoothstep(.165,.35,texture2D(rain, floorUV*.7).r);
-        vec2 offset = grit * mix(.23,.028,pool);
+        float pool = smoothstep(.15,.315,texture2D(rain, floorUV*.7).r);
+        vec2 offset = grit * mix(.135,.018,pool);
         vec2 uv = vUv.xy/vUv.w + offset * vec2(.37,1.);
         vec2 d = vec2(.0015,.004) * (1.1-pool);
         vec3 light = (texture2D(tDiffuse,uv + d).rgb + texture2D(tDiffuse,uv - d).rgb
                     + texture2D(tDiffuse,uv + vec2(d.x,-d.y)).rgb + texture2D(tDiffuse,uv - vec2(d.x,-d.y)).rgb)*.25;
-        gl_FragColor = vec4(light*vec3(.72,.78,.8), .04+.28*pool);
+        gl_FragColor = vec4(light*vec3(.56,.66,.72), .055+.49*pool);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -109,19 +125,15 @@ export function weather(scene) {
     gradient.addColorStop(1, '#fff0')
     c.fillStyle = gradient
     c.fillRect(0, 0, 256, 256)
-    c.save()
-    c.globalCompositeOperation = 'destination-out'
-    c.globalAlpha = 0.8
-    for (let k = 0; k < 19; k++) {
-      c.fillStyle = 'rgba(0,0,0,.14)'
-      c.beginPath()
-      c.arc(60 + Math.random() * 136, 55 + Math.random() * 140, 30 + Math.random() * 41, 0, PI * 2)
-      c.fill()
-    }
-    c.restore()
-    c.globalCompositeOperation = 'source-atop'
-    c.globalAlpha = 0.18
-    c.drawImage(noise.image, 0, 0, 256, 256)
+    const field = noise.image.getContext('2d').getImageData(0, 0, 512, 512)
+    const image = c.getImageData(0, 0, 256, 256)
+    for (let y = 0; y < 256; y++)
+      for (let x = 0; x < 256; x++) {
+        const coarse = field.data[4 * (y * 512 + x)]
+        const fine = field.data[4 * (((y * 5) % 512) * 512 + ((x * 5) % 512))]
+        image.data[4 * (y * 256 + x) + 3] *= 0.28 + 0.72 * T.MathUtils.smoothstep(coarse * 0.94 + fine * 0.06, 48, 193)
+      }
+    c.putImageData(image, 0, 0)
   })
   const clouds = []
   for (let i = 0; i < 32; i++) {
@@ -133,7 +145,7 @@ export function weather(scene) {
   return {
     step(t, camera) {
       const clear = T.MathUtils.smoothstep(t, 0.05, 1.2)
-      scene.fog.density = 0.052 + (1 - clear) ** 3 * 4
+      scene.fog.density = 0.059 + (1 - clear) ** 3 * 4
       clouds.forEach((sprite, i) => {
         const phase = (i * 0.371 + t * (0.09 + 0.03 * Math.cos(i))) % 1
         if (i < 7) {
@@ -143,7 +155,7 @@ export function weather(scene) {
           sprite.scale.set(5, 4, 1)
         } else {
           sprite.position.set(3.22 - phase * 1.86, 0.03 + phase * 1.08, 8 - (i - 7) * 1.2 + phase * 1.6)
-          sprite.material.opacity = (0.29 + 0.54 * Math.cos(i) ** 2) * Math.sin(PI * phase)
+          sprite.material.opacity = (0.27 + 0.5 * Math.cos(i) ** 2) * Math.sin(PI * phase)
           sprite.scale.set(2 + phase * 4, 1 + phase * 2, 1)
         }
         sprite.material.rotation = t * 0.08 + i
