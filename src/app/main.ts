@@ -84,8 +84,13 @@ async function begin() {
   if (title) {
     title.ready(game.preferences)
     title.draw(performance.now())
-    requestAnimationFrame(() => {
-      if (title) render.prepare()
+    requestAnimationFrame(async () => {
+      try {
+        await render.prepare()
+        await render.prepare(recall)
+      } catch (error) {
+        console.warn('Shader warmup failed', error)
+      }
     })
   }
   clock.last = performance.now()

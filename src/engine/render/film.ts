@@ -300,16 +300,16 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     r.setRenderTarget(null)
     r.render(pass, ortho)
   }
-  render.prepare = () => {
+  render.prepare = (other?: { study: T.Scene; lens: T.PerspectiveCamera }) => {
     const previous = r.getRenderTarget()
     r.setRenderTarget(target)
     try {
-      r.compile(scene, cam)
+      if (other) return r.compileAsync(other.study, other.lens)
       const effects = new T.Group()
       for (const material of [bright, contactPass, finish, aa]) {
         effects.add(new T.Mesh(quad.geometry, material))
       }
-      r.compile(effects, ortho, pass)
+      return Promise.all([r.compileAsync(scene, cam), r.compileAsync(effects, ortho, pass)])
     } finally {
       r.setRenderTarget(previous)
     }
