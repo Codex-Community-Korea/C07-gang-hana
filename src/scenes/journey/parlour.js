@@ -16,7 +16,7 @@ import {
   leather,
   PI,
 } from '../../engine/geometry/kit'
-import { bloom, plaque } from './interior'
+import { bloom, glaze, plaque } from './interior'
 
 const tau = PI * 2
 const material = (color, options) => new T.MeshStandardMaterial({ color, ...options })
@@ -173,13 +173,18 @@ function sash(wall, palette, paper, velvet) {
   vista.offset.set(0.382, 0.34)
   flat(
     wall,
-    new T.MeshBasicMaterial({ map: vista, color: new T.Color(3.1, 2.65, 1.92) }),
+    new T.MeshBasicMaterial({ map: vista, color: new T.Color(0.87, 1.12, 1.45) }),
     0,
     1.88,
     -0.18,
     2.08,
     2.39,
   )
+  const glass = glaze('#92abbc', 0.63, 1972)
+  glass.emissiveMap = glass.map
+  glass.emissive.setHex(0xa5bcca)
+  glass.emissiveIntensity = 0.63
+  flat(wall, glass, 0, 1.92, -0.028, 1.76, 2.09)
   for (const s of [-1, 1]) box(wall, paper, s * 0.955, 2, -0.04, 0.22, 2.4, 0.075)
   box(wall, paper, 0, 3.06, -0.04, 2.08, 0.31, 0.075)
   for (let i = -2; i <= 2; i++)
@@ -227,7 +232,7 @@ function sash(wall, palette, paper, velvet) {
       [0.009, 0.11],
     ])
   }
-  const halo = new T.Sprite(bloom(0xffdfa0, 0.41))
+  const halo = new T.Sprite(bloom(0xe0f3ff, 0.39))
   halo.position.set(-0.12, 1.93, 0.286)
   halo.scale.set(3.7, 3.33, 1)
   wall.add(halo)
@@ -398,7 +403,7 @@ function readingLamp(base, palette) {
     0.0013,
   )
   ball(base, bone, 0.098, 0.268, 0.088, 0.007, 0.014, 0.007)
-  const light = new T.PointLight(0xffbd78, 0.54, 1.7)
+  const light = new T.PointLight(0xffbd78, 0.72, 1.7)
   light.position.set(0.057, 0.378, 0.082)
   const haze = new T.Sprite(bloom(0xffb758, 0.27))
   haze.position.set(0.061, 0.47, 0.116)
@@ -525,7 +530,7 @@ function sunbeams(scene) {
       c.fillRect(0, 0, 192, 128)
     }),
     transparent: true,
-    opacity: 0.036,
+    opacity: 0.024,
     side: T.DoubleSide,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -605,7 +610,7 @@ export function parlour(room) {
   scene.fog = new T.FogExp2(0xb58a60, 0.059)
   scene.background = new T.Color(0x382a21)
   scene.environmentIntensity = 0.36
-  const sun = new T.DirectionalLight(0xffdfad, 5.6)
+  const sun = new T.DirectionalLight(0xdde8ff, 2.49)
   sun.position.set(2.42, 2.888, -2.754)
   sun.target.position.set(-0.184, 0.613, 1.08)
   sun.castShadow = true
@@ -614,15 +619,17 @@ export function parlour(room) {
   sun.shadow.mapSize.set(1536, 1536)
   sun.shadow.bias = -0.00018
   sun.shadow.normalBias = 0.003
-  sun.shadow.radius = 3
+  sun.shadow.radius = 5
   sun.shadow.autoUpdate = false
   sun.shadow.needsUpdate = true
-  const ambient = new T.HemisphereLight(0xffeedc, 0xb79a84, 1.51)
-  const fill = new T.PointLight(0xffdfb2, 7.9, 6)
+  const ambient = new T.HemisphereLight(0xe5e9f7, 0xb79a84, 1.43)
+  const fill = new T.PointLight(0xc5ddf2, 6.8, 6)
   fill.position.set(1.881, 2.219, -1.091)
   const warm = new T.PointLight(0xffb66b, 3.3, 3.84)
   warm.position.set(-1.921, 1.9, -0.331)
-  scene.add(sun, sun.target, ambient, fill, warm)
+  const bounce = new T.PointLight(0xffd098, 0.94, 2.9)
+  bounce.position.set(0.19, 1.79, 1.976)
+  scene.add(sun, sun.target, ambient, fill, warm, bounce)
   combine(window)
   combine(fire)
   combine(roomShell)
