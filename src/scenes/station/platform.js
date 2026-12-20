@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { contact } from '../../engine/geometry/kit'
+import { lighting } from './lighting'
 import { hall } from './hall'
 import { weather } from './weather'
 import { travellers } from './travellers'
@@ -11,21 +12,7 @@ export function station() {
     camera = new T.PerspectiveCamera(55, 1, 0.035, 92)
   scene.background = new T.Color('#d5e3e9')
   scene.fog = new T.FogExp2('#c2ced4', 0.046)
-  const sky = new T.DirectionalLight('#e2f3ff', 2.5)
-  sky.position.set(4, 11, 3)
-  sky.castShadow = true
-  sky.shadow.mapSize.set(2048, 2048)
-  Object.assign(sky.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.35, far: 32 })
-  sky.shadow.normalBias = 0.009
-  sky.shadow.bias = -0.00009
-  sky.shadow.radius = 3
-  scene.add(sky, new T.HemisphereLight('#cee3f6', '#c8aaa2', 1.78))
-  const amber = new T.PointLight('#ffa460', 16, 6)
-  amber.position.set(-3.44, 2.86, -2)
-  scene.add(amber)
-  const train = new T.PointLight('#ffb767', 11, 6)
-  train.position.set(3.35, 2.33, 2.42)
-  scene.add(train)
+  const releaseLighting = lighting(scene)
   const air = weather(scene)
   hall(scene)
   const passengers = travellers(scene)
@@ -111,10 +98,11 @@ export function station() {
     },
     dispose() {
       air.dispose()
-      sky.shadow.dispose()
+      releaseLighting()
       const resources = new Set()
       scene.traverse((o) => {
         if (o.isMesh) resources.add(o.geometry)
+        if (o.isInstancedMesh) resources.add(o)
         if (o.material) {
           resources.add(o.material)
           for (const prop of Object.values(o.material)) if (prop?.isTexture && prop !== contact) resources.add(prop)

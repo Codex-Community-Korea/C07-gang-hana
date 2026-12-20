@@ -25,6 +25,7 @@ export function journey(ctx, modal, enterCorridor) {
   const [title, sight, hit, subtitle, fade] = modal.firstElementChild.children
   let stage = 'corridor',
     elapsed = 0,
+    sceneTime = 0,
     walking = false,
     voice = 0,
     speechTime = 0,
@@ -33,6 +34,7 @@ export function journey(ctx, modal, enterCorridor) {
     scene.dispose()
     scene = create()
     elapsed = 0
+    sceneTime = 0
     stage = next
     walking = false
     voice = 0
@@ -72,9 +74,10 @@ export function journey(ctx, modal, enterCorridor) {
     modal.hidden = !visible
     if (!visible) return
     elapsed += dt
+    sceneTime += dt
     speechTime -= dt
     if (speechTime <= 0 && subtitle.textContent) say('')
-    walking = !!scene.step(elapsed, dt, keys)
+    walking = !!scene.step(sceneTime, dt, keys)
     let cover = 0
     if (stage === 'corridor') {
       cover = Math.max(1 - smoothstep(elapsed, 0, 0.54), smoothstep(scene.exit, 0.88, 1.41))

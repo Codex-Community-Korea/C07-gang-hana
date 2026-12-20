@@ -1,5 +1,9 @@
 import * as T from 'three'
 import {
+  wood as walnut,
+  cross,
+  dark,
+  wear,
   ball,
   box,
   canvas,
@@ -17,21 +21,24 @@ import {
   wire,
 } from '../../engine/geometry/kit'
 
-const enamel = (color, shine = 0x292625) => new T.MeshPhongMaterial({ color, specular: shine, shininess: 36 })
+import { casement, marquetry } from '../train/fittings'
+import { office } from './office'
+import { glazing } from './glazing'
+import { finish, patina } from './finishes'
 const glow = (color, map = null, power = 1) =>
   new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(power), map })
 const arch = (u) => [1.6 - 6.1 * Math.cos(PI * u), 5 + 4.8 * Math.sin(PI * u)]
 const span = 6
 
 export function hall(scene, withTrain = true) {
-  const iron = enamel('#233436'),
-    steel = enamel('#3d5558'),
-    brass = enamel('#b38a4b', 0xffdc8c),
-    stone = enamel('#696255'),
-    limestone = enamel('#ada495'),
-    wood = enamel('#493022'),
+  const iron = patina('#23393a', 0.86, 0.5),
+    steel = patina('#405553', 0.78, 0.44),
+    brass = patina('#ebae56', 0.72, 0.83, 0.005),
+    stone = patina('#5c564e', 1.54, 0, 0.052),
+    limestone = patina('#948877', 1.45, 0, 0.033),
+    wood = finish(dark, '#95755e', 0.64),
     lamps = glow('#ffdb91', null, 4),
-    oak = enamel('#78533a')
+    oak = finish(cross, '#d5b180', 0.6)
   const halo = new T.SpriteMaterial({
     map: canvas(128, 128, (c) => {
       const light = c.createRadialGradient(64, 64, 0, 64, 64, 64)
@@ -148,8 +155,18 @@ export function hall(scene, withTrain = true) {
     }
     box(column, iron, 0, 4.57, 3, 0.129, 0.25, 6)
     box(column, brass, 0, 4.48, 3, 0.15, 0.027, 6)
-    rod(column, iron, [0, 4.45, 3], [0, 3.58, 3], 0.021)
-    lamp(column, 0, 3.29, 3)
+    if (x < 0) {
+      for (const s of [-1, 1]) {
+        const z = 3 + s * 1.93
+        rod(column, iron, [0, 4.34, z], [0.62, 4.34, z], 0.034)
+        rod(column, iron, [0, 3.995, z], [0.57, 4.34, z], 0.026)
+        rod(column, iron, [0.606, 4.34, z], [0.606, 3.42, z], 0.022)
+        lamp(column, 0.606, 3.12, z)
+      }
+    } else {
+      rod(column, iron, [0, 4.45, 3], [0, 3.58, 3], 0.021)
+      lamp(column, 0, 3.29, 3)
+    }
     shadow(column, 0, 0.005, 0, 1.7, 1.62)
   }
   box(bay, iron, -0.91, 4.61, 0, 7.03, 0.156, 0.165)
@@ -158,49 +175,41 @@ export function hall(scene, withTrain = true) {
   rod(bay, iron, [2.55, 4.72, 0], [4.4, 9.21, 0], 0.063)
   rod(bay, iron, [2.55, 4.72, 0], [2.55, 9.71, 0], 0.044)
   rod(bay, iron, [-4.38, 4.69, 0], [-1.84, 8.4, 0], 0.063)
-  const window = glow(
-    '#ffca87',
-    canvas(256, 256, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 256)
-      for (const [p, s] of [
-        [0, '#8f6241'],
-        [0.35, '#fff2d5'],
-        [0.8, '#a17b5d'],
-        [1, '#58453b'],
-      ])
-        g.addColorStop(p, s)
-      c.fillStyle = g
-      c.fillRect(0, 0, 256, 256)
-      for (let i = 0; i < 400; i++) {
-        c.fillStyle = 'rgba(38,37,26,' + Math.random() * 0.19 + ')'
-        c.fillRect(Math.random() * 256, 0, Math.random() * 2.5, 256)
-      }
-    }),
-    2.5,
-  )
+  const panes = glazing(false)
   const wall = group(bay, -4.49, 0, 3)
   wall.rotation.y = PI / 2
   box(wall, stone, 0, 2.26, -0.134, 6, 4.52, 0.26)
   for (const h of [0.18, 0.9, 3.32, 3.94, 4.28]) box(wall, limestone, 0, h, 0.04, 6, 0.14, 0.23)
-  for (const x of [-2.53, -1.65, 0, 1.65, 2.53]) {
+  for (const x of [-2.53, -1.65, -0.82, 0, 0.82, 1.65, 2.53]) {
     box(wall, wood, x, 1.86, 0.05, 0.21, 2.8, 0.26)
     box(wall, oak, x, 1.92, 0.19, 0.083, 2.68, 0.042)
   }
   for (const x of [-1.64, 0, 1.64]) {
+    box(wall, oak, x, 3.245, 0.192, 1.64, 0.12, 0.079)
+    box(wall, brass, x, 3.194, 0.23, 1.64, 0.012, 0.03)
     box(wall, wood, x, 0.639, 0.19, 1.62, 0.97, 0.12)
     box(wall, oak, x, 0.64, 0.257, 1.43, 0.75, 0.043)
     box(wall, wood, x, 0.64, 0.285, 1.28, 0.59, 0.023)
-    flat(wall, window, x, 2.15, 0.114, 1.53, 2.17)
+    flat(wall, panes[1 + Math.sign(x)], x, 2.15, 0.114, 1.53, 2.17)
     for (const s of [-1, 1]) box(wall, wood, x + s * 0.25, 2.14, 0.154, 0.04, 2.28, 0.096)
   }
   for (const h of [1.1, 1.26, 2.41, 3.14]) box(wall, wood, 0, h, 0.177, 4.97, 0.078, 0.145)
   box(wall, oak, 0, 1.1, 0.29, 5.1, 0.093, 0.51)
-  const bench = group(wall, 0, 0, 0.89)
+  const bench = group(scene, -3.6, 0, 4)
+  bench.rotation.y = PI / 2
   for (let i = 0; i < 5; i++) {
-    box(bench, oak, 0, 0.46, i * 0.11 - 0.22, 2.34, 0.067, 0.093)
-    box(bench, oak, 0, 0.605 + i * 0.101, -0.281 - i * 0.012, 2.34, 0.083, 0.069)
+    box(bench, oak, 0, 0.46, i * 0.11 - 0.22, 2.34, 0.067, 0.093, 0.011, 1)
+    box(bench, oak, 0, 0.605 + i * 0.101, -0.281 - i * 0.012, 2.34, 0.083, 0.069, 0.011, 1)
   }
   for (const x of [-1.07, 1.07]) {
+    for (const d of [-1, 1]) {
+      cylinder(bench, iron, x, 0.022, 0.252 * d, 0.052, 0.044, 0.085, 12)
+      cylinder(bench, brass, x, 0.059, 0.246 * d, 0.045, 0.019, 0.045, 12)
+    }
+    ring(bench, iron, x, 0.278, 0, 0.159, 0.018, 16).rotation.y = PI / 2
+    ring(bench, brass, x, 0.278, 0, 0.089, 0.01, 16).rotation.y = PI / 2
+    for (let i = 0; i < 5; i++) ball(bench, brass, x, 0.605 + i * 0.101, -0.246 - i * 0.012, 0.012, 0.012, 0.007, 8)
+    box(bench, wood, x, 0.724, -0.031, 0.093, 0.038, 0.428, 0.017, 1)
     for (const d of [-1, 1]) rod(bench, iron, [x, 0, 0.252 * d], [x, 0.48, 0.185 * d], 0.032)
     rod(bench, iron, [x, 0.36, -0.224], [x, 1.07, -0.384], 0.045)
     wire(
@@ -216,10 +225,20 @@ export function hall(scene, withTrain = true) {
     )
   }
   shadow(bench, 0, 0.005, 0, 3.9, 1.77, 0.91)
+  combine(bench)
+  for (const z of [-14, -8, 10, 16]) {
+    const other = bench.clone()
+    other.position.z = z
+    scene.add(other)
+  }
   box(bay, limestone, 3.34, 0.014, 3, 0.32, 0.03, 6)
   box(bay, stone, 3.33, -0.377, 3, 0.33, 0.74, 6)
+  for (let j = 0; j < 6; j++) {
+    box(bay, stone, 3.34, 0.03, j, 0.3, 0.002, 0.011)
+    box(bay, iron, 3.2, 0.032, j + 0.5, 0.02, 0.003, 0.98)
+  }
   box(bay, iron, 6, -0.74, 3, 5, 0.18, 6)
-  if (withTrain) carriage(bay, wood, oak, window, brass, iron, steel)
+  if (withTrain) carriage(bay, wood, oak, brass, iron, steel)
   combine(bay)
   bay.position.z = 1
   for (let i = -6; i <= 3; i++) {
@@ -232,27 +251,91 @@ export function hall(scene, withTrain = true) {
       })
     scene.add(other)
   }
-  const sign = group(scene, -0.88, 3.51, -1.35)
+  office(scene, wood, oak, brass, iron)
+  if (withTrain) {
+    const detailing = group(scene, 3.74, 0, 4)
+    detailing.rotation.y = -PI / 2
+    const frame = group(detailing, 0, 0.454, 0.094)
+    casement(frame, 0, 1)
+    const rail = group(frame, 0, -0.454, -0.044)
+    marquetry(rail, 0, 0.64, 0.951, 0.825)
+    frame.traverse((o) => {
+      if (o.isMesh) o.material = o.material === cross ? oak : o.material.metalness > 0.2 ? brass : wood
+    })
+    combine(frame)
+    for (const piece of [...frame.children]) {
+      if (!piece.isMesh) continue
+      for (const [from, count] of [
+        [-7, 4],
+        [-3, 2],
+        [-1, 2],
+        [1, 3],
+      ]) {
+        const repeated = new T.InstancedMesh(piece.geometry, piece.material, count)
+        repeated.castShadow = repeated.receiveShadow = true
+        for (let i = 0; i < count; i++) repeated.setMatrixAt(i, new T.Matrix4().makeTranslation((from + i) * 1.2, 0, 0))
+        frame.add(repeated)
+      }
+      frame.remove(piece)
+    }
+    const plaque = glow(
+      '#eee1b3',
+      canvas(420, 186, (c) => {
+        c.fillStyle = '#231e18'
+        c.fillRect(0, 0, 420, 186)
+        c.lineWidth = 6
+        c.strokeStyle = '#eac78d'
+        c.strokeRect(6, 6, 408, 174)
+        c.fillStyle = '#ffedbd'
+        c.textAlign = 'center'
+        c.font = 'bold 85px Georgia'
+        c.fillText('FIRST', 210, 121)
+      }),
+    )
+    for (const x of [-6, 0]) {
+      box(detailing, brass, x, 0.684, 0.079, 0.352, 0.161, 0.019, 0.006)
+      flat(detailing, plaque, x, 0.684, 0.089, 0.334, 0.149)
+    }
+  }
+  const sign = group(scene, -0.55, 3.72, -1.35)
   for (const x of [-1.32, 1.32]) box(sign, iron, x, 1, -0.65, 0.071, 0.081, 6)
   for (const x of [-1.32, 1.32]) rod(sign, iron, [x, 0.31, 0], [x, 1, 0], 0.022)
   box(sign, iron, 0, 0, 0, 3.61, 0.76, 0.13, 0.05)
-  const face = glow(
-    '#ffffff',
-    canvas(1536, 320, (c) => {
-      c.fillStyle = '#1e3434'
-      c.fillRect(0, 0, 1536, 320)
-      c.strokeStyle = '#e7c182'
-      for (const d of [9, 22]) {
-        c.lineWidth = d === 9 ? 9 : 3
-        c.strokeRect(d, d, 1536 - 2 * d, 320 - 2 * d)
-      }
-      c.fillStyle = '#f5dfb2'
-      c.textAlign = 'center'
-      c.font = 'bold 154px Georgia'
-      c.letterSpacing = '13px'
-      c.fillText('MORROWFEN', 772, 209, 1350)
-    }),
-  )
+  for (const s of [1, -1]) {
+    for (const x of [-1.72, 1.72]) ball(sign, brass, x, 0.303 * s, 0.065, 0.02, 0.02, 0.01, 8)
+    box(sign, brass, 0, 0.37 * s, 0, 3.56, 0.024, 0.144, 0.007, 1)
+    ring(sign, brass, 1.32 * s, 0.483, 0, 0.07, 0.013, 16)
+    ring(sign, iron, 1.32 * s, 0.39, 0, 0.044, 0.019, 14).rotation.y = PI / 2
+    for (const h of [0.579, 0.824]) cylinder(sign, brass, s * 1.32, h, 0, 0.037, 0.034, 0.037, 10)
+  }
+  const enamel = canvas(1536, 320, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 320)
+    g.addColorStop(0, '#080e10')
+    g.addColorStop(0.27, '#32433a')
+    g.addColorStop(1, '#132322')
+    c.fillStyle = g
+    c.fillRect(0, 0, 1536, 320)
+    c.strokeStyle = '#e7c182'
+    for (const d of [9, 22]) {
+      c.lineWidth = d === 9 ? 9 : 3
+      c.strokeRect(d, d, 1536 - 2 * d, 320 - 2 * d)
+    }
+    c.fillStyle = '#f5dfb2'
+    c.textAlign = 'center'
+    c.font = 'bold 154px Georgia'
+    c.letterSpacing = '13px'
+    c.fillText('MORROWFEN', 772, 209, 1350)
+    c.globalCompositeOperation = 'overlay'
+    c.globalAlpha = 0.6
+    c.drawImage(wear.image, 0, 0, 1536, 320)
+  })
+  const face = new T.MeshStandardMaterial({
+    map: enamel,
+    roughness: 0.44,
+    metalness: 0.18,
+    emissiveMap: enamel,
+    emissive: 0x937a54,
+  })
   for (const s of [1, -1]) flat(sign, face, 0, 0, s * 0.067, 3.56, 0.72).rotation.y = s === 1 ? 0 : PI
   const clock = group(scene, -3.24, 3.16, -3.57)
   rod(clock, iron, [0, 0.38, 0], [0, 1.44, 0], 0.045)
@@ -263,7 +346,11 @@ export function hall(scene, withTrain = true) {
   const dial = glow(
     '#fff3d3',
     canvas(512, 512, (c) => {
-      c.fillStyle = '#fffbea'
+      const patina = c.createRadialGradient(217, 212, 50, 256, 256, 246)
+      patina.addColorStop(0, '#fff9da')
+      patina.addColorStop(0.77, '#ead4a8')
+      patina.addColorStop(1, '#8c744d')
+      c.fillStyle = patina
       c.fillRect(0, 0, 512, 512)
       c.translate(256, 256)
       c.fillStyle = '#1d211d'
@@ -274,6 +361,15 @@ export function hall(scene, withTrain = true) {
         if (!(i % 5))
           c.fillText(['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'][i / 5], 0, -167)
         c.rotate(PI / 30)
+      }
+      c.font = 'italic 21px Georgia'
+      c.fillText('Morrowfen', 0, -78)
+      c.font = '18px Georgia'
+      c.fillText('V. R.', 0, 88)
+      for (const radius of [130, 138, 225]) {
+        c.beginPath()
+        c.arc(0, 0, radius, 0, PI * 2)
+        c.stroke()
       }
       c.rotate(0.94)
       c.fillRect(-6, -211, 12, 238)
@@ -286,14 +382,27 @@ export function hall(scene, withTrain = true) {
     const disk = mesh(clock, new T.CircleGeometry(0.569, 48), dial, 0, 0, s * 0.16)
     disk.rotation.y = s === 1 ? 0 : PI
   }
+  for (const s of [-1, 1]) {
+    ring(clock, brass, 0, 0, s * 0.164, 0.562, 0.01)
+    ring(clock, iron, 0, 0, s * 0.163, 0.632, 0.021)
+    cylinder(clock, brass, 0, 0.622 * s, 0, 0.146, 0.079, 0.143, 18)
+    ball(clock, iron, 0, 0.694 * s, 0, 0.065, 0.091, 0.064, 12)
+  }
+  for (const [x, y, r] of [
+    [-0.332, 1.222, 0.132],
+    [-0.73, 1.154, 0.197],
+    [-0.997, 1.078, 0.072],
+  ])
+    ring(clock, iron, x, y, 0, r, 0.025, 16)
   combine(sign)
   combine(clock)
 }
-function carriage(bay, wood, oak, window, brass, iron, steel) {
+function carriage(bay, wood, oak, brass, iron, steel) {
+  const panes = glazing(true)
   const car = group(bay, 3.74, 0, 3)
   car.rotation.y = -PI / 2
-  const claret = enamel('#722c20'),
-    cream = enamel('#c1ae84')
+  const claret = finish(walnut, '#d3644e', 0.39),
+    cream = patina('#c6b58d', 0.87, 0.13, 0.006)
   box(car, iron, 0, 1.23, -1.35, 6, 2.96, 2.65)
   box(car, claret, 0, 0.61, 0, 6, 1.25, 0.12)
   for (const h of [0.1, 0.23, 1.04, 1.17, 2.61, 2.7]) box(car, brass, 0, h, 0.065, 6, 0.019, 0.023)
@@ -304,16 +413,16 @@ function carriage(bay, wood, oak, window, brass, iron, steel) {
   car.children.at(-1).scale.x = 0.306
   for (let i = 0; i < 5; i++) {
     const x = (i - 2) * 1.2
-    box(car, wood, x, 1.894, 0.045, 1.05, 1.2, 0.036)
-    box(car, oak, x, 1.894, 0.072, 0.956, 1.136, 0.028)
-    flat(car, window, x, 1.897, 0.091, 0.91, 1.08)
+    box(car, wood, x, 1.864, 0.048, 1.054, 1.38, 0.036)
+    box(car, oak, x, 1.864, 0.072, 1.007, 1.323, 0.028)
+    flat(car, panes[i % 3], x, 1.864, 0.091, 0.881, 1.218)
     for (const s of [-1, 1]) {
       box(car, wood, x + 0.548 * s, 1.321, 0.061, 0.041, 2.56, 0.034)
       box(car, brass, x + 0.442 * s, 0.64, 0.07, 0.013, 0.72, 0.019)
       box(car, brass, x, 0.64 + 0.36 * s, 0.07, 0.88, 0.013, 0.019)
     }
-    box(car, wood, x, 2.176, 0.113, 1.02, 0.06, 0.055)
-    if (i % 3 === 0) {
+    box(car, wood, x, 2.179, 0.094, 1.02, 0.055, 0.014)
+    if (i === 2) {
       rod(car, brass, [x + 0.345, 0.83, 0.103], [x + 0.345, 1.013, 0.103], 0.022)
       box(car, steel, x, -0.038, 0.174, 1.038, 0.061, 0.342)
     }
