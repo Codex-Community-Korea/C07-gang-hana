@@ -7,7 +7,7 @@ import { ball, box, combine, cylinder, group, lathe, rod, shadow, wire } from '.
 
 const finish = (color, specular = 0x161314) => new T.MeshPhongMaterial({ color, specular, shininess: 24 })
 
-export function travellers(scene) {
+export function* travellers(scene) {
   const leather = cover(tan, '#84462d', 0.5),
     hide = cover(tan, '#b07541', 0.57),
     strap = cover(binding, '#563026', 0.44),
@@ -78,6 +78,7 @@ export function travellers(scene) {
     trunk(x, 0, z, a, 1, leather)
     trunk(x, 0.429, z, a + 0.16, 0.73, hide)
   }
+  yield
   const oak = cover(cross),
     iron = patina('#2c3839', 0.89, 0.54)
   const cart = group(luggage, -3.411, 0, -0.29)
@@ -117,7 +118,9 @@ export function travellers(scene) {
   trunk(-3.37, 0.73, 0.012, 1.57, 0.77, hide)
   trunk(-3.454, 0.302, -0.611, 1.711, 0.71, hide)
   trunk(-3.6, 0.498, 3.52, 1.17, 0.68, leather)
+  yield
   combine(luggage)
+  yield
   const waiting = group(scene)
   const hair = finish('#34221b')
   let count = 0
@@ -208,17 +211,23 @@ export function travellers(scene) {
     }
   }
   const smoothTurn = (t) => T.MathUtils.smoothstep(t, 27.5, 28.5) + T.MathUtils.smoothstep(t, 55, 56)
-  const walkers = [
-    passenger(-2.17, -8.42, 1.08, '#453e3d'),
-    passenger(-1.46, -7.72, -1.86, '#8f5040', true),
-    passenger(2.19, -10.35, 2.53, '#354f4a', true),
-    passenger(1.17, -10.26, 1.14, '#675344'),
-    passenger(1.84, -18.53, 1.51, '#354043'),
-    passenger(-1.78, -23.9, 0.31, '#283233'),
-    passenger(-2.82, -7, Math.PI, '#363e48', false, -0.89),
-    passenger(0.27, -33, 0, '#594247', false, 0.76),
-    passenger(-0.56, -14, Math.PI, '#443436', true, -0.94),
-  ].filter(Boolean)
+  const walkers = []
+  const people = [
+    [-2.17, -8.42, 1.08, '#453e3d'],
+    [-1.46, -7.72, -1.86, '#8f5040', true],
+    [2.19, -10.35, 2.53, '#354f4a', true],
+    [1.17, -10.26, 1.14, '#675344'],
+    [1.84, -18.53, 1.51, '#354043'],
+    [-1.78, -23.9, 0.31, '#283233'],
+    [-2.82, -7, Math.PI, '#363e48', false, -0.89],
+    [0.27, -33, 0, '#594247', false, 0.76],
+    [-0.56, -14, Math.PI, '#443436', true, -0.94],
+  ]
+  for (const person of people) {
+    const move = passenger(...person)
+    if (move) walkers.push(move)
+    yield
+  }
   combine(waiting)
   return (t) => walkers.forEach((step) => step(t))
 }

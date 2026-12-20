@@ -31,6 +31,11 @@ const arch = (u) => [1.6 - 6.1 * Math.cos(PI * u), 5 + 4.8 * Math.sin(PI * u)]
 const span = 6
 
 export function hall(scene, withTrain = true) {
+  const works = buildHall(scene, withTrain)
+  while (!works.next().done) {}
+}
+
+export function* buildHall(scene, withTrain = true) {
   const iron = patina('#23393a', 0.86, 0.5),
     steel = patina('#405553', 0.78, 0.44),
     brass = patina('#ebae56', 0.72, 0.83, 0.005),
@@ -90,6 +95,7 @@ export function hall(scene, withTrain = true) {
     2,
   )
   roofLight.side = T.DoubleSide
+  yield
   const bay = group(scene)
   surface(bay, roofLight, 48, 1, (u, v) => [...arch(u), v * span]).castShadow = false
   for (let i = 0; i <= 24; i++) {
@@ -175,7 +181,9 @@ export function hall(scene, withTrain = true) {
   rod(bay, iron, [2.55, 4.72, 0], [4.4, 9.21, 0], 0.063)
   rod(bay, iron, [2.55, 4.72, 0], [2.55, 9.71, 0], 0.044)
   rod(bay, iron, [-4.38, 4.69, 0], [-1.84, 8.4, 0], 0.063)
+  yield
   const panes = glazing(false)
+  yield
   const wall = group(bay, -4.49, 0, 3)
   wall.rotation.y = PI / 2
   box(wall, stone, 0, 2.26, -0.134, 6, 4.52, 0.26)
@@ -225,6 +233,7 @@ export function hall(scene, withTrain = true) {
     )
   }
   shadow(bench, 0, 0.005, 0, 3.9, 1.77, 0.91)
+  yield
   combine(bench)
   for (const z of [-14, -8, 10, 16]) {
     const other = bench.clone()
@@ -238,7 +247,9 @@ export function hall(scene, withTrain = true) {
     box(bay, iron, 3.2, 0.032, j + 0.5, 0.02, 0.003, 0.98)
   }
   box(bay, iron, 6, -0.74, 3, 5, 0.18, 6)
+  yield
   if (withTrain) carriage(bay, wood, oak, brass, iron, steel)
+  yield
   combine(bay)
   bay.position.z = 1
   for (let i = -6; i <= 3; i++) {
@@ -251,8 +262,10 @@ export function hall(scene, withTrain = true) {
       })
     scene.add(other)
   }
+  yield
   office(scene, wood, oak, brass, iron)
   if (withTrain) {
+    yield
     const detailing = group(scene, 3.74, 0, 4)
     detailing.rotation.y = -PI / 2
     const frame = group(detailing, 0, 0.454, 0.094)
@@ -297,6 +310,7 @@ export function hall(scene, withTrain = true) {
       flat(detailing, plaque, x, 0.684, 0.089, 0.334, 0.149)
     }
   }
+  yield
   const sign = group(scene, -0.55, 3.72, -1.35)
   for (const x of [-1.32, 1.32]) box(sign, iron, x, 1, -0.65, 0.071, 0.081, 6)
   for (const x of [-1.32, 1.32]) rod(sign, iron, [x, 0.31, 0], [x, 1, 0], 0.022)

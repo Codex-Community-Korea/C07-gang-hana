@@ -126,7 +126,7 @@ function bowler(parent, wool, band, gold) {
   ball(badge, gold, 0, 0, 4, 4, 6, 2, 9)
 }
 
-export function portrait(parent, wool, band, gold) {
+export function* portrait(parent, wool, band, gold) {
   const head = group(parent, 0, 1.632, 0.037)
   head.scale.set(0.001017, 0.001066, 0.001)
   const skin = tint('#955c46'),
@@ -142,6 +142,7 @@ export function portrait(parent, wool, band, gold) {
   const eyes = []
   ball(head, tint('#82513f'), 0, -105, -19, 57, 77, 56)
   complexion(head)
+  yield
   bowler(head, wool, band, gold)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 12; i++) {
@@ -274,6 +275,7 @@ export function portrait(parent, wool, band, gold) {
     ],
     1.45,
   )
+  yield
   combine(head, [skin, hair, light, grey, dark, lip])
   const mouth = ball(head, lip, 0, -62, 84, 19, 3.2, 4)
   for (const e of eyes) {
