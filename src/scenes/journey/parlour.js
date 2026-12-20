@@ -20,6 +20,7 @@ import { bloom, glaze, plaque } from './interior'
 import { hearth as studyHearth } from '../study/hearth'
 import { fountain } from '../train/stationery'
 import { waxSeal } from '../train/seal'
+import { letterhead, penLine } from '../../presentation/stock'
 import { createLightAtlas } from '../../engine/render/atlas'
 import { parlourLight } from './parlourLight'
 
@@ -134,6 +135,34 @@ function hearth(wall, palette, paper) {
   ball(clock, dark, 0, 0.15, 0, 0.153, 0.153, 0.099)
   ring(clock, gold, 0, 0.154, 0.101, 0.119, 0.015)
   ball(clock, palette.bone, 0, 0.154, 0.105, 0.116, 0.116, 0.013)
+  const dial = canvas(384, 384, (c) => {
+    c.translate(192, 192)
+    c.strokeStyle = c.fillStyle = '#351f14'
+    c.textAlign = 'center'
+    c.font = '30px Georgia'
+    const hours = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']
+    for (let i = 0; i < 60; i++) {
+      if (i % 5 === 0) c.fillText(hours[i / 5], 0, -115)
+      c.fillRect(-1.25, -184, 2.5, i % 5 === 0 ? 10 : 5)
+      c.rotate(tau / 60)
+    }
+    for (const radius of [104, 109, 187]) {
+      c.lineWidth = 1.8
+      c.beginPath()
+      c.arc(0, 0, radius, 0, tau)
+      c.stroke()
+    }
+  })
+  flat(
+    clock,
+    material('#d7bf92', { map: dial, transparent: true, depthWrite: false }),
+    0,
+    0.154,
+    0.119,
+    0.214,
+    0.214,
+  )
+  ball(clock, gold, 0, 0.154, 0.13, 0.007, 0.007, 0.004, 12)
   rod(clock, black, [0, 0.154, 0.124], [-0.081, 0.212, 0.124], 0.005)
   rod(clock, black, [0, 0.154, 0.124], [0.048, 0.201, 0.124], 0.007)
   for (let i = 0; i < 12; i++)
@@ -284,7 +313,7 @@ function doorway(wall, palette) {
   box(latch, palette.black, 0, -0.052, 0.019, 0.006, 0.018, 0.001)
 }
 
-function library(p, palette) {
+function library(p, palette, side) {
   const { wood, old, dark, gold, cross } = palette
   const colors = [
     '#2f4235',
@@ -303,7 +332,7 @@ function library(p, palette) {
     skin.color.set(color).multiplyScalar(1.93)
     return skin
   })
-  const pick = (i) => colors[(i * 37 + 5) % colors.length]
+  const pick = (i) => colors[(i * 37 + 5 + 2 * side) % colors.length]
   box(p, dark, 0, 1.19, 0.05, 2.15, 2.37, 0.112)
   for (const s of [-1, 1]) box(p, cross, s * 1.043, 1.223, 0.153, 0.1, 2.45, 0.318, 0.011)
   box(p, wood, 0, 0.43, 0.193, 2.073, 0.855, 0.402)
@@ -375,6 +404,7 @@ function post(p, wood, x, y, z, h, w) {
 
 function seat(parent, palette, upholstery) {
   const { dark, old, gold } = palette
+  const piping = material('#55291e', { roughness: 0.59 })
   box(parent, dark, 0, 0.287, 0, 0.839, 0.157, 0.796, 0.056)
   box(parent, upholstery, 0, 0.419, 0.071, 0.694, 0.181, 0.656, 0.083, 4)
   for (const s of [-1, 1]) {
@@ -384,6 +414,40 @@ function seat(parent, palette, upholstery) {
     for (let i = 0; i < 6; i++) ball(parent, old, s * 0.407, 0.4 + i * 0.048, 0.392, 0.007, 0.007, 0.007, 9)
     ring(parent, old, s * 0.405, 0.711, 0.41, 0.046, 0.005)
     ball(parent, gold, s * 0.405, 0.711, 0.415, 0.013)
+    const arm = 0.404 * s
+    const points = Array.from({ length: 28 }, (_, i) => {
+      const theta = (tau * i) / 28
+      return [arm + Math.cos(theta) * 0.087, 0.709 + Math.sin(theta) * 0.08, 0.358]
+    })
+    wire(parent, piping, points, 0.0042, true, 44, 6)
+    for (const edge of [-1, 1])
+      wire(
+        parent,
+        piping,
+        [
+          [arm + 0.091 * edge, 0.709, -0.287],
+          [arm + 0.091 * edge, 0.709, 0.015],
+          [arm + 0.091 * edge, 0.709, 0.33],
+          [arm + 0.087 * edge, 0.709, 0.358],
+        ],
+        0.0038,
+      )
+  }
+  for (const y of [0.379, 0.459]) {
+    wire(
+      parent,
+      piping,
+      [
+        [-0.33, y, 0.356],
+        [-0.296, y, 0.386],
+        [-0.25, y, 0.394],
+        [0, y, 0.394],
+        [0.25, y, 0.394],
+        [0.296, y, 0.386],
+        [0.33, y, 0.356],
+      ],
+      0.004,
+    )
   }
   const back = group(parent, 0, 0.386, -0.319)
   back.rotation.x = -0.11
@@ -395,7 +459,31 @@ function seat(parent, palette, upholstery) {
     const border = Math.min(1, u * 12, (1 - u) * 12, v * 9, (1 - v) * 9)
     return [(u - 0.5) * 0.807, 0.068 + v * 0.634, 0.089 + border * padded]
   }
-  surface(back, upholstery, 88, 68, tuft)
+  const face = upholstery.clone()
+  face.vertexColors = true
+  const cushion = surface(back, face, 88, 68, tuft)
+  const tint = []
+  const positions = cushion.geometry.attributes.position
+  for (let i = 0; i < positions.count; i++) {
+    const depth = T.MathUtils.smoothstep(positions.getZ(i), 0.089, 0.15)
+    const shade = 0.52 + 0.61 * depth
+    tint.push(shade, shade, shade)
+  }
+  cushion.geometry.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
+  wire(
+    back,
+    piping,
+    [
+      [-0.386, 0.652, 0.069],
+      [-0.347, 0.699, 0.091],
+      [-0.27, 0.702, 0.092],
+      [0, 0.702, 0.092],
+      [0.27, 0.702, 0.092],
+      [0.347, 0.699, 0.091],
+      [0.386, 0.652, 0.069],
+    ],
+    0.004,
+  )
   for (let i = 0; i < 4; i++)
     for (let j = 1; j < 4; j++) {
       const u = (i + (j % 2) * 0.5) / 4
@@ -538,6 +626,17 @@ function desk(table, palette) {
   const paper = material('#d9b991', { map: tex('Paper001_2K-JPG_Color.jpg'), side: T.DoubleSide })
   for (let i = 0; i < 3; i++)
     box(parcel, paper, 0, i * 0.001, 0, 0.229, 0.001, 0.319).rotation.y = 0.103 * (i - 1)
+  const writing = canvas(980, 1365, (c) => {
+    letterhead(c)
+    penLine(c, '14 October 1894', 622, 255, 51, 272, 0.6)
+    penLine(c, 'Dear Mr Hawthorne,', 89, 342, 61, 769, 0.81)
+    penLine(c, 'Yours sincerely,', 487, 1112, 58, 388, 1.19)
+    penLine(c, 'A. R.', 694, 1211, 81, 179, 1.36)
+  })
+  const stationery = group(parcel, 0, 0.00272, 0)
+  stationery.rotation.y = 0.103
+  const ink = material('#967a6b', { map: writing, transparent: true, depthWrite: false })
+  flat(stationery, ink, 0, 0, 0, 0.229, 0.319).rotation.x = -PI / 2
   box(parcel, paper, 0, 0.005, 0, 0.218, 0.004, 0.126, 0.001)
   for (const s of [-1, 1]) rod(parcel, old, [s * 0.108, 0.007, -0.061], [0, 0.007, 0.023], 0.00065)
   const seal = group(parcel, 0, 0.003, 0.023)
@@ -653,7 +752,7 @@ export function parlour(room) {
     const wall = group(roomShell, s * 3.12, 0, 0.74)
     wall.rotation.y = (-s * PI) / 2
     panel(wall, 5.7, palette, longPaper)
-    library(group(wall, -s * 0.25, 0, 0.058), palette)
+    library(group(wall, -s * 0.25, 0, 0.058), palette, s)
     painting(wall, palette, -1.957, 1.953, 0.947, 1.17, 'met436528.jpg')
     box(roomShell, cross, s * 1.193, 3.315, 0.74, 0.143, 0.14, 5.69, 0.017)
     box(roomShell, dark, 0, 3.293, 0.74 + s * 1.081, 6.24, 0.185, 0.174, 0.014)

@@ -11,6 +11,7 @@ import {
   canvas,
   combine,
   leather,
+  tex,
   PI,
 } from '../../engine/geometry/kit'
 import portrait from './portrait.webp?inline'
@@ -36,16 +37,24 @@ function velvet(color) {
     let seed = 137
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     for (let i = 0; i < 76000; i++) {
-      c.fillStyle = rand() < 0.5 ? '#fffce364' : '#331d16a2'
-      c.fillRect(rand() * 384, rand() * 384, 0.83, rand() * 2.3)
+      c.fillStyle = rand() < 0.5 ? '#fffce356' : '#331d166c'
+      c.fillRect(rand() * 384, rand() * 384, 0.71, rand() * 2.1)
+    }
+    for (let i = 0; i < 140; i++) {
+      const x = rand() * 384,
+        y = rand() * 384
+      c.fillStyle = rand() < 0.4 ? '#57121e10' : '#fff1c010'
+      c.beginPath()
+      c.ellipse(x, y, 6 + 20 * rand(), 4 + 58 * rand(), 0.21 * Math.sin(y * 0.04), 0, tau)
+      c.fill()
     }
   })
-  nap.repeat.set(2, 2)
+  nap.repeat.set(2.7, 2.4)
   return new T.MeshPhysicalMaterial({
     color,
     map: nap,
-    sheen: 0.67,
-    sheenColor: 0x99675b,
+    sheen: 0.81,
+    sheenColor: 0x9f645c,
     sheenRoughness: 0.86,
     roughness: 0.92,
   })
@@ -111,7 +120,8 @@ function shell(root, palette) {
   const { old, gold, black, burl, dark } = palette
   const lining = velvet('#772632')
   const skin = leather.clone()
-  skin.color.set('#853133')
+  skin.color.set('#9b3b32')
+  skin.roughness = 0.73
   const base = group(root)
   const lid = group(root, 0, h, -d / 2)
   const top = group(lid, 0, 0, d / 2)
@@ -181,13 +191,58 @@ function shell(root, palette) {
   const inside = group(top, 0, -0.014, 0)
   inside.rotation.x = PI / 2
   trim(inside, gold, 0, 0, w - 0.102, d - 0.102, 0.0014, 0)
+  trim(inside, old, 0, 0, w - 0.113, d - 0.113, 0.0009, 0)
+  for (const s of [-1, 1])
+    for (const v of [-1, 1]) {
+      const x = (s * (w - 0.113)) / 2,
+        y = (v * (d - 0.113)) / 2
+      wire(
+        inside,
+        gold,
+        [
+          [x - 0.05 * s, y, 0],
+          [x - 0.027 * s, y - 0.005 * v, 0],
+          [x - 0.013 * s, y - 0.013 * v, 0],
+          [x - 0.005 * s, y - 0.027 * v, 0],
+          [x, y - 0.05 * v, 0],
+        ],
+        0.00085,
+        false,
+        20,
+        6,
+      )
+      for (let i = 0; i < 3; i++) {
+        const point = ball(inside, old, x - 0.007 * s, y - 0.007 * v, 0.0003, 0.0014, 0.0043, 0.0009, 9)
+        point.rotation.z = -s * v * (0.122 + i * 0.661)
+      }
+    }
   flat(inside, monogram(), 0, 0, 0.0007, 0.26, 0.174)
   const clasp = group(base, 0, 0.076, d / 2 + 0.001)
   box(clasp, old, 0, 0, 0, 0.065, 0.059, 0.006, 0.003)
   box(clasp, gold, 0, 0, 0.004, 0.054, 0.049, 0.004, 0.002)
   ball(clasp, black, 0, 0.001, 0.006, 0.004, 0.006, 0.002)
   box(clasp, black, 0, -0.006, 0.006, 0.004, 0.01, 0.001)
-  for (const s of [-1, 1]) ball(clasp, old, s * 0.021, 0, 0.006, 0.003, 0.003, 0.001)
+  ring(clasp, old, 0, -0.001, 0.006, 0.013, 0.0013, 30)
+  for (const s of [-1, 1]) {
+    ball(clasp, old, s * 0.021, 0, 0.006, 0.003, 0.003, 0.001)
+    box(clasp, black, s * 0.021, 0, 0.007, 0.0046, 0.00062, 0.00032).rotation.z = s * 0.53
+    for (const v of [-1, 1]) {
+      wire(
+        clasp,
+        old,
+        [
+          [s * 0.012, v * 0.022, 0.006],
+          [s * 0.02, v * 0.02, 0.006],
+          [s * 0.024, v * 0.012, 0.006],
+        ],
+        0.00084,
+        false,
+        11,
+        6,
+      )
+      ball(clasp, old, s * 0.017, v * 0.014, 0.006, 0.0018, 0.003, 0.001, 10).rotation.z = -s * v * 0.79
+    }
+  }
   box(top, gold, 0, 0.013, d / 2, 0.062, 0.024, 0.007, 0.003)
   box(top, old, 0, -0.003, d / 2 + 0.002, 0.021, 0.025, 0.004, 0.002)
   hinge(base, lid, palette)
@@ -199,7 +254,7 @@ function shell(root, palette) {
 
 function pressboard() {
   const map = canvas(1200, 800, (c) => {
-    c.fillStyle = '#bb9869'
+    c.fillStyle = '#ab8763'
     c.fillRect(0, 0, 1200, 800)
     const pixels = c.getImageData(0, 0, 1200, 800)
     let seed = 11
@@ -210,7 +265,7 @@ function pressboard() {
     }
     c.putImageData(pixels, 0, 0)
     c.translate(600, 400)
-    c.fillStyle = '#f0d19a61'
+    c.fillStyle = '#efd6b16c'
     for (const [x, y, w, h, a] of [
       [-28, 4, 1038, 703, 0.019],
       [52, -9, 878, 599, -0.047],
@@ -220,7 +275,8 @@ function pressboard() {
       c.rotate(a)
       c.fillRect(-w / 2, -h / 2, w, h)
       for (const [d, width, color] of [
-        [2, 11, '#66381538'],
+        [2, 18, '#66381523'],
+        [2, 9, '#66381538'],
         [4, 5, '#fff8da9c'],
         [-1, 5, '#4625119c'],
       ]) {
@@ -229,6 +285,22 @@ function pressboard() {
         c.strokeRect(-w / 2 + d, -h / 2 + d, w, h)
       }
       c.restore()
+    }
+    for (const s of [-1, 1]) {
+      const x = s * 600,
+        y = s * 400
+      const across = c.createLinearGradient(x, 0, x - s * 90, 0)
+      across.addColorStop(0, '#361c0acd')
+      across.addColorStop(0.32, '#5f30134c')
+      across.addColorStop(1, '#5f301300')
+      c.fillStyle = across
+      c.fillRect(-600, -400, 1200, 800)
+      const down = c.createLinearGradient(0, y, 0, y - s * 78)
+      down.addColorStop(0, '#361c0ab1')
+      down.addColorStop(0.31, '#5f301335')
+      down.addColorStop(1, '#5f301300')
+      c.fillStyle = down
+      c.fillRect(-600, -400, 1200, 800)
     }
     for (let i = 0; i < 31; i++) {
       const x = rand() * 1200 - 600,
@@ -254,7 +326,14 @@ function pressboard() {
     c.fillStyle = '#fff'
     c.fill()
   })
-  return material('#fff4e5', { map, alphaTest: 0.4, roughness: 0.83, side: T.DoubleSide })
+  return material('#fff4e5', {
+    map,
+    alphaTest: 0.4,
+    roughness: 0.9,
+    side: T.DoubleSide,
+    normalMap: tex('Paper001_2K-JPG_NormalGL.jpg', false),
+    normalScale: new T.Vector2(0.39, 0.39),
+  })
 }
 
 function mount(base, palette) {
@@ -289,13 +368,41 @@ function mount(base, palette) {
   return board
 }
 
-function photograph(scene, url, width) {
+function albumenPaper(seed) {
+  const map = canvas(768, 512, (c) => {
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    c.fillStyle = '#eadac0'
+    c.fillRect(0, 0, 768, 512)
+    for (let i = 0; i < 22000; i++) {
+      c.fillStyle = rand() < 0.5 ? '#52291639' : '#fff8cb66'
+      c.fillRect(rand() * 768, rand() * 512, rand() * 1.8, rand() * 1.2)
+    }
+    for (let i = 0; i < 85; i++) {
+      c.strokeStyle = '#60351818'
+      c.lineWidth = rand() + 0.37
+      const edge = rand() ** 2 * 10
+      c.strokeRect(edge, edge, 768 - 2 * edge, 512 - 2 * edge)
+    }
+    for (let i = 0; i < 84; i++) {
+      const x = rand() * 768,
+        y = rand() * 512,
+        r = rand() ** 2 * 37 + 3
+      const blemish = c.createRadialGradient(x, y, 0, x, y, r)
+      blemish.addColorStop(0, '#76401c51')
+      blemish.addColorStop(1, '#9f623200')
+      c.fillStyle = blemish
+      c.fillRect(x - r, y - r, 2 * r, 2 * r)
+    }
+  })
+  return material('#fff6df', { map, roughness: 0.86 })
+}
+
+function photograph(scene, url, width, border) {
   const print = group(scene)
   const map = new T.TextureLoader().load(url)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
   const height = width * 0.679
-  const border = material('#f3dfb9', { roughness: 0.61 })
   box(print, border, 0, 0, 0, width, height, 0.0012, 0.0006, 1).castShadow = false
   const photo = new T.MeshBasicMaterial({ map, color: '#fff1df', toneMapped: false })
   flat(print, photo, 0, width * 0.004, 0.00067, width * 0.944, width * 0.609)
@@ -307,7 +414,10 @@ export function heirloom({ scene, palette }) {
   root.rotation.y = -0.057
   const { base, lid } = shell(root, palette)
   const board = mount(base, palette)
-  const prints = [photograph(scene, portrait, 0.352), photograph(scene, parlour, 0.307)]
+  const prints = [
+    photograph(scene, portrait, 0.352, albumenPaper(105)),
+    photograph(scene, parlour, 0.307, albumenPaper(117)),
+  ]
   const places = [
     [-0.009, 0.072, 0.001, -0.019],
     [0.022, 0.065, -0.002, 0.047],
