@@ -48,6 +48,8 @@ export function desk() {
  float coat=mix(.33,1.09,density)*mix(.27,1.,edge);
  vec3 soft=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
  vec3 gloss=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
+ // Trace the highlight to the window plane. Rays crossing a mullion
+ // or passing through the wall cannot sample the bright sky.
  vec3 viewRay=reflect(-normalize(vViewPosition),normal);
  vec3 reflected=inverseTransformDirection(viewRay,viewMatrix);
  vec2 hit=cabinP.zy+reflected.zy*(1.19-cabinP.x)/max(.001,reflected.x);

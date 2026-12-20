@@ -260,6 +260,8 @@ export function paint(
  }
  #if NUM_RECT_AREA_LIGHTS > 0
  uniform float cupOnTable;
+ // Integrate a window in five horizontal strips. Project the full
+ // width of each strip through the top to find its visible fraction.
  float windowVisibility(vec3 p,vec3 centre){
   float total=0.;
   if(p.y<.69){
@@ -275,6 +277,8 @@ export function paint(
   }
   if(p.y<.812&&p.x>.08&&p.z>-.025&&p.z<.81){
    vec2 q=p.xz;
+   // The raised bowl and brass foot each cover a cone of the sky.
+   // The saucer stays on the table while the player lifts the cup.
    vec2 cup=mix(q,centre.xz,max(.823-p.y,0.)/(centre.y-p.y));
    vec2 base=mix(q,centre.xz,max(.794-p.y,0.)/(centre.y-p.y));
    float shade=cupOnTable*(1.-smoothstep(.031,.089,length(cup-vec2(.976,.554))))*(1.-smoothstep(.777,.809,p.y));
@@ -289,6 +293,8 @@ export function paint(
  float attenuation=mix(mix(windowSun.x,windowSun.y,smoothstep(-1.17,-.56,aperture)),
  mix(windowSun.z,windowSun.w,smoothstep(.27,1.02,aperture)),smoothstep(-.53,.1,aperture));
  #if NUM_RECT_AREA_LIGHTS > 0
+ // Project towards the sun in world space. The roof and blind portions
+ // of the wall must still occlude rays beyond the finite shadow map.
  float dx=max(0.,1.2-p.x);
  float height=p.y+slope.y*dx;
  float softness=.012+.018*dx;
@@ -312,6 +318,8 @@ export function paint(
             .replace(
               'RE_Direct_RectArea( rectAreaLight,',
               `
+ // The lower edge and raised sill mask the sky from the table. The
+ // broad light still reaches the seats across the compartment.
  rectAreaLight.color*=windowVisibility(cabinP,cameraPosition+(vec4(rectAreaLight.position,0.)*viewMatrix).xyz);
  rectAreaLight.color*=1.-smoothstep(.03,.98,cabinP.x)*(.88-.65*smoothstep(.79,1.38,cabinP.y));
  RE_Direct_RectArea( rectAreaLight,`,
@@ -326,6 +334,7 @@ export function paint(
  diffuseColor.rgb*=clamp(1.+(patina.x*1.45+fine.g*.65)*wearAmount,.47,1.56);
  roughnessFactor=clamp(roughnessFactor+wearAmount*(patina.y*.59+fine.r*.29),.12,1.);
  #ifdef VENEER
+ // Open grain follows the UV direction of each rail, not a screen axis.
  vec2 timber=vMapUv;
  vec3 pores=texture2D(wear,vec2(timber.x*4.3,timber.y*.39)).rgb-.5;
  vec3 figure=texture2D(wear,timber*vec2(1.64,.57)).rgb-.5;
@@ -337,6 +346,7 @@ export function paint(
  roughnessFactor=clamp(roughnessFactor*.96+.031-.24*pores.r-.09*figure.g,.244,.63);
  #endif
  #if defined(USE_LIGHTMAP) && defined(VENEER)
+ // Gloss and warm shellac on the window table's cap, in world metres.
  if(abs(cabinP.y-.767)<.0006 && abs(cabinP.z-.395)<.381 && abs(cabinP.x-.628)<.517){
   vec2 rel=cabinP.xz-vec2(.628,.395);
   vec2 borderV=abs(rel)-vec2(.429,.293);
@@ -350,6 +360,7 @@ export function paint(
   diffuseColor.rgb*=1.+.56*rubbed+.19*pores.g;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.106,.037),.49*ribbon+.68*lip);
   roughnessFactor-=.07*rubbed;
+  // Old, partially wiped cup mark in the varnish.
   vec2 spill=cabinP.xz-vec2(.866,.484);
   float stain=length(spill)+patina.r*.003;
   float edge=.0017+fwidth(stain);
@@ -360,6 +371,8 @@ export function paint(
  }
  #endif
  #ifdef TANNED_SKIN
+ // Broad dye variations and small polished areas follow the original
+ // surface, so turning a prop moves its glints but not the wear marks.
  vec3 cloud=texture2D(wear,coord*.397).rgb-.502;
  float tanWear=clamp(.52+cloud.y*2.4+patina.g*.63,.035,.97);
  float pat=clamp(.99+cloud.r*1.34+patina.b*.27,.71,1.33);
@@ -372,6 +385,8 @@ export function paint(
  diffuseColor.rgb*=1.+.38*pebbles.b;
  roughnessFactor-=pebbles.b*.118;
  if(!saddle){
+  // Reconstruct the button layout on all three seat backs. Fine compression
+  // folds and a darker seam meet the existing geometry and UV atlas.
   bool sideSeat=abs(cabinP.z)<1.01;
   float span=sideSeat?.705:(cabinP.z<0.?1.972:1.805);
   float along=sideSeat?.449-cabinP.z:(cabinP.z<0.?cabinP.x:-.097-cabinP.x);
@@ -391,6 +406,7 @@ export function paint(
   diffuseColor.rgb*=1.-.23*fold-.21*pull+.055*crown;
   roughnessFactor+=.065*fold+.047*pull-.036*crown;
   diffuseColor.rgb*=vec3(.89,.985,1.01);
+  // Double line of sunk thread on the rolled edge, in millimetres.
   float roll=abs(cabinP.y-1.216);
   float threadWidth=max(.00024,fwidth(roll)*.55);
   float sewn=1.-smoothstep(.00038,.00066+threadWidth,abs(roll-.0028));
@@ -415,6 +431,7 @@ export function paint(
  #ifdef TANNED_SKIN
  bumpDetail.xy+=1.73*pebbles.xy;
  #endif
+ // Limit glints on the very small curved rings and articulated links.
  float variance=dot(fwidth(normal),fwidth(normal));
  roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+min(.15,.096*variance)));
  normal=normalize(normal+bumpDetail*wearAmount*.118);
@@ -438,6 +455,8 @@ export function paint(
  vec3 sky=lightMapTexel.rgb*lightMapTexel.rgb*4.4610616;
  vec3 lampEnergy=vec3(1.41,.87,.39)*lightMapTexel.a*lightMapTexel.a*(bulbGI/1.5);
  vec3 indirect=fill.rgb*transmission+vec3(1.,1.,.97)*(fill.a/1.3)+lampEnergy;
+ // Let the fine lightmap carry occlusion but recover low-frequency
+ // reflections from the six directions of the irradiance volume.
  vec3 diffusion=sky+indirect*bounce*5.84336;
  float reach=1.-exp(-dot(diffusion,vec3(.22,.65,.13))*2.6);
  vec3 volume=lightFromRoom*min(1.04,bounce);
@@ -448,6 +467,9 @@ export function paint(
  lightFromRoom*=min(1.04,bounce);
  #endif
  #if NUM_RECT_AREA_LIGHTS > 0
+ // The floor, leather seat and reading table each subtend a different
+ // solid angle. Their bounce is coloured by the surface and modulated by
+ // the same four openings as the baked indirect transport.
  float h=max(.14,cabinP.y);
  vec3 toTable=vec3(.57,.771,.412)-cabinP;
  vec3 toFloor=vec3(-.063,.02,-.38)-cabinP;

@@ -37,11 +37,14 @@ export function stock(t: T.Texture, w: number, h: number) {
           `#include <map_fragment>
     vec2 pulpUV=vMapUv*vec2(1.,aspect);
     float rag=texture2D(fibre,pulpUV).r-.956;
+    // Preserve stroke contrast on oblique newsprint at finite screen resolution.
     if(softness>.94){
      float engraving=step(.53,1.-vMapUv.y)*step(1.-vMapUv.y,.827)*step(vMapUv.x,.731);
      float bias=mix(.81,1.13,engraving);
      vec3 sharpPrint=textureGrad(map,vMapUv,dFdx(vMapUv)*bias,dFdy(vMapUv)*bias).rgb;
      diffuseColor.rgb*=clamp((sharpPrint+.06)/(sampledDiffuseColor.rgb+.06),vec3(.61),vec3(1.18));
+     // Compute the coverage before tint and exposure. Minified strokes
+     // occupy a fraction of a texel and need stronger ink than the margins.
      float coverage=1.-smoothstep(.08,.665,sharpPrint.g);
      diffuseColor.rgb*=.91-.42*coverage;
     }
@@ -64,10 +67,14 @@ export function stock(t: T.Texture, w: number, h: number) {
           '#include <opaque_fragment>',
           `
     #if NUM_RECT_AREA_LIGHTS > 0
+    // Rough print scatters the window reflection. Keep the pale fold visible.
     outgoingLight*=1.-softness*(.073+.31*ink);
     #else
+    // During inspection the key is a broad window at camera right.
+    // The opening projects onto the actual moving sheet in view space.
     vec3 p=-vViewPosition;
     float beam=p.x+.61*p.y-.35*(p.z+1.)+.018*sin(phase*.09)-.085;
+    // The interior remains cool under the ledge, especially in the gutter.
     float crease=pow(1.-smoothstep(0.,.039,min(vMapUv.x,1.-vMapUv.x)),2.);
     float slopeShade=clamp(.87+.46*normal.x+.17*normal.y,.61,1.13);
     float lightPool=smoothstep(-.048,.067,beam)*(1.-.56*smoothstep(.20,.28,beam));

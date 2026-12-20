@@ -29,6 +29,8 @@ float rise(vec2 p){
  float x=abs(p.x);
  p.y=mod(p.y,3072.);
  float swell=mix(swellAt(p),swellAt(p-vec2(0.,3072.)),smoothstep(2840.,3072.,p.y));
+ // A shallow valley just below the railway embankment. The orchard
+ // ends before the first cottage and wraps smoothly at the route seam.
  float orchard=smoothstep(-42.,-13.,p.y>1536.?p.y-3072.:p.y)*(1.-smoothstep(113.,151.,p.y>1536.?p.y-3072.:p.y))*step(0.,p.x);
  float meadow= -3.1*smoothstep(7.,30.,x)+smoothstep(46.,153.,x)*(8.+3.7*swell);
  return -1.41+mix(smoothstep(10.,119.,x)*(4.7+4.1*swell),meadow,orchard);
@@ -153,6 +155,8 @@ function landscape(items: Elm[]) {
  vec3 g=vec3(0.);
  for(int i=-3;i<=3;i++)g+=texture2D(map,uv+vec2(0.,float(i)*.00115)).rgb;
  g/=7.;
+ // Parcels follow the contours; crop rows, boundary and harvest
+ // colour move in metres and repeat once per journey.
  float u=mod(fieldCoord.y+1536.,3072.)-1536.;
  float land=d+.164*u+2.7*sin(.053*u);
  float furrow=cos(land*8.3);
@@ -434,6 +438,7 @@ function woods() {
  varying float branch;
  void main(){
  float z=mod(positionSize.y-distanceTravelled+1536.,3072.)-1536.;
+ // Stable clusters, keyed to the root of each tree, not the moving camera.
  float d=positionSize.y;
  float grove=sin(d*.034+.47*sin(positionSize.x*.7))+sin(d*.0097)*.58+sin(tileIndex.x*12.3)*.39;
  float groveBlend=smoothstep(884.,1070.,d)*(1.-smoothstep(2680.,2860.,d));
@@ -463,6 +468,7 @@ function woods() {
  localUV=uv;
  float l=length(cameraPosition-wp);
  haze=1.-exp(-l*l*.000033);
+ // Alternate variants within the same silhouette family in the atlas.
  float variant=mod(tileIndex.x+branch*4.+32.,32.);
  tileData=vec4(mod(variant,4.),3.-floor(mod(variant,16.)/4.),step(16.,variant),velocity*.00145/positionSize.z*(1.+.6*abs(branch)));
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -534,6 +540,8 @@ export function route() {
  void main(){vec3 p=position;float t=phase*.024;
  p+=vec3(sin(p.y*64.+t),cos(8.*p.x+t),sin(t*.6+p.z*28.))*.067;
  vec4 v=modelViewMatrix*vec4(p,1.);
+ // Project each mote back to its window. Leaves attenuate the four
+ // sections independently, just as on the bench and table.
  vec2 uv=p.zy+slope*(1.2-p.x);
  float opening=max(.39-abs(uv.x+.866),.54-abs(uv.x-.64));
  float cut=smoothstep(-.035,.04,min(opening,min(uv.y-.8,1.994-uv.y)));

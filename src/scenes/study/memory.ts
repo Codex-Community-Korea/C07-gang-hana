@@ -145,6 +145,7 @@ export function memory() {
    float worn=texture2D(studyGrain,studyP.xz*.72+studyP.xy*.54).x-.5;
    diffuseColor.rgb*=clamp(1.+.57*worn+.43*leather.r,.68,1.34);
    roughnessFactor=clamp(roughnessFactor+.57*leather.g+.36*worn,.23,1.);
+   // Carbon deposits follow the throat and flue, with clean bricks at the sides.
    if(studyP.z < -2.535 && abs(studyP.x)<.413 && studyP.y<.87){
     float dust=texture2D(studyGrain,studyP.xy*6.9+studyP.zy*1.3).g-.5;
     float height=studyP.y+leather.g*.31+worn*.29+dust*.078;
@@ -264,6 +265,7 @@ export function memory() {
             s.fragmentShader.replace(
               '#include <lights_fragment_maps>',
               `#include <lights_fragment_maps>
+ // Separate the window aperture from the return off the floor and joinery.
  iblIrradiance*=.17;
  if(vLightMapUv.x>.0003){
   vec3 bounce=texture2D(returnMap,vLightMapUv).rgb;

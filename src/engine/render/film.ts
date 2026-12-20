@@ -155,6 +155,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
  mix(windowSun.z,windowSun.w,smoothstep(.27,1.02,hit.x)),smoothstep(-.53,.1,hit.x));
  f+=m*a*smoothstep(-.12,.06,b)*dim*(.96+.04*sin(phase+hit.x*9.))*exp(-max(0.,dist)*.89);
  }
+ // Forward scattering falls off when facing the corridor. A narrow
+ // beam stays in register with the shadow camera when the player moves.
  vec3 axis=normalize(vec3(1.,slope.y,slope.x));
  float toward=dot(normalize(rd),axis);
  return L*f*.0042*(.84+.5*toward+.31*toward*toward);
@@ -174,6 +176,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
   contact=acc.x/max(acc.y,.0001);
  }
  vec3 c=texture2D(source,st).rgb;
+ // A short, depth-aware shutter for solid objects beyond the window glass.
+ // The transparent tree crowns have their own filter in metres in route.ts.
  vec3 world=(camWorld*vec4(p,1.)).xyz;
  if(memory<.5 && abs(world.x)>3.45 && abs(world.x)<76. && -p.z<89.){
  vec3 delta=vec3(camWorld[0].z,camWorld[1].z,camWorld[2].z)*speed*.008;
