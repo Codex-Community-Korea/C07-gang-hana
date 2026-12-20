@@ -63,49 +63,59 @@ function sleeve(parent, s, wool, band, shirt, gold) {
   cuff.rotation.x = 1.052
   cylinder(cuff, band, 0, 0, 0, 0.054, 0.066, 0.063, 32)
   for (const y of [-0.026, 0.023]) ring(cuff, gold, 0, y, 0, 0.057 - y * 0.127, 0.0012, 30).rotation.x = PI / 2
-  cylinder(cuff, shirt, 0, 0.035, 0, 0.044, 0.018, 0.046, 26)
+  cylinder(cuff, shirt, 0, 0.035, 0, 0.039, 0.016, 0.043, 26)
   for (const y of [-0.015, 0.005]) ball(cuff, gold, 0.052 * s, y, 0.021, 0.006, 0.006, 0.006, 10)
 }
 
-function grip(board, s, hand, seam) {
-  const palm = group(board, s * 0.234, s > 0 ? -0.055 : -0.063, -0.028)
-  ball(palm, hand, s * 0.008, 0.009, -0.011, 0.044, 0.052, 0.028, 18)
-  ball(palm, hand, s * 0.022, 0.024, 0.008, 0.023, 0.034, 0.022, 14)
-  for (let i = 0; i < 4; i++) {
-    const h = 0.037 - i * 0.019
-    const reach = [0.046, 0.051, 0.041, 0.031][i]
-    const path = [
-      [s * 0.021, h * 0.62, -0.006],
-      [-s * 0.008, h, 0.006],
-      [-s * reach, h + 0.01, 0.008],
-    ]
-    wire(palm, hand, path, 0.0104, false, 10, 9)
-    ball(palm, hand, ...path[2], 0.012, 0.01, 0.01, 10)
+function finger(parent, hand, path, width) {
+  const curve = new T.CatmullRomCurve3(path.map((p) => new T.Vector3(...p)))
+  const n = 36
+  const frames = curve.computeFrenetFrames(n, false)
+  const centers = curve.getSpacedPoints(n)
+  const length = curve.getLength()
+  surface(parent, hand, 14, n, (u, v) => {
+    const j = Math.round(n * v)
+    const a = u * 2 * PI
+    const joint = Math.exp(-((v - 0.65) ** 2) * 210)
+    const tip = Math.max(0, 1 - ((1 - v) * length) / (width * 0.84))
+    const cap = Math.sqrt(1 - tip * tip)
+    const r = width * (1.11 - v * 0.18 + joint * 0.12 - 0.085 * Math.exp(-((v - 0.75) ** 2) * 1500)) * cap
+    return centers[j].clone()
+      .addScaledVector(frames.normals[j], r * cos(a))
+      .addScaledVector(frames.binormals[j], r * sin(a) * 0.91)
+      .toArray()
+  })
+}
+
+function grip(board, side, hand) {
+  const palm = group(board)
+  palm.scale.setScalar(0.001)
+  const left = side < 0
+  ball(palm, hand, side * 232, -83, -49, 37, 38, 44, 24).rotation.x = 0.57
+  if (left) {
+    ball(palm, hand, -207, -65, -33, 47, 34, 26, 24).rotation.z = 0.38
+    finger(palm, hand, [[-217, -70, -25], [-194, -51, -25], [-171, -26, -20], [-154, -15, -16]], 12)
+    for (let i = 0; i < 4; i++) {
+      const x = -172 - i * 20
+      const y = [-39, -34, -43, -55][i]
+      finger(palm, hand, [
+        [x - 9, -67, -37], [x - 5, -79, -17], [x - 3, -81, 6],
+        [x, -72, 19], [x + 3, y - 13, 19], [x + 8 - i, y, 13.8],
+      ], [10, 10.1, 9.5, 8.4][i])
+    }
+  } else {
+    ball(palm, hand, 236, -47, -35, 36, 53, 26, 24).rotation.z = -0.36
+    finger(palm, hand, [[224, -57, -38], [210, -35, -21], [194, -8, -19], [181, 11, -15]], 12)
+    for (let i = 0; i < 4; i++) {
+      const y = [-1, -20, -39, -56][i]
+      const x = [206, 197, 202, 213][i]
+      const z = i < 2 ? 15 : 21
+      finger(palm, hand, [
+        [240, y - 23, -37], [252, y - 10, -18], [254, y - 4, 7],
+        [241, y, z + 6], [x + 16, y + 4 - i * 1.3, z + 4], [x, y + 5 - i * 2.2, z - 1],
+      ], [10, 10.5, 9.6, 8.4][i])
+    }
   }
-  const z = s > 0 ? 0.058 : 0.049
-  const tip = [-s * 0.034, s > 0 ? 0.028 : 0.018, z - 0.005]
-  const arch = [
-    [s * 0.017, -0.014, 0.004],
-    [s * 0.024, -0.006, 0.021],
-    [s * 0.013, 0.006, z - 0.002],
-    [-s * 0.013, 0.017, z + 0.001],
-    tip,
-  ]
-  ball(palm, hand, s * 0.018, -0.004, 0.021, 0.018, 0.026, 0.022, 14).rotation.x = 0.51
-  wire(palm, hand, arch, 0.0124, false, 22, 12)
-  ball(palm, hand, ...tip, 0.014, 0.011, 0.012, 14).rotation.z = -s * 0.23
-  ball(palm, hand, 0.018 * s, -0.012, 0.005, 0.024, 0.026, 0.024, 14)
-  for (let i = 0; i < 3; i++) ball(palm, hand, s * 0.022, 0.052 - i * 0.014, -0.002, 0.018, 0.011, 0.019, 12)
-  ball(palm, hand, 0, -0.019, -0.025, 0.039, 0.046, 0.044, 18)
-  wire(
-    palm,
-    seam,
-    arch.slice(2).map(([x, y, z]) => [x, y + 0.009, z + 0.009]),
-    0.00088,
-    false,
-    9,
-    5,
-  )
 }
 
 function paperGrain(c) {
@@ -115,10 +125,10 @@ function paperGrain(c) {
   c.restore()
 }
 function papers(parent, hand, seam) {
-  const board = group(parent, 0, 1.246, 0.338)
+  const board = group(parent, 0, 1.27, 0.338)
   board.rotation.set(-0.088, -0.062, 0.031)
   box(board, seam, 0, 0, 0, 0.478, 0.14, 0.01, 0.004)
-  for (const s of [-1, 1]) grip(board, s, hand, seam)
+  for (const s of [-1, 1]) grip(board, s, hand)
   combine(board)
   const lettering = canvas(1536, 384, (c) => {
     const paper = c.createRadialGradient(841, 133, 24, 720, 208, 825)
@@ -146,8 +156,8 @@ function papers(parent, hand, seam) {
     paperGrain(c)
   })
   flat(board, new T.MeshPhongMaterial({ map: lettering }), 0, 0, 0.006, 0.474, 0.136)
-  const letter = group(board, 0.172, -0.089, 0.011)
-  letter.rotation.z = 0.144
+  const letter = group(board, 0.141, -0.089, 0.011)
+  letter.rotation.z = 0.078
   letter.scale.setScalar(0.829)
   const paper = cloth('#dcb984')
   box(letter, paper, 0, 0, 0, 0.212, 0.124, 0.005, 0.002)
