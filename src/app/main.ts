@@ -41,28 +41,38 @@ async function begin() {
   const [paperStock] = await Promise.all([showTitle ? stock().catch(() => null) : null, loadPrint()])
   await checkpoint(19)
   let title = paperStock && titleScreen(renderer, paperStock)
-  const opening = title?.prepare()
   await checkpoint(32)
+  const opening = title?.prepare()
   const { atlas, plaid, bench, carpet } = cabin()
   await checkpoint(45)
   const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
   setLandscape(scene)
-  await checkpoint(53)
-  const recall = memory()
-  await opening
-  if (title) {
-    title.draw(performance.now())
-    document.getElementById('boarding')?.classList.add('lit')
+  async function lightCabin() {
+    await Promise.all([lightField(), localVisibility(props), carpet])
+    props.lamp.userData.bake = true
+    if (params.has('bake')) await texturesReady()
+    await atlas.apply(room)
   }
-  await checkpoint(65)
-  const travel = route()
-  travel(0, 0)
-  const sun = lightTrain(scene)
-  await checkpoint(70)
-  const [lighting] = await Promise.all([lightingData, texturesReady(), lightField(), localVisibility(props), carpet])
-  props.lamp.userData.bake = true
-  await checkpoint(74)
-  const [, returnMap] = await Promise.all([atlas.apply(room), recall.mount()])
+  async function prepareJourney() {
+    await checkpoint(53)
+    const recall = memory()
+    await opening
+    if (title) {
+      title.draw(performance.now())
+      document.getElementById('boarding')?.classList.add('lit')
+    }
+    await checkpoint(65)
+    const travel = route()
+    travel(0, 0)
+    const sun = lightTrain(scene)
+    await texturesReady()
+    await checkpoint(74)
+    const returnMap = await recall.mount()
+    return { recall, returnMap, travel, sun }
+  }
+  const [lighting, , { recall, returnMap, travel, sun }] = await Promise.all([
+    lightingData, lightCabin(), prepareJourney(),
+  ])
   await checkpoint(83)
   const setView = configureLens(camera)
   setView(cameras.hero)
