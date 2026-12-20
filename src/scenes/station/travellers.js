@@ -1,4 +1,4 @@
-import { portrait, tailoring, parasol } from './crowd'
+import { likeness, portrait, tailoring, parasol } from './crowd'
 import { finish as cover, patina } from './finishes'
 import { strap as binding, tan, canvas, flat, cross, ring, PI } from '../../engine/geometry/kit'
 import { wool } from '../train/textiles'
@@ -13,7 +13,7 @@ export function* travellers(scene) {
     strap = cover(binding, '#563026', 0.44),
     brass = patina('#d9a05a', 0.74, 0.77, 0.002),
     dark = finish('#191c21'),
-    skin = finish('#b48469'),
+    head = likeness(),
     seal = finish('#752d23')
   const label = canvas(384, 214, (c) => {
     c.fillStyle = '#dac48c'
@@ -121,15 +121,16 @@ export function* travellers(scene) {
   yield
   combine(luggage)
   yield
-  const waiting = group(scene)
+
   const hair = finish('#34221b')
   let count = 0
   function passenger(x, z, angle, color, dress = false, travel = 0) {
-    const root = group(travel ? scene : waiting, x, 0, z),
+    const root = group(scene, x, 0, z),
       coat = cover(wool, color)
     const index = count++
     root.rotation.y = angle
-    const torso = group(root)
+    const base = group(root)
+    const torso = group(base)
     const profile = dress
       ? [
           [0.306, 0.067],
@@ -150,12 +151,12 @@ export function* travellers(scene) {
         ]
     lathe(torso, coat, 0, 0, 0, profile, 12).scale.z = 0.82
     cylinder(torso, dark, 0, 1.477, 0, 0.066, 0.131, 0.081, 10)
-    portrait(torso, index, dress, coat, skin, hair, dark, seal, brass)
+    const watch = portrait(root, index, dress, coat, head, hair, dark, seal, brass)
     tailoring(torso, coat, index % 2 === 0 ? dark : seal, brass, dress)
     const limbs = []
     for (const s of [-1, 1]) {
-      const leg = group(root, 0.086 * s, 0.82, 0),
-        arm = group(root, 0.181 * s, 1.348, 0)
+      const leg = group(base, 0.086 * s, 0.82, 0),
+        arm = group(base, 0.181 * s, 1.348, 0)
       rod(leg, dark, [0, 0, 0], [0, -0.754, 0], 0.066, 8)
       ball(leg, dark, 0, -0.758, 0.053, 0.064, 0.055, 0.123, 9)
       rod(arm, coat, [0, 0, 0], [s * 0.051, -0.308, -0.025], 0.064, 8)
@@ -196,8 +197,12 @@ export function* travellers(scene) {
     shadow(root, 0, 0.009, 0, 1.5, 1.19, 0.77)
     root.scale.setScalar((dress ? 0.93 : 0.992) + 0.037 * Math.cos(index * 1.33))
     if (travel) combine(torso)
-    if (!travel) return
+    if (!travel) {
+      combine(base)
+      return watch
+    }
     return (t) => {
+      watch(t)
       const progress = (t * Math.abs(travel) + (travel > 0 ? 12 : Math.abs(z) - 6)) % 56
       const back = progress > 28
       const stride = progress * 5.1
@@ -228,6 +233,6 @@ export function* travellers(scene) {
     if (move) walkers.push(move)
     yield
   }
-  combine(waiting)
+
   return (t) => walkers.forEach((step) => step(t))
 }

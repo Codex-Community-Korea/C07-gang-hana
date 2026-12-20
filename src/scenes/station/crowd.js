@@ -1,79 +1,175 @@
-import { ball, cylinder, group, lathe, PI, rod, surface, wire } from '../../engine/geometry/kit'
+import * as T from 'three'
+import { ball, cylinder, group, lathe, PI, rod, surface, wire, combine } from '../../engine/geometry/kit'
+import { decode } from '../../engine/decode'
+import shape from './passenger.bin?url&inline'
 
-export function portrait(torso, index, dress, coat, skin, hair, dark, band, brass) {
-  const face = group(torso, 0, 1.594, 0.017)
-  face.rotation.set(0.064 + 0.073 * Math.sin(index), 0.214 * Math.cos(index * 5), 0.052 * Math.sin(index))
-  face.scale.set(0.001, 0.001, 0.001)
-  const shape = [
-    [-103, 12, 11, 47],
-    [-94, 34, 29, 32],
-    [-76, 54, 58, 13],
-    [-42, 66, 73, 6],
-    [-17, 72, 91, -7],
-    [0, 73, 91, -10],
-    [19, 75, 98, -10],
-    [46, 77, 101, -12],
-    [88, 55, 76, -16],
-    [114, 1, 1, -20],
-  ]
-  surface(face, skin, 20, shape.length - 1, (u, v) => {
-    const [y, w, d, z] = shape[Math.round(v * (shape.length - 1))]
-    const a = u * 2 * PI
-    return [Math.sin(a) * w, y, Math.cos(a) * d + z]
-  })
-  ball(face, hair, 0, 29, -46, 83, 103, 76, 12)
-  ball(face, skin, 0, -20, 83, 12, 26, 14, 9).rotation.x = -0.38
-  ball(face, skin, 0, -35, 95, 14, 9, 11, 9)
-  ball(face, band, 0, -57, 78, 19, 3.2, 3, 9)
-  if (!dress && index % 2 === 0) {
-    ball(face, hair, 0, -50, 82, 32, 8, 9, 10)
-    ball(face, hair, 0, -84, 51, 43, 33, 32, 9)
-  }
-  if (dress) ball(face, hair, 0, -22, -114, 54, 46, 53, 12)
-  for (const s of [-1, 1]) {
-    ball(face, skin, 73 * s, -12, -3, 11, 24, 14, 8)
-    ball(face, hair, 69 * s, 18, -3, 13, 44, 26, 11)
-    ball(face, hair, 31 * s, 14, 81, 19, 4, 5, 8).rotation.y = s * 0.41
-    ball(face, dark, 31 * s, -1, 77, 12, 4.2, 5, 8).rotation.y = s * 0.41
-    if (dress) {
-      ball(face, hair, s * 54, 39, 26, 28, 51, 54, 11)
-      ball(face, brass, 77 * s, -36, 4, 6, 9, 6, 7)
-    }
-  }
-  const hat = group(face, 0, 55, -7)
-  hat.rotation.z = dress ? 0.172 : 0.069 * Math.sin(index)
-  const rim = dress ? 159 : 128
-  const top = dress ? 73 : index % 3 === 0 ? 158 : 104
-  lathe(
-    hat,
-    dark,
-    0,
-    0,
-    0,
-    [
-      [2, -3],
-      [rim, -3],
-      [rim + 5, 3],
-      [rim, 7],
-      [89, 6],
-      [92, top * 0.7],
-      [88, top - 7],
-      [84, top],
-      [1, top],
-    ],
-    19,
-  ).scale.z = 1.158
-  cylinder(hat, dress ? band : coat, 0, 23, 0, 93, 31, 91, 17).scale.z = 1.16
-  if (dress) {
-    for (let i = 0; i < 3; i++) {
-      const stem = ball(hat, i === 0 ? band : coat, 113 + i * 12, 81 - i * 27, 9, 21, 89 - i * 19, 14, 9)
-      stem.rotation.z = -0.42 - 0.15 * i
-    }
-    for (let i = 0; i < 5; i++)
-      ball(hat, band, 97 + 16 * Math.sin(i * 1.26), 29 + 19 * Math.cos(i * 1.26), 37, 18, 21, 21, 8)
-  }
+const { sin, cos, abs } = Math
+
+export function likeness() {
+  const bytes = decode(shape).buffer
+  const [vertices, count] = new Uint16Array(bytes, 0, 2)
+  const geometry = new T.BufferGeometry()
+  const index = 4 + vertices * 12,
+    normal = index + count * 2
+  geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(bytes, 4, vertices * 3), 3))
+  geometry.setIndex(new T.BufferAttribute(new Uint16Array(bytes, index, count), 1))
+  geometry.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes, normal, vertices * 3), 3, true))
+  geometry.setAttribute(
+    'color',
+    new T.BufferAttribute(new Uint8Array(bytes, normal + vertices * 3, vertices * 3), 3, true),
+  )
+  return geometry
 }
 
+export function portrait(root, index, dress, coat, geometry, hair, dark, band, brass) {
+  const face = group(root, 0, 1.619, 0.021)
+  face.scale.set(
+    0.001 * (dress ? 0.904 : 1 + 0.067 * cos(index)),
+    0.001 * (dress ? 0.954 : 1),
+    0.001 * (dress ? 0.915 : 1),
+  )
+  const model = new T.Mesh(
+    geometry,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      color: dress ? '#ffe3d6' : index % 2 ? '#cdafa0' : '#efdacf',
+      roughness: 0.78,
+      side: T.DoubleSide,
+    }),
+  )
+  model.position.set(0, -147, -2)
+  face.add(model)
+  const details = group(face)
+  const features = dark.clone()
+  features.color.set(index === 3 ? '#3e2e20' : '#201815')
+  features.side = T.DoubleSide
+  for (const s of [-1, 1]) {
+    ball(details, features, s * 30, -3, 73, 12.8, 3.2, 2.6, 9).rotation.y = s * 0.21
+    ball(details, hair, s * 70, 18, -18, 17, 42, 40, 10)
+    if (dress) {
+      ball(details, brass, s * 79, -36, 0, 5.1, 9, 5, 7)
+      for (let i = 0; i < 4; i++)
+        ball(details, hair, s * (65 - 5 * i), 39 - i * 4, 15 - i * 29, 23, 39, 37, 8).rotation.z = -s * 0.43
+    } else if (index % 3 !== 1) {
+      wire(
+        details,
+        hair,
+        [
+          [s * 1, -43, 98],
+          [s * 14, -46, 94],
+          [s * 24, -47, 87],
+          [s * 34, -49 + index, 84],
+          [s * 38, -47 + index, 85],
+        ],
+        index === 0 ? 6.7 : 4.6,
+        false,
+        9,
+        5,
+      )
+      if (index === 0 || index === 7)
+        wire(
+          details,
+          hair,
+          [
+            [s * 67, -17, 13],
+            [s * 64, -46, 28],
+            [s * 48, -77, 45],
+            [s * 28, -94, 57],
+            [0, -101, 64],
+          ],
+          16,
+          false,
+          9,
+          6,
+        )
+    }
+  }
+  if (dress) {
+    const bun = group(details, 0, -12, -105)
+    for (let i = 0; i < 6; i++) ball(bun, hair, 26 * sin(i * 1.047), 23 * cos(i * 1.047), -7, 27, 24, 33, 8)
+    for (let s of [-1, 1]) rod(bun, brass, [-52 * s, -23, 2], [64 * s, 33, 1], 1.8, 5)
+  }
+  const hat = group(details, 0, 54, -11)
+  hat.rotation.set(0.06 + 0.087 * sin(index), 0, dress ? 0.17 * cos(index * 2.5) : 0.061 * sin(index))
+  const wide = dress ? (index === 2 ? 131 : 169) : roundedHat(index) ? 121 : 139
+  const felt = (dress && index !== 1 ? coat : dark).clone()
+  felt.side = T.DoubleSide
+  const rim = (a, v) => [
+    (89 + (wide - 89) * v) * sin(a),
+    v * v * ((dress ? 11 : 16) * sin(a) ** 4 - 6) + (dress ? 7 * v * sin(a * 2) : 0),
+    (104 + (wide - 86) * v) * cos(a),
+  ]
+  surface(hat, felt, 32, 4, (u, v) => rim(u * PI * 2, v))
+  wire(
+    hat,
+    band,
+    Array.from({ length: 24 }, (_, i) => rim((i * PI) / 12, 1)),
+    2.1,
+    true,
+    32,
+    5,
+  )
+  const profile =
+    roundedHat(index) || dress
+      ? [
+          [88, 0],
+          [90, 55],
+          [83, 74],
+          [64, 89],
+          [34, 98],
+          [0, 98],
+        ]
+      : [
+          [89, 0],
+          [87, 55],
+          [92, 107],
+          [95, 128],
+          [90, 133],
+          [0, 133],
+        ]
+  lathe(hat, felt, 0, 0, 0, profile, 27).scale.z = 1.172
+  cylinder(hat, dress ? band : coat, 0, 23, 0, 91, 31, 92, 24).scale.z = 1.174
+  if (dress) {
+    for (let j = 0; j < 2; j++) {
+      const feather = group(hat, 88 + j * 10, 25, 21)
+      feather.rotation.z = -0.35 - j * 0.71
+      const h = (j ? 80 : 129) * (index === 1 ? 1 : 0.72)
+      surface(feather, j ? features : felt, 6, 28, (u, v) => [
+        (u - 0.5) * 37 * sin(v * PI) ** 0.66 * (1 + 0.16 * sin(v * 98)) + 22 * v * v,
+        v * h,
+        11 * cos(v * 4) - 6 * abs(u - 0.5),
+      ])
+      wire(
+        feather,
+        brass,
+        [
+          [0, 0, 11],
+          [6, h * 0.5, -4],
+          [21, h, -7],
+        ],
+        1,
+        false,
+        8,
+        4,
+      )
+    }
+    for (let i = 0; i < 9; i++)
+      ball(hat, band, 99 + 13 * sin(i * 0.698), 28 + 15 * cos(i * 0.698), 35, 11, 12, 13, 7)
+    ball(hat, brass, 109, 27, 45, 8, 9, 7, 7)
+  }
+  combine(details)
+  const tilt = dress ? -0.062 : 0.062
+  return (t) => {
+    face.rotation.set(
+      tilt + 0.032 * sin(t * 1.86 + index) + 0.041 * cos(index * 4),
+      0.23 * cos(index * 5) + 0.118 * sin(t * 0.81 + index) + 0.063 * cos(t * 1.46 + index * 3),
+      0.04 * sin(index + t * 0.74),
+    )
+  }
+}
+function roundedHat(index) {
+  return index === 3 || index === 4 || index === 6
+}
 export function tailoring(torso, coat, band, brass, dress) {
   cylinder(torso, band, 0, 1.461, 0.008, 0.093, 0.088, 0.12, 14)
   const line = dress ? 0.131 : 0.157
@@ -107,7 +203,17 @@ export function tailoring(torso, coat, band, brass, dress) {
     )
     ball(torso, coat, s * 0.179, 1.347, 0, 0.071, 0.077, 0.081, 9)
     for (let j = 0; j < 4; j++) {
-      ball(torso, brass, s * (dress ? 0.022 : 0.052), 1.307 - j * 0.075, line - 0.009 * j, 0.008, 0.008, 0.006, 6)
+      ball(
+        torso,
+        brass,
+        s * (dress ? 0.022 : 0.052),
+        1.307 - j * 0.075,
+        line - 0.009 * j,
+        0.008,
+        0.008,
+        0.006,
+        6,
+      )
     }
   }
   if (dress) {
