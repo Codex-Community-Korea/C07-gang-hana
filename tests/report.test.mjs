@@ -3,14 +3,19 @@ import test from 'node:test'
 import { investigation } from '../src/cases/blake/case.js'
 import { createReport } from '../src/gameplay/report.js'
 
-test('draft accepts wrong placements and can swap, replace and remove cards', () => {
+test('보고서는 카드 종류를 확인하고 결론은 인장을 찍을 때 판정한다', () => {
   let progress = 3
   const sheet = createReport(new Set(['G', 'D']), new Set(['M1', 'B1']), () => progress)
   assert(!sheet.move('card:K', 'slot:first'))
-  assert(sheet.move('card:G', 'slot:suspect'))
+  assert(!sheet.move('card:G', 'slot:suspect'))
   sheet.choose('card:R')
+  sheet.choose('slot:suspect')
   sheet.choose('slot:second')
-  assert(sheet.move('slot:suspect', 'slot:second'))
+  assert.equal(sheet.category, '물증')
+  sheet.choose('card:G')
+  assert(!sheet.move('slot:suspect', 'slot:second'))
+  assert(!sheet.move('card:b', 'slot:first'))
+  assert(!sheet.move('card:B1', 'slot:inference'))
   assert.deepEqual(sheet.snapshot(), { suspect: 'R', second: 'G' })
   sheet.move('card:c', 'slot:inference')
   sheet.move('card:B1', 'slot:first')
@@ -81,4 +86,16 @@ test('각인으로 주인을 확인해도 시간 조사와 핵심 추론은 별�
     assert.equal(s.needsTrace('G'), true)
     assert.equal(s.needsStatement('M'), true)
   }
+})
+
+test('동기 칸은 문서끼리만 교환하고 다른 자료를 거부한다', () => {
+  const sheet = createReport(new Set(['G', 'D', 'A', 'L']), new Set(['B1', 'M1']), () => 3)
+  sheet.choose('slot:motiveA')
+  assert.equal(sheet.category, '문서')
+  sheet.choose('card:L')
+  assert(sheet.move('card:A', 'slot:motiveB'))
+  assert(sheet.move('slot:motiveB', 'slot:motiveA'))
+  assert(!sheet.move('card:M', 'slot:motiveA'))
+  assert(!sheet.move('card:L', 'slot:second'))
+  assert.deepEqual(sheet.snapshot(), { motiveA: 'A', motiveB: 'L' })
 })

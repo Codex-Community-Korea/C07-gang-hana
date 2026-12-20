@@ -512,6 +512,7 @@ try {
   await fol('group:물증')
   await dragCard('G', 'second')
   if (!core) {
+    await fol('group:문서')
     await dragCard('A', 'motiveA')
     await dragCard('L', 'motiveB')
   }

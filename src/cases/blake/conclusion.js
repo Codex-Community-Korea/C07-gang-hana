@@ -3,6 +3,14 @@ import { exhibits } from './proof.js'
 import { witnesses } from './witnesses.js'
 
 export const slots = ['suspect', 'inference', 'first', 'second', 'motiveA', 'motiveB']
+export const slotKinds = {
+  suspect: '인물',
+  inference: '추론',
+  first: '진술',
+  second: '물증',
+  motiveA: '문서',
+  motiveB: '문서',
+}
 const testimony = {
   R0: '로즈가 본 서재',
   R1: '칼을 뽑은 이유',

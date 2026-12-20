@@ -1,12 +1,12 @@
 import { text, line, ellipse } from './materials'
 import { seal } from './leaves'
-import { slots } from '../../cases/blake/conclusion'
+import { slots, slotKinds } from '../../cases/blake/conclusion'
 import { scrap, tack, cord, cameo, flourish, strokeAction, wax } from './stationery'
 
 const ink = '#29180f',
   rust = '#792015',
   brown = '#59371e'
-const categories = ['추론', '물증', '진술']
+const categories = ['추론', '진술', '물증', '문서']
 const names = ['범인', '핵심 추론', '근거', '동기 · 선택']
 const objects = {
   G: [0, 0, 440, 336],
@@ -199,7 +199,7 @@ export function paintDrag(c, img, entry, id) {
   }
 }
 
-function socket(c, x, y, w, h, on, portrait) {
+function socket(c, x, y, w, h, on, portrait, kind = '') {
   c.save()
   c.translate(x, y)
   const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.57)
@@ -218,6 +218,11 @@ function socket(c, x, y, w, h, on, portrait) {
       ),
     )
     c.restore()
+  } else if (kind) {
+    const mid = h / 2
+    line(c, w / 2 - 36, mid, w / 2 - 22, mid, on ? rust : brown, 1.2)
+    line(c, w / 2 - 29, mid - 7, w / 2 - 29, mid + 7, on ? rust : brown, 1.2)
+    text(c, kind, w / 2 + 12, mid + 6, 17, on ? rust : brown, 'center')
   } else {
     ellipse(c, w / 2, h / 2, 7, 7, on ? rust : '#71401f80', 0.9)
     line(c, w / 2 - 12, h / 2, w / 2 + 12, h / 2, brown, 0.8)
@@ -281,20 +286,18 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
       }
     }
     for (const [i, kind] of categories.entries()) {
-      const x = 45 + i * 139,
+      const x = 44 + i * 105,
         key = 'group:' + kind,
         on = sheet.category === kind
-      if (!sheet.reviewing) action(key, x, 232, 135, 38)
+      if (!sheet.reviewing) action(key, x, 232, 104, 38)
       if (on) {
-        line(c, x + 39, 266, x + 96, 263, rust, 1.9)
-        line(c, x + 51, 268, x + 89, 266, rust, 0.85)
+        line(c, x + 23, 266, x + 80, 263, rust, 1.9)
+        line(c, x + 35, 268, x + 73, 266, rust, 0.85)
       }
-      text(c, kind, x + 68, 256, 19, on || hot === key ? rust : ink, 'center')
+      text(c, kind, x + 52, 256, 19, on || hot === key ? rust : ink, 'center')
       if (i > 0) ellipse(c, x, 250, 2.4, 2.4, brown)
     }
-    const ids = Object.keys(cards).filter(
-      (id) => cards[id].kind === sheet.category || (sheet.category === '물증' && cards[id].kind === '문서'),
-    )
+    const ids = Object.keys(cards).filter((id) => cards[id].kind === sheet.category)
     ids.forEach((id, i) => {
       if (objects[id])
         return specimen(
@@ -335,7 +338,7 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
       if (active || used.includes(id)) circle(c, x, y + 51, 61, 16)
       text(c, entry.title, x, y + 57, 16.5, active ? rust : ink, 'center')
     })
-    if (!ids.length) flourish(c, 254, 399, 61)
+    if (!ids.length) text(c, '아직 수집한 ' + sheet.category + ' 없음', 254, 399, 17, brown, 'center')
     if (focused) lines(c, focused.detail, 42, 558, 429, 15.5, 20)
     return
   }
@@ -381,18 +384,24 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
     }
   }
   slots.forEach((slot, i) => {
-    const key = 'slot:' + slot,
-      id = placed[slot],
-      active = hot === key || sheet.selected === key
+    const key = 'slot:' + slot
+    const id = placed[slot]
+    const kind = slotKinds[slot]
+    const fits = selected && cards[selected]?.kind === kind
+    const active = selected ? fits : hot === key || sheet.selected === key
     const [x, y, w, h] = rects[i]
     if (!sheet.reviewing) action(key, x, y, w, h)
-    if (id && id !== held) {
-      const person = i === 0 && cards[id].kind === '인물'
-      if (i === 0 && !person) {
-        socket(c, x, y, w, h, active, false)
-        slip(c, img, id, cards[id], x - 21, y + 38, w + 52, 61, active)
-      } else slip(c, img, id, cards[id], x, y, w, h, active, person, true)
-    } else socket(c, x, y, w, h, active, i === 0)
+    c.save()
+    if (selected && !fits) c.globalAlpha = 0.48
+    if (id && id !== held) slip(c, img, id, cards[id], x, y, w, h, active, i === 0, true)
+    else socket(c, x, y, w, h, active, i === 0, kind)
+    if (fits || sheet.selected === key) {
+      c.setLineDash([4, 4])
+      c.strokeStyle = rust
+      c.lineWidth = hot === key ? 2.1 : 1.25
+      c.strokeRect(x - 3, y - 4, w + 6, h + 8)
+    }
+    c.restore()
   })
   if (stamp) {
     text(c, 'E. Hawthorne', 62, 556, 36, brown, 'left', 'Scriptorium')

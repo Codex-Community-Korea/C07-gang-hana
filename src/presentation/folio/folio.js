@@ -587,8 +587,9 @@ function build(frame, img, options, shared = false) {
           else audio.foley('place')
         }
         if (narrow) {
-          if (id.startsWith('card:') && report.selected) pageFocus = 1
-          if ((id.startsWith('slot:') && !report.selected) || id === 'remove') pageFocus = 0
+          if (id.startsWith('card:')) pageFocus = 1
+          if (id.startsWith('slot:')) pageFocus = report.card(report.selected) ? 1 : 0
+          if (id === 'remove') pageFocus = 0
         }
       }
       dirty = true
