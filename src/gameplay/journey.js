@@ -3,6 +3,7 @@ import { pointLabel } from '../presentation/commands'
 import { corridor } from '../scenes/journey/corridor'
 import { hall } from '../scenes/station/hall'
 import { room } from '../engine/geometry/kit'
+import { carriage } from '../scenes/journey/carriage'
 import { station } from './resolution'
 
 const { smoothstep } = MathUtils
@@ -86,6 +87,10 @@ export function journey(ctx, modal, enterCorridor) {
         voice = 2
         say('아가씨께서 아버님의 유품을 직접 보여 드리고 싶어 하십니다.', 3.86)
       }
+      cover = smoothstep(elapsed, 7.26, 8.11)
+      if (elapsed > 8.16) enter('carriage', carriage)
+    } else if (stage === 'carriage') {
+      cover = 1 - smoothstep(elapsed, 0, 0.94)
     }
     fade.style.opacity = String(cover)
     const amount = stage === 'platform' ? smoothstep(elapsed, 0.84, 1.78) * (1 - smoothstep(elapsed, 2.72, 4.6)) : 0
@@ -94,7 +99,7 @@ export function journey(ctx, modal, enterCorridor) {
     const [x, y] = ctx.aim()
     const label = target(x, y)
     pointLabel(hit, label, x, y)
-    sight.hidden = !ctx.freeLook() || amount > 0.2 || stage === 'greeting'
+    sight.hidden = !ctx.freeLook() || amount > 0.2 || stage === 'greeting' || stage === 'carriage'
     ctx.cursor(label)
   }
   return {
