@@ -230,12 +230,14 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
   function back() {
     if (mode === 'room') return
     say('')
-    if (mode === 'zoom') focus('compare', 0.38)
-    else if (mode === 'compare' || mode === 'lift') {
+    if (mode === 'zoom') {
+      sound('photoTilt')
+      focus('compare', 0.38)
+    } else if (mode === 'compare' || mode === 'lift') {
       sound('photoSlide')
       focus(mode === 'compare' ? 'lift' : 'open')
     } else {
-      if (mode === 'open') sound('caseOpen')
+      if (mode === 'open') sound('caseClose')
       focus('room', 0.72)
     }
   }
@@ -259,6 +261,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
       sound('photoSlide')
       focus(mode === 'open' ? 'lift' : 'compare', mode === 'open' ? 0.71 : 0.92)
     } else if (mode === 'compare') {
+      sound('photoTilt')
       zoom = label === '인물 사진' ? 0 : 1
       focus('zoom', 0.43)
     } else if (mode === 'zoom') back()

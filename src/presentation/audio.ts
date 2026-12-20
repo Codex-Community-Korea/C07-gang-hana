@@ -210,8 +210,12 @@ export class Rail {
     this.stage = stage
     this.stageTime = 0
     if (stage === 'greeting' || (was === 'greeting' && stage === 'platform')) {
-      this.space?.gain.setTargetAtTime(stage === 'greeting' ? 0.4 : 1, t, 0.19)
-      this.theme?.fade(stage === 'greeting' ? 0.27 : 1, t)
+      this.space?.gain.setTargetAtTime(stage === 'greeting' ? 0.32 : 1, t, 0.13)
+      this.theme?.fade(stage === 'greeting' ? 0.23 : 1, t)
+      if (stage === 'greeting') {
+        this.note(712, 0.28, 0.048, 0, 0.19, 'noise', 239, true, this.space)
+        this.note(1956, 0.19, 0.035, 0.067, 0.16, 'noise', 794, true, this.space)
+      }
       return
     }
     this.theme?.fade(0, t)
@@ -232,13 +236,14 @@ export class Rail {
     } else if (stage === 'return') {
       this.stopped = false
       this.fade(1)
+      this.note(243, 1.46, 0.078, 0, 0.38, 'noise', 535, true, this.bed)
     } else if (stage === 'braking') {
       this.sound('brake')
     } else if (stage === 'corridor') {
       this.stopTrain()
       this.fade(0)
-      this.note(231, 1.5, 0.35, 0, -0.74, 'noise', 110, true)
-      this.note(1074, 1.6, 0.062, 0.17, -0.68, 'noise', 750, true)
+      this.note(231, 1.5, 0.29, 0, -0.74, 'noise', 110, true, this.space)
+      this.note(1074, 1.6, 0.06, 0.17, -0.68, 'noise', 750, true, this.space)
     } else if (stage === 'platform') {
       this.fade(0)
       this.sound('platform')
@@ -250,7 +255,9 @@ export class Rail {
       this.note(156, 0.45, 0.15, 0, 0.2, 'sine', 53)
       this.note(727, 0.34, 0.23, 0.013, 0.18, 'noise', 102)
     } else if (stage === 'manor') {
-      for (const f of [146.8, 294, 352, 441, 592, 788]) this.note(f, 5.7, 2.7 / f, 0.4, -0.76)
+      this.nextDetail = t + 4.6
+      for (const f of [146.8, 294, 352, 441, 592, 788])
+        this.note(f, 3.2, 2.1 / f, 0.12, -0.76, 'sine', f, false, this.space)
     }
   }
   private detail(stage: Stage) {
@@ -270,7 +277,17 @@ export class Rail {
       this.note(1577, 0.2, 0.008, 0.16, p, 'sine', 1572, false, bus)
       return pace
     }
-    if (stage === 'corridor' || stage === 'platform') {
+    if (stage === 'platform') {
+      const side = p < 0 ? -0.68 : 0.74
+      for (const delay of [0, 0.39, 0.79]) {
+        const pitch = 790 + Math.random() * 190
+        this.note(pitch, 0.23, 0.052, delay, side - delay * 0.29, 'noise', 291, false, bus)
+        this.note(184, 0.16, 0.015, delay + 0.01, side, 'sine', 98, false, bus)
+      }
+      this.note(1650, 1.14, 0.026, 0.44, -side, 'noise', 743, true, bus)
+      return 4.5 + Math.random() * 5.5
+    }
+    if (stage === 'corridor') {
       this.note(353, 1.9, 0.138, 0, p, 'noise', 507, true, bus)
       this.note(723, 1.3, 0.046, 0.21, -p, 'noise', 379, true, bus)
       this.note(581, 0.46, 0.162, 0.38, p, 'noise', 122, true, bus)
@@ -293,11 +310,28 @@ export class Rail {
     if (this.stage !== stage) this.changeStage(stage)
     if (stage === 'braking' && this.speed <= 0.3) this.stopTrain()
     if (dt <= 0) return
+    const before = this.stageTime
     this.stageTime += dt
-    if (stage === 'carriage' && this.stageTime >= 9 && this.stageTime - dt < 9) {
+    if (stage === 'greeting' && before < 7.26 && this.stageTime >= 7.26) {
+      this.theme?.fade(0, this.now)
+      this.space.gain.setTargetAtTime(0, this.now, 0.28)
+    }
+    if (stage === 'manor' && this.stageTime > 4.5 && before < Math.floor(this.stageTime)) {
+      const tick = Math.floor(this.stageTime) % 2
+      this.note(tick ? 1698 : 1431, 0.079, 0.024, 0, -0.5, 'noise', 481, false, this.space)
+      this.note(tick ? 720 : 641, 0.092, 0.004, 0.011, -0.49, 'sine', 491, false, this.space)
+    }
+    if (stage === 'carriage' && before < 9 && this.stageTime >= 9) {
       this.space.gain.setTargetAtTime(0.13, this.now, 0.37)
       this.note(239, 0.7, 0.036, 0, -0.53, 'triangle', 172, true)
       this.note(531, 0.58, 0.12, 0.04, -0.47, 'noise', 161, true)
+      this.note(1836, 0.32, 0.008, 0.18, 0.36, 'sine', 1822)
+      this.note(1141, 0.27, 0.006, 0.23, 0.33, 'sine', 1092)
+    }
+    if (stage === 'carriage' && before < 10.54 && this.stageTime >= 10.54) {
+      this.note(790, 0.17, 0.087, 0, 0.74, 'noise', 340)
+      this.note(140, 0.23, 0.044, 0.034, 0.67, 'sine', 79)
+      this.note(1350, 0.84, 0.038, 0.069, 0.7, 'noise', 719, true)
     }
     this.theme?.update(this.now)
     if (this.now >= this.nextDetail) this.nextDetail = this.now + this.detail(stage)
@@ -310,14 +344,28 @@ export class Rail {
   }
   sound(id: string, delay = 0) {
     if (!this.ctx) return
-    if (id === 'brake') {
+    if (id === 'vestibule') {
+      this.nextDetail = Infinity
+      this.note(1343, 0.146, 0.098, delay, 0.17, 'noise', 410)
+      this.note(407, 0.69, 0.198, delay + 0.043, 0.44, 'noise', 698, true)
+      this.note(127, 0.23, 0.09, delay + 0.72, 0.68, 'sine', 53)
+      this.note(893, 0.22, 0.086, delay + 0.734, 0.64, 'noise', 229)
+      this.note(1320, 1.08, 0.055, delay + 0.34, -0.46, 'noise', 703, true)
+    } else if (id === 'caseClose') {
+      this.note(427, 0.44, 0.067, delay, -0.1, 'noise', 211, true)
+      this.note(152, 0.24, 0.065, delay + 0.55, 0.12, 'sine', 74)
+      this.note(814, 0.19, 0.102, delay + 0.56, 0.11, 'noise', 162)
+      this.note(1913, 0.135, 0.012, delay + 0.607, 0.15, 'sine', 1820)
+    } else if (id === 'photoTilt') {
+      this.note(1734, 0.17, 0.052, delay, 0.1, 'noise', 639, true)
+    } else if (id === 'brake') {
       if (this.now < this.lastBrake + 2.5) return
       this.lastBrake = this.now
-      this.note(524, 2.9, 0.162, delay, -0.57, 'noise', 284, true)
-      this.note(2897, 2.6, 0.05, delay + 0.22, -0.33, 'noise', 1090, true)
-      this.note(1177, 2.3, 0.021, delay + 0.32, -0.44, 'sine', 1132, true)
-      this.note(1185, 1.9, 0.012, delay + 0.43, -0.52, 'sine', 1134, true)
-      this.note(884, 1.93, 0.019, delay + 1.02, 0.39, 'triangle', 804, true)
+      this.note(524, 2.9, 0.162, delay, -0.57, 'noise', 284, true, this.bed)
+      this.note(2897, 2.6, 0.05, delay + 0.22, -0.33, 'noise', 1090, true, this.bed)
+      this.note(1177, 2.3, 0.021, delay + 0.32, -0.44, 'sine', 1132, true, this.bed)
+      this.note(1185, 1.9, 0.012, delay + 0.43, -0.52, 'sine', 1134, true, this.bed)
+      this.note(884, 1.93, 0.019, delay + 1.02, 0.39, 'triangle', 804, true, this.bed)
     } else if (id === 'platform') {
       if (this.now < this.lastSteam + 2.5) return
       this.lastSteam = this.now

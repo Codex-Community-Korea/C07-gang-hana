@@ -64,7 +64,7 @@ export function journey(ctx, modal, enterCorridor) {
     if (!target(x, y)) return
     if (stage === 'corridor') {
       scene.leave()
-      sound('door')
+      sound('vestibule')
     } else if (stage === 'platform') {
       scene.greet()
       stage = 'greeting'
