@@ -167,11 +167,12 @@ export function departure(book,img,folded) {
     blossoms(c)
   })
   const pass=group(book,254,-139,18)
+  stage.visible=pass.visible=false
   pass.rotation.z=.055
   const card=cutPaper(pass,img,388,184,92,0,ticket)
   return (flip,open)=>{
     stage.visible=flip===1
-    pass.visible=flip>.015
+    pass.visible=flip>.28
     if (!pass.visible) return
     for(const [i,{hinge,sheet,angle}] of panels.entries()) {
       const u=lift(open,(2-i)*.1)
