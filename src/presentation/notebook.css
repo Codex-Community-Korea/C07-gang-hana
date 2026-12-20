@@ -1,0 +1,167 @@
+#book.notebook {
+  --f: clamp(15px, min(1.25vw, 1.98vh), 24px);
+  font-size: var(--f);
+  width: min(88vw, 64em);
+  max-height: 93vh;
+  padding: 1.5em 1.4em 0;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  overflow: auto;
+  animation: uncover 0.36s both;
+}
+@keyframes uncover {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-0.6deg);
+  }
+}
+.binding {
+  display: flex;
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(90deg, #34170e, #45211a 45%, #25100a, #39140d 54%, #54291b);
+  padding: 0.63em 0.76em 0.96em;
+  border-radius: 0.66em;
+  box-shadow:
+    inset 0 0 0.22em 0.06em #bd98676e,
+    0 0.9em 2.5em #080300b5;
+}
+.binding:after {
+  content: '';
+  position: absolute;
+  top: -0.42em;
+  right: 10%;
+  width: 1.45em;
+  height: 5.8em;
+  background: linear-gradient(90deg, #390e0b, #7c201d 24%, #5c1811 92%, #340906);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(2px 3px 2px #0005);
+}
+.folio {
+  position: relative;
+  width: 50%;
+  box-sizing: border-box;
+  padding: 2em 2.3em 3.5em;
+  min-height: min(66vh, 35em);
+  color: #3d2d1e;
+  border-radius: 0.12em 0.5em 0.12em 0.28em;
+  background:
+    linear-gradient(90deg, #62401533, transparent 8%, transparent 83%, #76452426 94%, #52301488),
+    linear-gradient(150deg, #f0e5c6, #e9d6ae);
+  box-shadow:
+    -1px 2px #a49069,
+    -2px 3px #ceb994,
+    -3px 4px #887150,
+    -4px 6px #d5bd92;
+}
+.folio + .folio {
+  background:
+    linear-gradient(90deg, #58360db0, #8a612b33 7%, transparent 19%, transparent 94%, #916f4133),
+    linear-gradient(28deg, #e4d0aa, #f6e9c9);
+  box-shadow:
+    1px 2px #a49069,
+    2px 3px #ceb994,
+    3px 4px #887150,
+    4px 6px #d5bd92;
+  border-radius: 0.5em 0.12em 0.31em 0.16em;
+}
+.folio:before {
+  content: '';
+  position: absolute;
+  inset: 0.61em;
+  pointer-events: none;
+  border: 1px solid #674c253b;
+}
+.folio-head {
+  text-align: center;
+  border-bottom: 3px double #82573188;
+  margin-bottom: 1.48em;
+}
+.folio-head i,
+.folio-foot {
+  font:
+    italic 1em 'EB Garamond',
+    Georgia,
+    serif;
+  letter-spacing: 0.15em;
+  color: #80613c;
+}
+#book .folio h2 {
+  font-size: 1.41em;
+  margin: 0.33em 0 0.64em;
+}
+.folio-foot {
+  position: absolute;
+  bottom: 1.13em;
+  inset-inline: 0;
+  text-align: center;
+}
+.entry {
+  display: flex;
+  gap: 1.06em;
+  align-items: start;
+  margin-bottom: 1.29em;
+  line-height: 1.4;
+}
+.entry svg {
+  width: 3.66em;
+  flex-shrink: 0;
+  margin-top: 0.17em;
+  transform: rotate(-6deg);
+  stroke: #643e20;
+  fill: none;
+  stroke-width: 1.4;
+}
+.entry svg text {
+  stroke: none;
+  fill: #643e20;
+  font:
+    bold 14px Georgia,
+    serif;
+}
+#book .entry p,
+#book .yet {
+  font-size: 1em;
+  margin: 0.19em 0 0;
+  line-height: 1.56;
+}
+#book .yet {
+  color: #634627;
+  text-align: center;
+}
+#book .entry button {
+  font-size: 0.89em;
+  color: #85361b;
+  padding: 0.29em 0.1em 0.29em 0;
+}
+#book .entry button:hover {
+  color: #c04921;
+}
+#book.notebook #close {
+  display: block;
+  margin: 0.83em auto 0.37em;
+  text-decoration: none;
+  font-size: 1.09em;
+  color: #fff4d6;
+  text-shadow: 0 2px 5px #180f05;
+}
+#book.notebook #close:hover {
+  color: #ffcb88;
+}
+@media (max-width: 949px) {
+  .binding {
+    display: block;
+  }
+  .folio {
+    width: 100%;
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #book.notebook,
+  .translation p,
+  .translation h3 {
+    animation: none;
+  }
+}

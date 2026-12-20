@@ -1,0 +1,30 @@
+{
+  "name": "vestige-kh327",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5176",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4176",
+    "test": "node tests/episode.mjs && node --test tests/*.test.mjs",
+    "package": "node tools/package.mjs",
+    "check:views": "node tests/views.mjs",
+    "compare": "node tests/compare.mjs",
+    "check:episode": "node tests/solve.mjs release story --look"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/allura": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/noto-serif-kr": "^5.3.2",
+    "@fontsource/unifrakturmaguntia": "^5.3.1",
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.1",
+    "three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0"
+  },
+  "private": true
+}

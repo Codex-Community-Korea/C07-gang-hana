@@ -1,0 +1,36 @@
+#hawthorne-thought {
+  position: fixed;
+  z-index: 2147483646;
+  bottom: max(5.8vh, 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(67vw, 47em);
+  margin: 0;
+  padding: .42em 1.5em;
+  box-sizing: border-box;
+  font: 500 clamp(16px, 1.45vw, 26px)/1.55 FolioKR, Carriage, serif;
+  text-align: center;
+  word-break: keep-all;
+  text-wrap: balance;
+  color: #fff3dc;
+  text-shadow: 0 1px 3px #100602, 0 0 6px #100602;
+  background: radial-gradient(ellipse, #100a05d9, #1209048a 50%, transparent 73%);
+  pointer-events: none;
+}
+#hawthorne-thought:empty {
+  display: none;
+}
+
+body:has(#hud:not([hidden]) #actions:not([hidden]), [data-inquiry="D"], [data-inquiry="F"]) #hawthorne-thought {
+  bottom: max(14vh, 6.5em);
+}
+@media (max-width: 740px) {
+  #hawthorne-thought {
+    max-width: 92vw;
+  }
+  body:has(#hint:not([hidden]), #game.study-item) #hawthorne-thought {
+    max-width: calc(100vw - 9em);
+    left: calc(50% - 4em);
+  }
+}

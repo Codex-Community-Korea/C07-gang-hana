@@ -1,0 +1,130 @@
+.callout {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  font:
+    400 clamp(15px, min(1.18vw, 2.12vh), 30px)/1.45 FolioKR,
+    serif;
+  letter-spacing: 0.045em;
+  color: #fff0ce;
+  --line: #efd29d;
+  --reach: clamp(45px, 5.2vw, 120px);
+  filter: drop-shadow(0 1px 1px #190800);
+}
+.callout:empty {
+  display: none;
+}
+.callout span {
+  position: absolute;
+  top: var(--reach);
+  right: calc(0.65 * var(--reach));
+  white-space: nowrap;
+  padding: 0 0.42em 0.12em;
+  border-bottom: 1px solid var(--line);
+  text-shadow:
+    0 1px 3px #100603,
+    0 0 10px #190b02;
+  animation: penLine 0.26s ease-out both;
+}
+.callout span::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  width: calc(var(--reach) * 1.19 + 0.92em);
+  left: 100%;
+  bottom: -1px;
+  transform-origin: left;
+  transform: rotate(-63deg);
+  background: linear-gradient(to left, transparent, var(--line) 23%);
+}
+.callout span::after {
+  content: '';
+  width: 0.29em;
+  height: 0.29em;
+  background: var(--line);
+  position: absolute;
+  bottom: -0.18em;
+  left: 0;
+  transform: rotate(45deg);
+}
+.callout.right span {
+  right: auto;
+  left: calc(0.65 * var(--reach));
+}
+.callout.right span::before {
+  left: auto;
+  right: 100%;
+  transform-origin: right;
+  transform: rotate(63deg);
+  background: linear-gradient(to right, transparent, var(--line) 23%);
+}
+.callout.right span::after {
+  left: auto;
+  right: 0;
+}
+.callout.above span {
+  top: auto;
+  bottom: calc(var(--reach) + 1.48em);
+}
+.callout.above span::before {
+  transform: rotate(63deg);
+}
+.callout.right.above span::before {
+  transform: rotate(-63deg);
+}
+@keyframes penLine {
+  from {
+    opacity: 0;
+    translate: 0 -0.45em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout span {
+    animation: none;
+  }
+}
+
+.controls {
+  position: absolute;
+  inset: auto 0 0 auto;
+  display: grid;
+  gap: .78em;
+  justify-items: end;
+  padding: 4em 3.3vw 4.6vh 6em;
+  margin: 0;
+  background: radial-gradient(ellipse 96% 92% at 100% 96%, #0f0704d9, #11090682 55%, transparent);
+  font: clamp(14px, min(1.23vw, 2.12vh), 26px)/1.1 FolioKR, serif;
+  color: #fff0d3;
+  text-shadow: 0 1px 4px #130800, 0 0 10px #160905;
+  pointer-events: none;
+}
+.controls span {
+  display: grid;
+  grid-template-columns: auto 1.5em 1.1em;
+  gap: .65em;
+  align-items: center;
+  filter: drop-shadow(0 1px 2px #1c0d08aa);
+}
+.controls svg {
+  width: 1.46em;
+  height: 1.46em;
+}
+.controls kbd {
+  font: 1em MuseumKey, FolioKR, serif;
+  color: #ebc88e;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+#time .controls span {
+  grid-template-columns: auto 1.5em 3.3em;
+}
+@media (max-height: 550px) {
+  .controls {
+    gap: .45em;
+    font-size: 13px;
+  }
+}
