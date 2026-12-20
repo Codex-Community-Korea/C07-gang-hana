@@ -11,8 +11,8 @@ const range = (start, count) => Array.from({ length: count }, (_, i) => start + 
 
 test('each letter, conversation, arrival and thought has a separate recording', () => {
   const ids = [1, 2, ...Object.values(greetings), ...Object.values(questions), ...Object.values(answers), 18,
-    ...Object.keys(thoughts).map(Number)]
-  assert.deepEqual(ids.sort((a, b) => a - b), range(1, 71))
+    ...Object.keys(thoughts).map(Number), ...range(72, 26)]
+  assert.deepEqual(ids.sort((a, b) => a - b), range(1, 97))
   for (const id of ids) {
     const file = new URL('../src/presentation/voices/' + String(id).padStart(2, '0') + '.mp3', import.meta.url)
     assert.ok(statSync(file).size > 0)
