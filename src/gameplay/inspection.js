@@ -33,7 +33,7 @@ export function inHand(source, id, carriage, paper) {
     back.material.map = null
     model.add(back)
   } else if (id === 'G') model.rotation.set(0, -Math.PI / 2, 0.606, 'YXZ')
-  else model.rotation.set(0, 0.18, id === 'portrait' ? -0.12 : -0.65)
+  else model.rotation.set(0, 0.18, id === 'K' ? -0.65 : -0.12)
   const bounds = new T.Box3().setFromObject(model, true)
   const size = bounds.getSize(new T.Vector3())
   model.position.sub(bounds.getCenter(new T.Vector3()))

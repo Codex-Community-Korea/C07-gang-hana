@@ -3,7 +3,8 @@ import {
   PI, V, ball, black, box, bright, burl, canvas, combine, cross, cylinder, flat, group, paint, ring, wire, wood,
 } from '../../engine/geometry/kit'
 import { weave } from '../train/textiles'
-import { flowerStudy, miniature } from './mementos'
+import { flowerStudy, loanSlip, miniature } from './mementos'
+import { teaService } from './teaService'
 
 function centreDrawer(desk: T.Group) {
   const frame = group(desk)
@@ -92,10 +93,17 @@ function centreDrawer(desk: T.Group) {
   return { tray, face, lining }
 }
 
-export function keepsakes(study: T.Scene, desk: T.Object3D) {
-  const root = group(study)
-  root.position.copy(desk.position)
-  root.quaternion.copy(desk.quaternion)
+export function keepsakes(study: T.Scene, shell: T.Group) {
+  function anchor(name: string) {
+    const furniture = shell.getObjectByName(name)
+    const mount = group(study)
+    mount.position.copy(furniture.position)
+    mount.quaternion.copy(furniture.quaternion)
+    return mount
+  }
+  const root = anchor('writingDesk')
+  const cabinet = anchor('teaCabinet')
+  const { memo, tin } = teaService(cabinet)
   const { tray, face, lining } = centreDrawer(root)
   const portrait = miniature(tray)
   const items = {
@@ -105,13 +113,31 @@ export function keepsakes(study: T.Scene, desk: T.Object3D) {
       lines: ['아빠, 이번엔 꽃을 꺾지 않았어요. 비를 맞으면서 그 자리에 앉아 그렸답니다.', '아빠의 로즈'],
     },
     portrait: { source: portrait.model, title: '로즈의 초상 펜던트' },
+    library: {
+      source: loanSlip(root),
+      title: '베일의 도서 대출표',
+      lines: [
+        '베이어홀트 도서관 제291호　마틴 베일　《북반구 별자리 도감》',
+        '베일 씨, 이번에는 책 여백 말고 따로 넣어 드린 종이에 별자리를 그려 주시기 바랍니다.',
+      ],
+    },
+    tea: {
+      source: memo,
+      title: '집사의 찻상 메모',
+      lines: [
+        '경께는 우유, 로즈 아가씨께는 레몬. 베일 씨 잔에는 각설탕 두 개.',
+        '잼을 먼저 바를지 크림을 먼저 바를지는 두 분이 알아서 정하시게 둘 것.',
+      ],
+    },
+    caddy: { source: tin, title: '블레이크가의 홍차통' },
   }
-  const entries = Object.entries(items).map(([id, { source, title }]) => ({
-    source, label: [id, title],
-  }))
   const drawer = ['drawer', '책상 서랍']
-  const marks = { drawer: face, ...Object.fromEntries(entries.map(({ source, label }) => [label[0], source])) }
+  const entries = Object.entries(items)
+  const labels = Object.fromEntries(entries.map(([id, item]) => [id, [id, item.title]]))
+  const marks = { drawer: face, ...Object.fromEntries(entries.map(([id, item]) => [id, item.source])) }
 
+  cabinet.updateWorldMatrix(true, true)
+  const teaBounds = new T.Box3().setFromObject(cabinet)
   root.updateWorldMatrix(true, true)
   const inverse = root.matrixWorld.clone().invert()
   const local = new T.Ray()
@@ -121,6 +147,7 @@ export function keepsakes(study: T.Scene, desk: T.Object3D) {
     new T.Box3(new V(x - 0.251, 0.12, -0.43), new V(x + 0.251, 0.713, 0.446)))
   const bounds = new T.Box3(new V(-1.066, 0.56, -0.5), new V(1.066, 1.16, 0.96))
   const occluders = [top, ...slides]
+  const drawerItems = ['sketch', 'portrait']
   const extent = 0.425
   const clearance = 0.64
   const inPath = (p: T.Vector3) => Math.abs(p.x) < 0.56 && p.z > 0.4 && p.z < clearance + tray.position.z
@@ -147,20 +174,29 @@ export function keepsakes(study: T.Scene, desk: T.Object3D) {
       tray.updateMatrixWorld()
     },
     pick(ray: T.Raycaster) {
+      if (ray.ray.intersectsBox(teaBounds)) {
+        const pot = ray.intersectObject(tin)[0]
+        const paper = ray.intersectObject(memo)[0]
+        if (pot && pot.distance < 2.5 && (!paper || pot.distance < paper.distance)) return labels.caddy
+        if (paper && paper.distance < 2.5) return labels.tea
+      }
       local.copy(ray.ray).applyMatrix4(inverse)
       if (!local.intersectsBox(bounds)) return null
       let nearest = 3
       for (const box of occluders) {
         if (local.intersectBox(box, point)) nearest = Math.min(nearest, local.origin.distanceTo(point))
       }
+      const slip = ray.intersectObject(items.library.source)[0]
+      if (slip && slip.distance < nearest) return labels.library
+      if (local.origin.y > top.max.y && nearest < 3 && local.at(nearest, point).y > top.min.y) return null
       const front = ray.intersectObject(face)[0]
       if (front && front.distance < nearest) return drawer
       let hit: string[] | null = null
-      for (const { source, label } of entries) {
-        const item = ray.intersectObject(source)[0]
+      for (const id of drawerItems) {
+        const item = ray.intersectObject(items[id].source)[0]
         if (item && item.distance < nearest) {
           nearest = item.distance
-          hit = tray.position.z < 0.19 ? drawer : label
+          hit = tray.position.z < 0.19 ? drawer : labels[id]
         }
       }
       const rim = ray.intersectObject(lining)[0]

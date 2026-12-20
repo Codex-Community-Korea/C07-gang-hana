@@ -113,7 +113,7 @@ function wildRose(c: Ink) {
   }
 }
 
-function card(parent: T.Group, x: number, y: number, z: number, angle: number,
+export function card(parent: T.Group, x: number, y: number, z: number, angle: number,
               w: number, h: number, stock: string, draw: (c: Ink) => void) {
   const width = 840, height = Math.round(840 * h / w)
   const random = rng(height)
@@ -152,6 +152,62 @@ function card(parent: T.Group, x: number, y: number, z: number, angle: number,
     0.00085 + 0.00028 * sin(u * 10 + v * 6) + 0.0047 * ((1 - u) * v) ** 6 + 0.0022 * (u * (1 - v)) ** 9,
     h * (0.5 - v) + random() * 0.00028,
   ])
+}
+
+export function loanSlip(desk: T.Group) {
+  return card(desk, 0.88, 0.8166, 0.246, 0.154, 0.152, 0.205, '#cad6cc', (c) => {
+    const ink = '#223743'
+    c.strokeStyle = c.fillStyle = ink
+    for (const r of [29, 39, 46]) {
+      c.lineWidth = r === 39 ? 5 : 2
+      c.strokeRect(r, r, 840 - r * 2, 1133 - r * 2)
+    }
+    c.textAlign = 'center'
+    c.font = '62px UnifrakturMaguntia'
+    c.fillText('Veyrholt Lending Library', 420, 144, 691)
+    c.font = 'bold 26px Georgia'
+    c.fillText('R E A D E R ’ S    T I C K E T     №   2 9 1', 420, 205)
+    c.fillRect(83, 237, 674, 2)
+    c.fillRect(83, 555, 674, 2)
+    c.fillRect(83, 687, 674, 2)
+    c.font = 'italic 29px Georgia'
+    c.fillText('Borrower', 164, 301)
+    c.fillText('Volume', 158, 438)
+    c.font = '43px Georgia'
+    c.fillText('Star Atlas of the Northern Sky', 420, 507, 645)
+    penLine(c, 'Martin Vale', 244, 364, 93, 389, 1)
+    c.font = '29px Georgia'
+    for (let j = 0; j < 3; j++) {
+      c.fillRect(80 + 226 * j, 555, 2, 132)
+      c.fillText('RENEWED', 192 + 226 * j, 596)
+      c.save()
+      c.translate(193 + 226 * j, 657)
+      c.rotate(0.089 * cos(j * 2))
+      c.fillStyle = j === 2 ? '#863429' : '#274a60aa'
+      c.font = 'bold 36px Georgia'
+      c.fillText(['2 JUL', '16 JUL', '30 JUL'][j], 0, 0)
+      c.restore()
+    }
+    c.fillRect(758, 555, 2, 132)
+    penLine(c, 'Mr Vale, please draw the constellations', 78, 794, 51, 679, 2)
+    penLine(c, 'on the paper provided this time,', 99, 862, 56, 663, 4)
+    penLine(c, 'not in the margins.', 129, 937, 59, 572, 5)
+    c.save()
+    c.translate(503, 1047)
+    c.scale(0.88, 0.88)
+    c.rotate(-0.21)
+    c.strokeStyle = '#4c566099'
+    c.lineWidth = 2
+    c.stroke(new Path2D('M0 0 L37 -46 L89 -59 L135 -68 L165 -119 L253 -117 L231 -45 L135 -68'))
+    for (const [x, y] of [[0, 0], [37, -46], [89, -59], [135, -68], [165, -119], [253, -117], [231, -45]]) {
+      c.beginPath()
+      c.arc(x, y, 6, 0, tau)
+      c.fill()
+      c.fillRect(x - 15, y - 1, 30, 2)
+      c.fillRect(x - 1, y - 15, 2, 30)
+    }
+    c.restore()
+  })
 }
 
 export function flowerStudy(tray: T.Group) {

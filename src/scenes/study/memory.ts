@@ -74,7 +74,7 @@ export function memory() {
     study.add(light)
   }
   const props = evidence(study)
-  const personal = keepsakes(study, shell.getObjectByName('writingDesk'))
+  const personal = keepsakes(study, shell)
   for (const [x, z, w, d, angle, y] of [
     [-1.069, -1.667, 1.37, 1.11, 0.609, 0.0166],
     [1.214, -1.716, 1.38, 1.21, -0.834, 0.0166],
