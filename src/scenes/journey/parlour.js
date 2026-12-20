@@ -17,6 +17,9 @@ import {
   PI,
 } from '../../engine/geometry/kit'
 import { bloom, glaze, plaque } from './interior'
+import { hearth as studyHearth } from '../study/hearth'
+import { fountain } from '../train/stationery'
+import { waxSeal } from '../train/seal'
 
 const tau = PI * 2
 const material = (color, options) => new T.MeshStandardMaterial({ color, ...options })
@@ -89,38 +92,27 @@ function panel(wall, length, palette, paper, window = false) {
     box(wall, m, 0, y, 0, length, h, d, 0.006, 1)
 }
 
-function hearth(wall, palette) {
-  const { dark, old, wood, gold, black, trim, cross } = palette
-  const marble = material('#c6b69b', { map: dark.map, roughness: 0.38 })
-  const tile = material('#642924', { roughness: 0.29 })
-  box(wall, black, 0, 0.52, 0.116, 1.47, 1.04, 0.18)
-  box(wall, marble, 0, 0.055, 0.37, 1.71, 0.11, 0.76, 0.018)
+function hearth(wall, palette, paper) {
+  const { dark, old, wood, gold, black, cross } = palette
+  const place = group(wall, 0, 0, 0.228)
+  const lining = paper.clone()
+  lining.map = paper.map.clone()
+  lining.map.repeat.set(2.502, 2.93)
+  studyHearth(place, {
+    oak: wood,
+    post: cross,
+    dark,
+    old,
+    aged: old,
+    gold,
+    black,
+    coal: black,
+    wallpaper: () => lining,
+    frame,
+  })
+  const display = group(place, 0, 0.039, 0.041)
   for (const s of [-1, 1]) {
-    box(wall, dark, s * 0.647, 0.61, 0.23, 0.263, 1.18, 0.45, 0.021)
-    for (const y of [0.205, 1.025]) {
-      box(wall, wood, s * 0.647, y, 0.232, 0.3, 0.154, 0.493, 0.016)
-      box(wall, old, s * 0.647, y + 0.063, 0.232, 0.314, 0.012, 0.503)
-    }
-    for (let i = -2; i < 3; i++)
-      rod(wall, cross, [s * 0.647 + 0.043 * i, 0.25, 0.45], [s * 0.647 + 0.043 * i, 0.99, 0.45], 0.018)
-    for (let i = 0; i < 5; i++)
-      box(wall, tile, s * 0.443, 0.204 + i * 0.153, 0.336, 0.134, 0.148, 0.074, 0.009, 1)
-  }
-  for (let i = -2; i <= 2; i++) box(wall, tile, i * 0.147, 0.801, 0.336, 0.142, 0.115, 0.074, 0.009, 1)
-  box(wall, dark, 0, 1.01, 0.229, 1.1, 0.276, 0.416)
-  frame(wall, old, 0, 1.004, 0.44, 0.93, 0.16, 0.016)
-  for (const [y, w, h, m] of [
-    [1.134, 1.59, 0.052, wood],
-    [1.176, 1.652, 0.03, old],
-    [1.236, 1.71, 0.09, dark],
-  ])
-    box(wall, m, 0, y, 0.244, w, h, 0.56, 0.013)
-  for (let i = 0; i < 4; i++)
-    rod(wall, trim, [-0.32, 0.16 + 0.054 * i, 0.464], [0.32, 0.16 + 0.054 * i, 0.464], 0.013)
-  for (const s of [-1, 1]) {
-    rod(wall, old, [s * 0.31, 0.104, 0.464], [s * 0.31, 0.4, 0.464], 0.019)
-    ball(wall, gold, s * 0.31, 0.416, 0.464, 0.037)
-    const stem = group(wall, s * 0.527, 1.281, 0.271)
+    const stem = group(display, s * 0.527, 1.281, 0.271)
     lathe(stem, old, 0, 0, 0, [
       [0, 0],
       [0.073, 0],
@@ -134,7 +126,7 @@ function hearth(wall, palette) {
     ])
     rod(stem, palette.bone, [0, 0.225, 0], [0, 0.379, 0], 0.019)
   }
-  const clock = group(wall, 0, 1.28, 0.266)
+  const clock = group(display, 0, 1.28, 0.266)
   box(clock, wood, 0, 0.08, 0, 0.422, 0.148, 0.172, 0.026)
   box(clock, dark, 0, 0.026, 0, 0.47, 0.052, 0.201, 0.009)
   ball(clock, dark, 0, 0.15, 0, 0.153, 0.153, 0.099)
@@ -154,7 +146,7 @@ function hearth(wall, palette) {
       0.004,
       8,
     )
-  painting(wall, palette, 0, 2.28, 1.31, 0.97, 'met436535.jpg')
+  painting(group(place, 0, 0, 0.115), palette, 0, 2.28, 1.31, 0.97, 'met436535.jpg')
 }
 
 function painting(wall, palette, x, y, w, h, file) {
@@ -232,6 +224,24 @@ function sash(wall, palette, paper, velvet) {
       [0.009, 0.11],
     ])
   }
+  const valance = (u, v) => {
+    const arc = Math.sin(PI * u)
+    return [
+      (u - 0.5) * 1.98,
+      3.122 - v * (0.272 - 0.166 * arc + 0.018 * Math.cos(4 * PI * u)),
+      0.253 + 0.057 * arc + 0.012 * Math.sin(44 * PI * u),
+    ]
+  }
+  surface(wall, velvet, 112, 8, valance)
+  for (const v of [0.82, 0.98])
+    wire(
+      wall,
+      old,
+      Array.from({ length: 94 }, (_, i) => valance(i / 93, v)),
+      0.004,
+      false,
+      125,
+    )
   const halo = new T.Sprite(bloom(0xe0f3ff, 0.39))
   halo.position.set(-0.12, 1.93, 0.286)
   halo.scale.set(3.7, 3.33, 1)
@@ -253,13 +263,23 @@ function doorway(wall, palette) {
   }
   box(wall, dark, 0, 2.466, 0.125, 1.534, 0.109, 0.242, 0.021)
   box(wall, gold, 0, 2.443, 0.244, 1.51, 0.013, 0.012)
-  const latch = group(wall, -0.542, 1.014, 0.152)
+  const latch = group(wall, -0.554, 1.014, 0.196)
   box(latch, old, 0, 0, 0, 0.068, 0.263, 0.031, 0.014)
-  for (const s of [-1, 1]) ball(latch, gold, 0, s * 0.133, 0.019, 0.026, 0.037, 0.009)
+  for (const s of [-1, 1]) {
+    ball(latch, old, 0, s * 0.133, 0.013, 0.026, 0.037, 0.009)
+    ball(latch, gold, 0, s * 0.129, 0.022, 0.006, 0.006, 0.003, 12)
+    box(latch, palette.black, 0, s * 0.129, 0.025, 0.007, 0.001, 0.0008).rotation.z = s * 0.52
+  }
+  frame(latch, gold, 0, 0, 0.016, 0.056, 0.242, 0.002)
+  ring(latch, gold, 0, -0.048, 0.018, 0.023, 0.0028)
+  ring(latch, old, 0, 0.052, 0.022, 0.033, 0.007)
+  ring(latch, gold, 0, 0.052, 0.025, 0.034, 0.002)
   rod(latch, old, [0, 0.05, 0], [0, 0.05, 0.085], 0.026)
-  ball(latch, gold, 0, 0.05, 0.092, 0.048)
-  ball(latch, palette.black, 0, -0.052, 0.017, 0.008, 0.014, 0.004)
-  return latch
+  ball(latch, old, 0, 0.05, 0.092, 0.047, 0.047, 0.039, 36)
+  for (const z of [0.066, 0.09, 0.098]) ring(latch, gold, 0, 0.05, z, z < 0.07 ? 0.034 : 0.047, 0.0027)
+  ring(latch, gold, 0, 0.05, 0.126, 0.024, 0.0018)
+  ball(latch, palette.black, 0, -0.044, 0.017, 0.007, 0.007, 0.004)
+  box(latch, palette.black, 0, -0.052, 0.019, 0.006, 0.018, 0.001)
 }
 
 function library(p, palette) {
@@ -276,7 +296,11 @@ function library(p, palette) {
     '#663937',
     '#2c1d12',
     '#26372b',
-  ].map((color) => material(color))
+  ].map((color) => {
+    const skin = leather.clone()
+    skin.color.set(color).multiplyScalar(1.93)
+    return skin
+  })
   const pick = (i) => colors[(i * 37 + 5) % colors.length]
   box(p, dark, 0, 1.19, 0.05, 2.15, 2.37, 0.112)
   for (const s of [-1, 1]) box(p, cross, s * 1.043, 1.223, 0.153, 0.1, 2.45, 0.318, 0.011)
@@ -290,14 +314,32 @@ function library(p, palette) {
     box(p, wood, 0, y, 0.22, 2.147, 0.048, 0.409, 0.007, 1)
     box(p, old, 0, y, 0.429, 2.132, 0.007, 0.007)
     if (j === 4) continue
-    for (let i = 0; i < 22; i++) {
-      const h = 0.208 + 0.128 * (Math.sin(19 * i + j * 8) + 1) * 0.5
-      const x = (i - 10.5) * 0.089,
-        z = 0.278 + Math.sin(i * 41 - j * 3) * 0.011
+    let edge = -0.979
+    for (let i = 0; i < 42; i++) {
+      if (i === [19, 6, 13, 3][j]) {
+        if (edge + 0.399 > 0.977) break
+        for (let k = 0; k < 3 + (j % 2); k++) {
+          const pile = group(p, edge + 0.195, y + 0.059 + 0.069 * k, 0.268)
+          pile.rotation.y = Math.sin(5 * j + 13 * k) * 0.086
+          const cover = pick(2 * j + k)
+          box(pile, palette.bone, 0, 0, 0, 0.317, 0.057, 0.205)
+          for (const s of [-1, 1]) box(pile, cover, 0, s * 0.03, 0, 0.336, 0.007, 0.225)
+          box(pile, cover, 0, 0, 0.104, 0.337, 0.067, 0.039, 0.012, 1)
+          frame(pile, old, 0, 0, 0.123, 0.256, 0.033, 0.002)
+        }
+        edge += 0.402
+      }
+      const h = 0.197 + 0.129 * (Math.sin(19 * i + j * 8) + 1) * 0.5
+      const w = 0.052 + Math.sin(13 * i + 33 * j) * 0.016
+      const x = edge + w * 0.5,
+        z = 0.269 + Math.sin(i * 41 - j * 3) * 0.019
+      if (edge + w > 0.974) break
+      edge += w + 0.003
       const book = pick(i * i + 7 * j + i * 3)
-      box(p, book, x, y + 0.024 + h / 2, z, 0.084, h, 0.238)
-      for (const f of [0.18, 0.81])
-        box(p, (i + j) % 3 ? old : gold, x, y + 0.024 + h * f, z + 0.121, 0.08, 0.005, 0.006)
+      box(p, book, x, y + 0.024 + h / 2, z, w, h, 0.238, 0.006, 1)
+      for (const f of (i + j) % 4 ? [0.095, 0.137, 0.813, 0.895] : [0.17, 0.82])
+        box(p, (i + j) % 3 ? old : gold, x, y + 0.024 + h * f, z + 0.119, w - 0.006, 0.003, 0.004)
+      if (i % 4) box(p, dark, x, y + 0.024 + h * 0.66, z + 0.119, w * 0.87, h * 0.167, 0.003)
     }
   }
 }
@@ -413,12 +455,15 @@ function readingLamp(base, palette) {
 }
 
 function atlas(p, palette) {
-  const { old, bone, green } = palette
-  const merlot = material('#571922')
+  const { old, bone } = palette
+  const merlot = leather.clone(),
+    moss = leather.clone()
+  merlot.color.set('#7a372c')
+  moss.color.set('#355039')
   for (let i = 0; i < 3; i++) {
     const volume = group(p, 0, 0.067 + i * 0.134, 0)
     volume.rotation.y = [0.098, -0.054, 0.036][i]
-    const m = i === 1 ? merlot : green
+    const m = i === 1 ? merlot : moss
     const w = [0.617, 0.596, 0.555][i]
     box(volume, bone, 0, 0, 0, w - 0.03, 0.11, 0.31, 0.008)
     for (const s of [-1, 1]) {
@@ -427,12 +472,23 @@ function atlas(p, palette) {
     }
     box(volume, m, 0, 0, 0.163, w, 0.132, 0.059, 0.024)
     if (i === 2) flat(volume, plaque('A T L A S', 512, 124, '#17362a', '#ffdd8a'), 0, 0, 0.194, 0.39, 0.097)
-    else frame(volume, old, 0, 0, 0.194, w - 0.156, 0.063, 0.005)
+    else {
+      for (const t of [0.156, 0.168]) frame(volume, old, 0, 0, 0.194, w - t, 0.063 - (t - 0.156), 0.002)
+      for (const s of [-1, 0, 1]) {
+        const rosette = group(volume, s * (w * 0.5 - 0.118), 0, 0.195)
+        for (const a of [0, 1, 2, 3]) {
+          const f = (a * PI) / 2
+          ball(rosette, old, 0.011 * Math.sin(f), 0.011 * Math.cos(f), 0, 0.004, 0.008, 0.001, 10).rotation.z =
+            -f
+        }
+        ring(rosette, old, 0, 0, 0, 0.021, 0.001, 18)
+      }
+    }
   }
 }
 
 function desk(table, palette) {
-  const { wood, old, gold, cross, burl, dark, black } = palette
+  const { wood, old, gold, cross, burl, dark } = palette
   box(table, dark, 0, -0.166, 0, 1.594, 0.17, 0.756, 0.017)
   box(table, cross, 0, -0.068, 0, 1.779, 0.063, 0.918, 0.018)
   box(table, gold, 0, -0.039, 0, 1.759, 0.009, 0.932, 0.003)
@@ -458,15 +514,16 @@ function desk(table, palette) {
     box(parcel, paper, 0, i * 0.001, 0, 0.229, 0.001, 0.319).rotation.y = 0.103 * (i - 1)
   box(parcel, paper, 0, 0.005, 0, 0.218, 0.004, 0.126, 0.001)
   for (const s of [-1, 1]) rod(parcel, old, [s * 0.108, 0.007, -0.061], [0, 0.007, 0.023], 0.00065)
-  const wax = material('#791f1c', { roughness: 0.36 })
-  ball(parcel, wax, 0, 0.008, 0.023, 0.019, 0.0048, 0.021)
-  ring(parcel, wax, 0, 0.011, 0.023, 0.013, 0.0018).rotation.x = PI / 2
-  const quill = group(table, -0.47, 0.018, 0.186)
-  quill.rotation.y = -0.28
-  rod(quill, black, [-0.078, 0, 0], [0.069, 0, 0], 0.007, 18)
-  for (const x of [-0.074, -0.03, 0.065]) rod(quill, gold, [x, 0, 0], [x + 0.004, 0, 0], 0.008)
-  rod(quill, old, [0.067, 0, 0], [0.093, 0, 0], 0.004)
-  shadow(quill, 0, -0.008, 0, 0.246, 0.045)
+  const seal = group(parcel, 0, 0.003, 0.023)
+  seal.rotation.x = -PI / 2
+  waxSeal(group(seal, 0, 0.132, 0.00283), group(seal, 0, -0.003, 0))
+  const { pen } = fountain()
+  const patch = pen.userData.contact
+  table.add(pen, patch)
+  pen.position.set(-0.479, 0.017, 0.177)
+  pen.rotation.y = -0.32
+  patch.position.set(-0.479, 0.0082, 0.177)
+  patch.rotation.y = pen.rotation.y
   shadow(table, 0, -0.791, 0, 2.79, 1.67)
 }
 
@@ -584,7 +641,7 @@ export function parlour(room) {
   doorway(end, palette)
   const fire = group(scene, -2.08, 0, -2.104)
   panel(fire, 2.08, palette, paper)
-  hearth(fire, palette)
+  hearth(fire, palette, paper)
   const window = group(scene, 2.08, 0, -2.104)
   panel(window, 2.08, palette, paper, true)
   sash(window, palette, paper, velvet)
@@ -630,8 +687,13 @@ export function parlour(room) {
   const bounce = new T.PointLight(0xffd098, 0.94, 2.9)
   bounce.position.set(0.19, 1.79, 1.976)
   scene.add(sun, sun.target, ambient, fill, warm, bounce)
-  combine(window)
-  combine(fire)
+  roomShell.add(window, fire)
+  const finishes = new Map()
+  roomShell.traverse((mesh) => {
+    if (!mesh.material?.isMeshStandardMaterial) return
+    if (!finishes.has(mesh.material)) finishes.set(mesh.material, mesh.material.clone())
+    mesh.material = finishes.get(mesh.material)
+  })
   combine(roomShell)
   return { sun, dust: sunbeams(scene) }
 }
