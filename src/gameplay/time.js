@@ -71,17 +71,11 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     snd.note(710, 0.49, 0.12, 0.167, -0.46, 'noise', 115)
     snd.note(883, 0.72, 0.026, 0.21, -0.42, 'triangle', 682)
   }
-  function lift() {
-    if (on) return
-    on = true
-    age = 0
-    gripped = false
-    fx.mute(snd.muted)
-    snd.fade(0.002)
-    hear()
+  function prepare() {
+    if (movement) return
     const c = timepiece()
     if (!notes) notes = marginalia(study)
-    movement ??= chronometer(
+    movement = chronometer(
       c.renderer,
       c.env,
       c.source,
@@ -91,6 +85,21 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       },
       fx,
     )
+  }
+  async function warmup() {
+    prepare()
+    await movement.prepare()
+    if (!on) movement.draw(1, 0)
+  }
+  function lift() {
+    if (on) return
+    on = true
+    age = 0
+    gripped = false
+    fx.mute(snd.muted)
+    snd.fade(0.002)
+    hear()
+    prepare()
     wind = movement
     wind.raise()
     area.hidden = false
@@ -402,6 +411,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     wheel(e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1))
   }
   return {
+    warmup,
     select,
     click,
     key,

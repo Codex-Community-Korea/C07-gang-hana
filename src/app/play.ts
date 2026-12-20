@@ -28,7 +28,7 @@ import { el, copy, notes, ids, reading } from '../presentation/ui'
 import { fieldNotes } from '../presentation/notebook'
 import { ink } from '../presentation/folio/ink'
 import { field } from '../gameplay/field'
-import { openFolio } from '../presentation/folio/folio'
+import { openFolio, prepareFolio } from '../presentation/folio/folio'
 import { visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
@@ -1658,6 +1658,21 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   return {
     update,
+    prepareTools(stock: unknown) {
+      return Promise.allSettled([
+        prepareFolio({
+          cache: folioCache,
+          report: inquiry.report,
+          heard: interviews,
+          seen: seenEvidence,
+          traced,
+          study: obj.study,
+          narrator,
+          muted: snd.muted,
+        }, stock),
+        inquiry.time.warmup(),
+      ])
+    },
     preferences,
     get platform() {
       return inquiry.platform

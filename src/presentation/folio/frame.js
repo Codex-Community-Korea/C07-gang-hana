@@ -50,7 +50,7 @@ aside{position:absolute;inset:0;display:grid;place-items:center;font-family:Casl
 @media(max-width:720px){nav{gap:0}button:first-child::after{transform:translateX(-20%)}button:last-child::after{transform:translateX(-85%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `
-export function mount(options) {
+export function mount(options, detached = false) {
   const box = document.createElement('div')
   box.setAttribute('role', 'dialog')
   box.setAttribute('aria-label', '탐정 수첩')
@@ -74,9 +74,11 @@ export function mount(options) {
     signal = get('section'),
     shade = get('.shading'),
     help = get('aside')
-  document.body.append(box)
   let previous = document.activeElement
-  canvas.focus({ preventScroll: true })
+  if (!detached) {
+    document.body.append(box)
+    canvas.focus({ preventScroll: true })
+  }
   let magnified = false
   return {
     canvas,

@@ -25,12 +25,18 @@ const layout = {
   c: [-108, -220, 135, 49, 0.025, 1, 18],
 }
 
+export async function prepareFolio(options, img) {
+  const frame = mount(options, true)
+  const book = build(frame, img, options, true)
+  await book.prepare()
+}
+
 export async function openFolio(options = {}) {
   const cache = options.cache
   if (cache?.rest) {
     const previous = cache.rest
     cache.rest = null
-    if (previous.travel === !!options.travel && !previous.lost()) return previous.resume(options)
+    if ((previous.shared || previous.travel === !!options.travel) && !previous.lost()) return previous.resume(options)
     previous.release()
   }
   const frame = mount(options)
@@ -42,9 +48,9 @@ export async function openFolio(options = {}) {
     throw e
   }
 }
-function build(frame, img, options) {
-  const { canvas, bar, signal } = frame,
-    trip = options.travel
+function build(frame, img, options, shared = false) {
+  const { canvas, bar, signal } = frame
+  let trip = options.travel
   const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   r.shadowMap.enabled = true
   r.shadowMap.type = T.PCFShadowMap
@@ -74,7 +80,7 @@ function build(frame, img, options) {
     frame.glass(v)
     wake()
   }
-  const report = options.report
+  let report = options.report
   const floating = report ? paint(236, 182, 2) : null
   const carried = report
     ? plane(
@@ -106,8 +112,7 @@ function build(frame, img, options) {
   let inspecting = false
   if (!trip && options.draft) Object.assign(s, options.draft)
   if (options.latest && !s.selected) s.view = options.latest
-  let quick = false,
-    closed = false,
+  let closed = shared,
     t = 0,
     angle = 0,
     flip = 0,
@@ -192,11 +197,17 @@ function build(frame, img, options) {
   const fromWorld = new T.Matrix4()
   function resize() {
     if (inspecting || closed) return
-    narrow = innerWidth / innerHeight < 1.11
-    r.setPixelRatio(Math.max(1, Math.min(2, Math.sqrt(3560000 / (innerWidth * innerHeight)))))
-    r.setSize(innerWidth, innerHeight, false)
+    fitDisplay()
     dirty = true
     wake()
+  }
+  function fitDisplay() {
+    narrow = innerWidth / innerHeight < 1.11
+    const ratio = Math.max(1, Math.min(2, Math.sqrt(3560000 / (innerWidth * innerHeight))))
+    if (r.getPixelRatio() !== ratio || canvas.width !== Math.floor(innerWidth * ratio) ||
+        canvas.height !== Math.floor(innerHeight * ratio)) {
+      r.setDrawingBufferSize(innerWidth, innerHeight, ratio)
+    }
   }
   function print(c, page, isLeft, hot = '', apply = () => {}) {
     const pageStock = isLeft ? left : right
@@ -283,7 +294,7 @@ function build(frame, img, options) {
     const ray = rc.ray.clone().applyMatrix4(fromWorld)
     ray.intersectPlane(dragPlane, point)
     const hit = rc.intersectObjects(
-      picks.filter((q) => q.parent.visible && q.parent.parent.visible),
+      picks.filter((q) => !trip && q.parent.visible && q.parent.parent.visible),
       false,
     )[0]
     if (hit) {
@@ -982,15 +993,18 @@ function build(frame, img, options) {
     },
     { capture: true },
   )
-  frame.link(
-    close,
-    magnify,
-    () => turn(s.page ? 0 : 1),
-    backOne,
-    () => magnifier(!loupe.held),
-    options.study ? () => interview() : null,
-    () => turn(2),
-  )
+  function bindTools() {
+    frame.link(
+      close,
+      magnify,
+      () => turn(s.page ? 0 : 1),
+      backOne,
+      () => magnifier(!loupe.held),
+      options.study ? () => interview() : null,
+      () => turn(2),
+    )
+  }
+  bindTools()
   function release() {
     events.abort()
     cancelAnimationFrame(raf)
@@ -1003,7 +1017,13 @@ function build(frame, img, options) {
   }
   function resume(next) {
     Object.assign(options, next)
-    if (trip) Object.assign(trip, next.travel)
+    trip = next.travel
+    report = next.report
+    s.seen = next.seen
+    s.heard = next.heard
+    s.traced = next.traced
+    for (const { tab } of Object.values(tabs)) tab.visible = !trip
+    bindTools()
     report?.refresh()
     stamped = null
     if (!s.selected) {
@@ -1012,7 +1032,6 @@ function build(frame, img, options) {
     }
     s.muted = options.muted
     audio.mute(s.muted)
-    quick = true
     closed = closing = land = saved = manual = moving = false
     t = angle = flip = last = auto = focus = aim = raf = 0
     s.page = 0
@@ -1027,13 +1046,16 @@ function build(frame, img, options) {
     resize()
     return api
   }
+  function retainBook() {
+    options.cache.rest = { release, resume, shared, travel: !!trip, lost: () => r.getContext().isContextLost() }
+  }
   function disposeBook(retain = false) {
     if (closed) return
     closed = true
     cancelAnimationFrame(raf)
     raf = 0
     if (retain && options.cache) {
-      options.cache.rest = { release, resume, travel: !!trip, lost: () => r.getContext().isContextLost() }
+      retainBook()
     } else release()
     frame.remove()
     if (willRead) trip.read(willRead)
@@ -1050,11 +1072,10 @@ function build(frame, img, options) {
     last = ts
     if (closing && angle <= 0) return disposeBook(true)
     const prior = angle
-    if (closing) angle = Math.max(0, angle - dt / (reduced ? 0.13 : quick ? 0.41 : 0.64))
-    else if (t > (reduced || quick ? 0 : 0.34) || options.instant)
-      angle = options.instant ? 1 : Math.min(1, angle + dt / (reduced ? 0.1 : quick ? 0.58 : 1.52))
+    if (closing) angle = Math.max(0, angle - dt / (reduced ? 0.13 : 0.32))
+    else angle = options.instant ? 1 : Math.min(1, angle + dt / (reduced ? 0.1 : 0.52))
     if (!saved && angle > 0) {
-      if (!closing && !options.instant) audio.foley(quick ? 'turn' : 'open')
+      if (!closing && !options.instant) audio.foley('open')
       saved = true
     }
     if (!closing && !options.instant && !reduced) {
@@ -1127,6 +1148,22 @@ function build(frame, img, options) {
   }
   resize()
   const api = {
+    async prepare() {
+      try {
+        fitDisplay()
+        redraw()
+        pose(0.34, 0.4, innerWidth / innerHeight)
+        await r.compileAsync(scene, camera)
+        r.render(scene, camera)
+        pose(1, 0, innerWidth / innerHeight)
+        r.render(scene, camera)
+        frame.ready()
+        retainBook()
+      } catch (error) {
+        release()
+        throw error
+      }
+    },
     close,
     dispose: () => disposeBook(),
     get stats() {

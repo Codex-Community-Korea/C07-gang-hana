@@ -85,9 +85,12 @@ async function begin() {
   const cushion = fitCushion(bench, props.bag)
   const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
 
-  await opening
-  await checkpoint(95)
   const game = play(camera, world)
+  await checkpoint(92)
+  const tools = paperStock && game.prepareTools(paperStock)
+  await opening
+  await checkpoint(96)
+  await tools
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyG' || e.repeat) return
     if (game.inStudy) {

@@ -155,6 +155,7 @@ export function chronometer(r, environment, source, root, setPosition, audio) {
     draws++
   }
   return {
+    prepare: () => r.compileAsync(scene, cam),
     draw,
     raise,
     stop,
