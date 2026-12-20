@@ -6,7 +6,6 @@ import type { film } from '../engine/render/film'
 import type { play, World } from './play'
 
 export function frameLoop(
-  renderer: T.WebGLRenderer,
   camera: T.PerspectiveCamera,
   world: World,
   game: ReturnType<typeof play>,
@@ -27,8 +26,7 @@ export function frameLoop(
     })
     const blur = game.update(dt, t, d)
     if (game.platform) {
-      renderer.setRenderTarget(null)
-      renderer.render(game.platform.scene, game.platform.camera)
+      render(0, undefined, 0, game.platform)
       return
     }
     globals.cupOnTable.value = world.tea.parent === room ? 1 : 0

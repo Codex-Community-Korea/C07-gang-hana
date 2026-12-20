@@ -114,7 +114,7 @@ async function begin() {
   }
   reveal()
   const first = showTitle ? firstFrames(renderer, render, recall, returnMap, failed) : null
-  const step = frameLoop(renderer, camera, world, game, travel, first?.present ?? render)
+  const step = frameLoop(camera, world, game, travel, first?.present ?? render)
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [

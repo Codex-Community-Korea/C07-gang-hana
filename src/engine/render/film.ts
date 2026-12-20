@@ -27,6 +27,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     opacity: { value: 0 },
     incidence: { value: new T.Vector2() },
     memory: { value: 0 },
+    journey: { value: 0 },
+    portrait: { value: 0 },
     sunMatrix: { value: sun.shadow.matrix },
     beamDepth: { value: null as T.DepthTexture | null },
     hand: { value: front.texture },
@@ -45,7 +47,7 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
       uniforms: data,
       vertexShader: 'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:
-        'varying vec2 st;uniform float opacity,memory,focus;uniform sampler2D hand,source,depths,bloom;uniform vec2 slope,incidence,size;uniform mat4 inverseP,camWorld;uniform highp sampler2DShadow beamDepth;uniform mat4 sunMatrix;uniform vec4 windowSun;uniform float phase,speed,eye,sun,haze,contrast,saturation,bloomScale,black,occlusion;\n' +
+        'varying vec2 st;uniform float opacity,memory,focus,journey,portrait;uniform sampler2D hand,source,depths,bloom;uniform vec2 slope,incidence,size;uniform mat4 inverseP,camWorld;uniform highp sampler2DShadow beamDepth;uniform mat4 sunMatrix;uniform vec4 windowSun;uniform float phase,speed,eye,sun,haze,contrast,saturation,bloomScale,black,occlusion;\n' +
         fragmentShader,
       depthTest: false,
       depthWrite: false,
@@ -187,10 +189,22 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
   contact=acc.x/max(acc.y,.0001);
  }
  vec3 c=texture2D(source,st).rgb;
+ if(portrait>0. && -p.z>1.85){
+  float radius=portrait*smoothstep(1.85,6.,-p.z)*.0056;
+  float weight=1.;
+  for(int i=0;i<16;i++){
+   float a=float(i)*2.4+seed*.2;
+   vec2 uv=st+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/16.)*radius*size.y/size;
+   float w=smoothstep(1.8,2.2,-vp(uv).z);
+   c+=textureLod(source,uv,0.).rgb*w;
+   weight+=w;
+  }
+  c/=weight;
+ }
  // A short, depth-aware shutter for solid objects beyond the window glass.
  // The transparent tree crowns have their own filter in metres in route.ts.
  vec3 world=(camWorld*vec4(p,1.)).xyz;
- if(memory<.5 && abs(world.x)>3.45 && abs(world.x)<76. && -p.z<89.){
+ if(journey<.5 && memory<.5 && abs(world.x)>3.45 && abs(world.x)<76. && -p.z<89.){
  vec3 delta=vec3(camWorld[0].z,camWorld[1].z,camWorld[2].z)*speed*.008;
  vec3 w=p+delta;
  vec2 motion=(p.xy/p.z-w.xy/w.z)*.5/vec2(inverseP[0][0],inverseP[1][1]);
@@ -206,7 +220,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
  }
  if(-p.z<5.+3.*memory) c*=pow(contact,occlusion);
  vec3 b=textureLod(bloom,st,1.4).rgb*.09+textureLod(bloom,st,3.7).rgb*.13+textureLod(bloom,st,5.3).rgb*.09;
- if(memory>.5)c=c*vec3(1.15,1.235,1.19)+b*.49+rays(p,seed)*haze*vec3(1.,.925,.651);
+ if(journey>.5)c+=b*bloomScale*.76;
+ else if(memory>.5)c=c*vec3(1.15,1.235,1.19)+b*.49+rays(p,seed)*haze*vec3(1.,.925,.651);
  else c+=b*bloomScale+fog(p,seed)*haze*vec3(1.,.8,.5);
  vec2 v=st-.5;
  c*=1.-.67*dot(v,v);
@@ -259,6 +274,7 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     eye = 0,
     other?: { study: T.Scene; key: T.DirectionalLight; lens: T.PerspectiveCamera },
     fade = 0,
+    journey?: { scene: T.Scene; camera: T.PerspectiveCamera; portrait?: number },
   ) {
     const dw = r.domElement.width,
       dh = r.domElement.height
@@ -272,21 +288,23 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
       front.setSize(w, h)
       glow.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
     }
-    const head = other ? other.lens : cam,
+    const head = journey?.camera ?? other?.lens ?? cam,
       light = other ? other.key : sun
+    data.journey.value = journey ? 1 : 0
+    data.portrait.value = journey?.portrait ?? 0
     data.memory.value = other ? 1 : 0
     if (other)
       data.incidence.value.set(light.position.z / -light.position.x, light.position.y / -light.position.x)
     data.inverseP.value = head.projectionMatrixInverse
     data.camWorld.value = head.matrixWorld
     data.sunMatrix.value = light.shadow.matrix
-    data.opacity.value = other ? Math.max(fade, held.studyAmount) : held.amount > 0 ? 1 : 0
-    data.focus.value = other ? held.studyAmount : held.amount
+    data.opacity.value = journey ? 0 : other ? Math.max(fade, held.studyAmount) : held.amount > 0 ? 1 : 0
+    data.focus.value = journey ? 0 : other ? held.studyAmount : held.amount
     data.size.value.set(w, h)
     data.eye.value = eye
     r.setRenderTarget(target)
-    r.render(other ? other.study : scene, head)
-    data.beamDepth.value = light.shadow.map.depthTexture
+    r.render(journey?.scene ?? other?.study ?? scene, head)
+    data.beamDepth.value = light.shadow.map?.depthTexture ?? null
     if (data.opacity.value > 0) {
       eyeCam.aspect = cam.aspect
       eyeCam.updateProjectionMatrix()
@@ -305,8 +323,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     quad.material = finish
     r.setRenderTarget(graded)
     r.render(pass, ortho)
-    aa.uniforms.tDiffuse.value = print(quad, pass, ortho, graded, target.depthTexture, head)
-    outline(head, !data.opacity.value)
+    aa.uniforms.tDiffuse.value = journey ? graded.texture : print(quad, pass, ortho, graded, target.depthTexture, head)
+    outline(head, !journey && !data.opacity.value)
     aa.uniforms.resolution.value.set(1 / w, 1 / h)
     quad.material = aa
     r.setRenderTarget(null)
