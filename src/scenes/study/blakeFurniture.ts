@@ -561,7 +561,7 @@ export function furnish(shell: Obj, kit) {
   for (let j = -3; j <= 3; j++) turn(chairBack, oak, 0.061 * j, 0.451, -0.222, 0.021, 0.521)
   box(chairBack, post, 0, 1.021, -0.227, 0.56, 0.138, 0.056, 0.02)
   box(trimChair, oak, 0, 0.651, -0.221, 0.476, 0.042, 0.035, 0.007)
-  box(trimChair, post, 0, 1.021, -0.256, 0.557, 0.137, 0.012, 0.006)
+  box(trimChair, post, 0, 1.021, -0.23, 0.567, 0.144, 0.066, 0.013)
   box(trimChair, burl, 0, 1.021, -0.195, 0.412, 0.096, 0.011, 0.005)
   frame(trimChair, aged, 0, 1.021, -0.188, 0.395, 0.077, 0.003)
   const globe = group(shell, 2.647, 0, -1.739)
