@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {
-  wood as walnut,
   cross,
   dark,
   wear,
@@ -21,7 +20,7 @@ import {
   wire,
 } from '../../engine/geometry/kit'
 
-import { casement, marquetry } from '../train/fittings'
+import { railcar } from './railcar'
 import { office } from './office'
 import { glazing } from './glazing'
 import { finish, patina } from './finishes'
@@ -336,8 +335,6 @@ export function* buildHall(scene, withTrain = true) {
   }
   box(bay, iron, 6, -0.74, 3, 5, 0.18, 6)
   yield
-  if (withTrain) carriage(bay, wood, oak, brass, iron, steel)
-  yield
   combine(bay)
   bay.position.z = 1
   for (let i = -6; i <= 3; i++) {
@@ -352,53 +349,7 @@ export function* buildHall(scene, withTrain = true) {
   }
   yield
   office(scene, wood, oak, brass, iron)
-  if (withTrain) {
-    yield
-    const detailing = group(scene, 3.74, 0, 4)
-    detailing.rotation.y = -PI / 2
-    const frame = group(detailing, 0, 0.454, 0.094)
-    casement(frame, 0, 1)
-    const rail = group(frame, 0, -0.454, -0.044)
-    marquetry(rail, 0, 0.64, 0.951, 0.825)
-    frame.traverse((o) => {
-      if (o.isMesh) o.material = o.material === cross ? oak : o.material.metalness > 0.2 ? brass : wood
-    })
-    combine(frame)
-    for (const piece of [...frame.children]) {
-      if (!piece.isMesh) continue
-      for (const [from, count] of [
-        [-7, 4],
-        [-3, 2],
-        [-1, 2],
-        [1, 3],
-      ]) {
-        const repeated = new T.InstancedMesh(piece.geometry, piece.material, count)
-        repeated.castShadow = repeated.receiveShadow = true
-        for (let i = 0; i < count; i++) repeated.setMatrixAt(i, new T.Matrix4().makeTranslation((from + i) * 1.2, 0, 0))
-        frame.add(repeated)
-      }
-      frame.remove(piece)
-    }
-    const plaque = glow(
-      '#eee1b3',
-      canvas(420, 186, (c) => {
-        c.fillStyle = '#231e18'
-        c.fillRect(0, 0, 420, 186)
-        c.lineWidth = 6
-        c.strokeStyle = '#eac78d'
-        c.strokeRect(6, 6, 408, 174)
-        c.fillStyle = '#ffedbd'
-        c.textAlign = 'center'
-        c.font = 'bold 85px Georgia'
-        c.fillText('FIRST', 210, 121)
-      }),
-    )
-    for (const x of [-6, 0]) {
-      box(detailing, brass, x, 0.684, 0.079, 0.352, 0.161, 0.019, 0.006)
-      flat(detailing, plaque, x, 0.684, 0.089, 0.334, 0.149)
-    }
-  }
-  yield
+  if (withTrain) yield* railcar(scene, { wood, oak, brass, iron, steel })
   const sign = group(scene, -0.55, 3.72, -1.35)
   for (const x of [-1.32, 1.32]) box(sign, iron, x, 1, -0.65, 0.071, 0.081, 6)
   for (const x of [-1.32, 1.32]) rod(sign, iron, [x, 0.31, 0], [x, 1, 0], 0.022)
@@ -498,35 +449,4 @@ export function* buildHall(scene, withTrain = true) {
     ring(clock, iron, x, y, 0, r, 0.025, 16)
   combine(sign)
   combine(clock)
-}
-function carriage(bay, wood, oak, brass, iron, steel) {
-  const panes = glazing(true)
-  const car = group(bay, 3.74, 0, 3)
-  car.rotation.y = -PI / 2
-  const claret = finish(walnut, '#d3644e', 0.39),
-    cream = patina('#c6b58d', 0.87, 0.13, 0.006)
-  box(car, iron, 0, 1.23, -1.35, 6, 2.96, 2.65)
-  box(car, claret, 0, 0.61, 0, 6, 1.25, 0.12)
-  for (const h of [0.1, 0.23, 1.04, 1.17, 2.61, 2.7]) box(car, brass, 0, h, 0.065, 6, 0.019, 0.023)
-  for (const h of [0.02, 1.095, 2.59]) box(car, wood, 0, h, 0.04, 6, 0.054, 0.085)
-  box(car, cream, 0, 1.865, 0, 6, 1.43, 0.077)
-  box(car, steel, 0, 2.78, -1.347, 6, 0.148, 2.945)
-  cylinder(car, iron, 0, 2.757, -1.345, 1.395, 6, 1.395, 24).rotation.z = PI / 2
-  car.children.at(-1).scale.x = 0.306
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2) * 1.2
-    box(car, wood, x, 1.864, 0.048, 1.054, 1.38, 0.036)
-    box(car, oak, x, 1.864, 0.072, 1.007, 1.323, 0.028)
-    flat(car, panes[i % 3], x, 1.864, 0.091, 0.881, 1.218)
-    for (const s of [-1, 1]) {
-      box(car, wood, x + 0.548 * s, 1.321, 0.061, 0.041, 2.56, 0.034)
-      box(car, brass, x + 0.442 * s, 0.64, 0.07, 0.013, 0.72, 0.019)
-      box(car, brass, x, 0.64 + 0.36 * s, 0.07, 0.88, 0.013, 0.019)
-    }
-    box(car, wood, x, 2.179, 0.094, 1.02, 0.055, 0.014)
-    if (i === 2) {
-      rod(car, brass, [x + 0.345, 0.83, 0.103], [x + 0.345, 1.013, 0.103], 0.022)
-      box(car, steel, x, -0.038, 0.174, 1.038, 0.061, 0.342)
-    }
-  }
 }
