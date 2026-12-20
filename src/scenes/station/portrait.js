@@ -252,7 +252,8 @@ export function portrait(parent, wool, band, gold) {
     head.rotation.x = 0.012 + 0.015 * sin(t * 1.1) + 0.17 * sin(PI * smoothstep(speaking, 0.48, 1.36))
     const blink = 1 - 0.965 * g(((t + 0.65) % 3.89) - 1.94, 0.068)
     for (const e of eyes) e.scale.y = blink
-    mouth.position.y =
-      -62 - (speaking > 0.36 && speaking < 3.27 ? 1.98 * (1 + sin(speaking * 22)) * abs(cos(speaking * 8)) : 0)
+    const talking = (speaking > 0.52 && speaking < 1.88) ||
+      (speaking > 2.04 && speaking < 3.55) || (speaking > 3.79 && speaking < 7.01)
+    mouth.position.y = -62 - (talking ? 1.98 * (1 + sin(speaking * 22)) * abs(cos(speaking * 8)) : 0)
   }
 }
