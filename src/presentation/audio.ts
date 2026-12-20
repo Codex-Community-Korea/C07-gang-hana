@@ -351,6 +351,12 @@ export class Rail {
       this.note(127, 0.23, 0.09, delay + 0.72, 0.68, 'sine', 53)
       this.note(893, 0.22, 0.086, delay + 0.734, 0.64, 'noise', 229)
       this.note(1320, 1.08, 0.055, delay + 0.34, -0.46, 'noise', 703, true)
+    } else if (id === 'prologueEnd') {
+      this.note(590, 0.18, 0.14, delay, 0, 'noise', 133)
+      this.note(154, 0.23, 0.11, delay, 0, 'sine', 52)
+      this.note(74, 2.25, 0.108, delay + 0.008, 0, 'sine', 72)
+      this.note(148, 1.38, 0.045, delay + 0.012, -0.12, 'triangle', 146)
+      this.note(221, 1.74, 0.023, delay + 0.015, 0.12, 'sine', 219)
     } else if (id === 'caseClose') {
       this.note(427, 0.44, 0.067, delay, -0.1, 'noise', 211, true)
       this.note(152, 0.24, 0.065, delay + 0.55, 0.12, 'sine', 74)

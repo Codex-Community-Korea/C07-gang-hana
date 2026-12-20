@@ -22,12 +22,13 @@ export function journey(ctx, modal, enterCorridor) {
   const sound = (id) => snd.sound(id)
   const hint = legend([['recall', 'H', '단서 떠올리기']])
   modal.innerHTML =
-    `<section id="journey"><h1><small>PROLOGUE</small>Vestige</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div><footer class="controls" hidden>${hint}</footer></section>`
+    `<section id="journey"><h1><small>PROLOGUE</small>Vestige</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden><div><small>END OF THE</small>Prologue</div></div><footer class="controls" hidden>${hint}</footer></section>`
   const [title, sight, hit, subtitle, fade, epilogue, controls] = modal.firstElementChild.children
   let stage = 'corridor',
     elapsed = 0,
     sceneTime = 0,
     walking = false,
+    ending = -1,
     voice = 0,
     speechTime = 0,
     scene = enterCorridor ? enterCorridor() : corridor(hall)
@@ -80,11 +81,23 @@ export function journey(ctx, modal, enterCorridor) {
     elapsed += dt
     sceneTime += dt
     speechTime -= dt
-    if (speechTime <= 0 && subtitle.textContent) say('')
+    if (speechTime <= 0 && subtitle.textContent && (narrator.active !== 80 || speechTime < -4)) say('')
     walking = !!scene.step(sceneTime, dt, keys)
     if (controls.hidden === !!scene.canHint) controls.hidden = !scene.canHint
-    const hideEnding = !scene.atEpilogue || !!subtitle.textContent
-    if (epilogue.hidden !== hideEnding) epilogue.hidden = hideEnding
+    if (scene.atEpilogue && !subtitle.textContent && ending < 0) {
+      ending = 0
+      epilogue.hidden = false
+    }
+    if (!epilogue.hidden) {
+      if (!scene.atEpilogue || ending > 5.8) epilogue.hidden = true
+      else {
+        if (ending < 0.48 && ending + dt >= 0.48) {
+          epilogue.classList.add('struck')
+          sound('prologueEnd')
+        }
+        ending += dt
+      }
+    }
     let cover = 0
     if (stage === 'corridor') {
       cover = Math.max(1 - smoothstep(elapsed, 0, 0.54), smoothstep(scene.exit, 0.88, 1.41))
@@ -127,8 +140,8 @@ export function journey(ctx, modal, enterCorridor) {
       sight.style.top = y + 'px'
     }
     const label = target(x, y)
-    pointLabel(hit, label, x, y)
-    sight.hidden = !ctx.freeLook() || amount > 0.2 || stage === 'greeting' || stage === 'carriage'
+    pointLabel(hit, epilogue.hidden ? label : '', x, y)
+    sight.hidden = !epilogue.hidden || !ctx.freeLook() || amount > 0.2 || stage === 'greeting' || stage === 'carriage'
     ctx.cursor(label)
   }
   return {
