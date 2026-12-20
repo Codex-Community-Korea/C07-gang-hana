@@ -1,19 +1,6 @@
+import { portrait } from './portrait'
 import * as T from 'three'
-import {
-  ball,
-  box,
-  canvas,
-  combine,
-  cylinder,
-  flat,
-  group,
-  lathe,
-  PI,
-  rod,
-  shadow,
-  surface,
-  wire,
-} from '../../engine/geometry/kit'
+import { ball, box, canvas, combine, flat, group, rod, PI, shadow, surface, wire } from '../../engine/geometry/kit'
 import { waxSeal } from '../train/seal'
 
 const cloth = (color, specular = 0x141111, shininess = 13) => new T.MeshPhongMaterial({ color, specular, shininess })
@@ -26,89 +13,6 @@ function garment(parent, material, profile, folds = 0) {
     const crease = folds * (sin(14 * angle + y) * 0.72 + 0.28 * cos(21 * angle)) * (1 - 0.65 * v)
     return [(w + crease) * sin(angle), y, z + (d + crease) * cos(angle)]
   })
-}
-
-function head(parent, wool, band, gold) {
-  const head = group(parent, 0, 1.633, 0.019)
-  const skin = cloth('#b97053', 0x20100c),
-    hair = cloth('#473428'),
-    shadow = cloth('#602d25'),
-    white = cloth('#c8b39d'),
-    dark = cloth('#261b19')
-  cylinder(head, skin, 0, -0.108, -0.013, 0.058, 0.112, 0.067)
-  garment(head, skin, [
-    [-0.114, 0.01, 0.014, 0.057],
-    [-0.108, 0.035, 0.036, 0.046],
-    [-0.096, 0.051, 0.061, 0.023],
-    [-0.075, 0.067, 0.074, 0.01],
-    [-0.045, 0.076, 0.09, 0],
-    [-0.011, 0.081, 0.094, -0.003],
-    [0.009, 0.081, 0.094, -0.008],
-    [0.045, 0.079, 0.105, -0.009],
-    [0.088, 0.077, 0.093, -0.012],
-    [0.115, 0.055, 0.063, -0.016],
-    [0.126, 0.01, 0.01, -0.021],
-  ])
-  for (const s of [-1, 1]) {
-    ball(head, skin, s * 0.081, -0.012, 0, 0.013, 0.031, 0.017)
-    ball(head, hair, s * 0.073, 0.029, 0.013, 0.012, 0.056, 0.038)
-    ball(head, shadow, s * 0.03, 0.003, 0.079, 0.024, 0.012, 0.006)
-    ball(head, white, s * 0.03, 0.002, 0.083, 0.014, 0.005, 0.003)
-    ball(head, dark, s * 0.03, 0.002, 0.086, 0.0048, 0.0048, 0.0016)
-    ball(head, white, s * 0.031, 0.004, 0.088, 0.001, 0.001, 0.001, 7)
-    wire(
-      head,
-      hair,
-      [
-        [0.011 * s, 0.017, 0.095],
-        [0.028 * s, 0.022, 0.089],
-        [0.051 * s, 0.021, 0.075],
-        [0.063 * s, 0.017, 0.059],
-      ],
-      0.0046,
-    )
-    wire(
-      head,
-      hair,
-      [
-        [0, -0.044, 0.099],
-        [0.019 * s, -0.046, 0.098],
-        [0.034 * s, -0.052, 0.087],
-        [0.043 * s, -0.063, 0.071],
-      ],
-      0.0082,
-    )
-    ball(head, shadow, s * 0.008, -0.035, 0.104, 0.005, 0.0025, 0.004)
-    ball(head, skin, 0.011 * s, -0.028, 0.097, 0.009, 0.008, 0.011)
-  }
-  ball(head, skin, 0, -0.008, 0.097, 0.011, 0.032, 0.014).rotation.x = -0.363
-  ball(head, skin, 0, -0.026, 0.111, 0.012, 0.011, 0.012)
-  wire(
-    head,
-    shadow,
-    [
-      [-0.028, -0.065, 0.081],
-      [0, -0.06, 0.09],
-      [0.028, -0.065, 0.081],
-    ],
-    0.0028,
-  )
-  const hat = group(head, 0, 0.077, -0.009)
-  hat.rotation.x = 0.081
-  garment(hat, wool, [
-    [0, 0.08, 0.099],
-    [0.01, 0.093, 0.106],
-    [0.063, 0.089, 0.105],
-    [0.092, 0.078, 0.087],
-    [0.108, 0.058, 0.055],
-    [0.114, 0.028, 0.023],
-    [0.114, 0, 0],
-  ])
-  ball(hat, wool, 0, 0, 0, 0.136, 0.007, 0.148)
-  cylinder(hat, band, 0, 0.022, 0, 0.094, 0.032, 0.095, 48).scale.z = 1.15
-  box(hat, gold, 0.091, 0.025, 0.026, 0.009, 0.017, 0.033, 0.004)
-  combine(head)
-  return head
 }
 
 function papers(parent, wool) {
@@ -167,11 +71,12 @@ export function coachman(scene) {
     band = cloth('#191b20', 0x393c41),
     gold = cloth('#b89456', 0xf5cb8e, 40),
     boot = cloth('#20191b', 0x4f4240, 35),
-    scarf = cloth('#72251a'),
+    scarf = cloth('#7e2f28'),
     hand = cloth('#553628'),
     piping = cloth('#766146')
   shadow(body, 0, 0.007, 0.03, 1.42, 1.02, 0.9)
   const chest = group(body)
+  const arms = group(body)
   garment(
     chest,
     wool,
@@ -218,25 +123,26 @@ export function coachman(scene) {
     const shoulder = [0.193 * s, 1.365, 0],
       elbow = [0.273 * s, 1.042, 0.075],
       wrist = [0.263 * s, 1.17, 0.287]
-    const sphere = (p, r, m = wool) => ball(chest, m, ...p, r, r, r, 14)
+    const sphere = (p, r, m = wool) => ball(arms, m, ...p, r, r, r, 14)
     sphere(shoulder, 0.079)
     sphere(elbow, 0.072)
-    rod(chest, wool, shoulder, elbow, 0.075, 18)
-    rod(chest, wool, elbow, wrist, 0.069, 18)
-    rod(chest, band, [0.263 * s, 1.123, 0.212], wrist, 0.074, 20)
-    rod(chest, piping, [0.263 * s, 1.144, 0.241], [0.263 * s, 1.147, 0.247], 0.074, 20)
+    rod(arms, wool, shoulder, elbow, 0.075, 18)
+    rod(arms, wool, elbow, wrist, 0.069, 18)
+    rod(arms, band, [0.263 * s, 1.123, 0.212], wrist, 0.074, 20)
+    rod(arms, piping, [0.263 * s, 1.144, 0.241], [0.263 * s, 1.147, 0.247], 0.074, 20)
     sphere(wrist, 0.052, hand)
     sphere([0.286 * s - 0.02, 1.199, 0.31], 0.038, hand)
     for (let i = 0; i < 4; i++) {
       const x = s * (0.285 - i * 0.018) - 0.02
+      ball(arms, hand, x - s * 0.006, 1.196 - i * 0.004, 0.362, 0.011, 0.014, 0.012, 10)
       wire(
-        chest,
+        arms,
         hand,
         [
           [x, 1.199, 0.306],
           [x, 1.153, 0.34],
-          [x, 1.159, 0.38],
-          [x - s * 0.006, 1.2 - i * 0.004, 0.384],
+          [x, 1.159, 0.36],
+          [x - s * 0.006, 1.196 - i * 0.004, 0.362],
         ],
         0.0105,
         false,
@@ -265,8 +171,8 @@ export function coachman(scene) {
       [1.443, 0.086, 0.095, 0.014],
       [1.479, 0.103, 0.098, 0.011],
       [1.501, 0.095, 0.097, 0.01],
-      [1.524, 0.091, 0.083, 0.015],
-      [1.531, 0.055, 0.069, 0.009],
+      [1.501, 0.081, 0.081, 0.019],
+      [1.518, 0.065, 0.065, 0.016],
     ],
     0.002,
   )
@@ -278,15 +184,68 @@ export function coachman(scene) {
       [1.284, 0.283, 0.177],
       [1.407, 0.256, 0.145],
       [1.455, 0.186, 0.111],
-      [1.497, 0.116, 0.115],
-      [1.54, 0.124, 0.119],
-      [1.54, 0.098, 0.104],
+      [1.471, 0.116, 0.099],
+      [1.484, 0.096, 0.074],
     ],
     0.005,
   )
+  const lapel = band.clone()
+  lapel.side = T.DoubleSide
+  for (const s of [-1, 1]) {
+    const fold = [
+      [0.01, 1.248, 0.185],
+      [0.126, 1.374, 0.143],
+      [0.086, 1.389, 0.144],
+      [0.153, 1.422, 0.114],
+      [0.102, 1.508, 0.086],
+    ]
+    surface(chest, lapel, 10, 4, (u, v) => {
+      const [x, y, z] = fold[Math.round(v * 4)]
+      return [s * (x * u + (1 - u) * v * 0.051), y - 0.013 * (1 - u), z + 0.021 * sin(PI * u) + 0.024 * (1 - u)]
+    })
+    wire(
+      chest,
+      piping,
+      fold.map(([x, y, z]) => [s * x, y, z + 0.002]),
+      0.0026,
+    )
+    wire(
+      chest,
+      band,
+      [
+        [s * 0.178, 1.412, 0.107],
+        [s * 0.211, 1.408, 0.092],
+        [s * 0.239, 1.39, 0.077],
+      ],
+      0.012,
+    )
+    for (const y of [1.364, 1.291, 1.123])
+      ball(chest, gold, s * 0.084, y, 1.365 - y > 0.2 ? 0.131 : 0.165, 0.011, 0.011, 0.005, 10)
+  }
+  wire(
+    chest,
+    scarf,
+    [
+      [-0.09, 1.474, 0.086],
+      [0.01, 1.473, 0.118],
+      [0.09, 1.495, 0.068],
+    ],
+    0.022,
+  )
+  wire(
+    chest,
+    scarf,
+    [
+      [-0.071, 1.489, 0.077],
+      [-0.007, 1.491, 0.109],
+      [0.089, 1.46, 0.087],
+    ],
+    0.016,
+  )
   combine(chest)
-  const face = head(chest, wool, band, gold)
-  papers(chest, wool)
+  combine(arms)
+  const face = portrait(chest, wool, band, gold)
+  papers(arms, wool)
   return {
     body,
     knees: body.position.clone().setY(0.35),
@@ -294,9 +253,10 @@ export function coachman(scene) {
     update(t, eye, speaking) {
       const angle = Math.atan2(eye.x - body.position.x, eye.z - body.position.z)
       body.rotation.y = angle * 0.72
-      face.rotation.y = angle * 0.28 + 0.017 * sin(t * 1.4)
-      face.rotation.x = 0.048 + 0.016 * sin(t * 1.1) + 0.17 * sin(PI * T.MathUtils.smoothstep(speaking, 0.48, 1.36))
-      chest.scale.y = 1 + 0.0016 * sin(2.64 * t)
+      face(t, angle * 0.28, speaking)
+      arms.rotation.x = 0.018 * T.MathUtils.smoothstep(speaking, 0.21, 1.2)
+      arms.position.y = -0.022 * T.MathUtils.smoothstep(speaking, 0.21, 1.2)
+      chest.scale.y = arms.scale.y = 1 + 0.0016 * sin(2.64 * t)
     },
   }
 }

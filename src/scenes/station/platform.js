@@ -73,7 +73,7 @@ export function station() {
       camera.position.copy(eye).lerp(fixed, ease)
       camera.quaternion.slerpQuaternions(start, destination, ease)
     }
-    camera.fov = Math.min(81, (55 - 8 * smoothstep(conversation, 0, 0.85)) * Math.max(1, 1.31 / aspect))
+    camera.fov = Math.min(81, (55 - 6 * smoothstep(conversation, 0, 0.85)) * Math.max(1, 1.31 / aspect))
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -100,8 +100,8 @@ export function station() {
       if (talking) return
       talking = true
       start.copy(camera.quaternion)
-      fixed.copy(mark).add(new T.Vector3(0.1, 1.579, 1.32))
-      destination.setFromRotationMatrix(new T.Matrix4().lookAt(fixed, new T.Vector3(mark.x, 1.41, mark.z), camera.up))
+      fixed.copy(mark).add(new T.Vector3(0.1, 1.579, 1.47))
+      destination.setFromRotationMatrix(new T.Matrix4().lookAt(fixed, new T.Vector3(mark.x, 1.324, mark.z), camera.up))
     },
     dispose() {
       air.dispose()
