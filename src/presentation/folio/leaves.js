@@ -254,7 +254,16 @@ export function detail(c, img, template, s, hot, action) {
       line(c, 51, y + 55, 460, y + 55, dim, 0.65)
     }
     if (!rule0) {
-      text(c, compare(t, b), 51, 405, 15.6, ink)
+      c.save()
+      c.font = '15.6px FolioKR,serif'
+      const rows = ['']
+      for (const word of compare(t, b).split(' ')) {
+        const next = (rows.at(-1) + ' ' + word).trim()
+        if (c.measureText(next).width > 404) rows.push(word)
+        else rows[rows.length - 1] = next
+      }
+      c.restore()
+      para(c, rows, 405, 15.6, 51, 25)
       button('retry', '다시 대조', 54, 494, 177, false)
       button('clear', '실 풀기', 339, 494, 118)
     } else {

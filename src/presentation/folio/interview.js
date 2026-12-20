@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { witnesses } from '../../cases/blake/witnesses.js'
-import { speech, painted } from './materials'
+import { painted } from './materials'
+import { answers, greetings as greetingCues, questions } from '../../cases/blake/dialogue.js'
+import { voiceUrl } from '../voice'
 
 import css from './parlour.css?inline'
 import { stock } from './materials'
@@ -114,15 +116,22 @@ export function visit(study, initial, heard, seen, muted, complete) {
     voice.title = t + '　Space'
     voice.setAttribute('aria-label', t)
   }
-  function play() {
-    if (!who || active < 0 || muted) return
-    if (!sound) {
-      const clip = (sound = new Audio(speech[who.id + active]))
-      clip.volume = 0.74
-      clip.onended = () => {
-        if (clip === sound) label('speak', '다시 듣기')
-      }
+  function say(cue, next) {
+    stop()
+    if (muted) return
+    const clip = (sound = new Audio(voiceUrl(cue)))
+    clip.volume = 0.74
+    clip.onended = clip.onerror = () => {
+      if (clip !== sound) return
+      sound = null
+      if (next) next()
+      else label('speak', '다시 듣기')
     }
+    play()
+  }
+  function play() {
+    if (!who || muted) return
+    if (!sound) return say(active < 0 ? greetingCues[who.id] : answers[who.id + active])
     if (!sound.paused) {
       sound.pause()
       label('speak', '계속 듣기')
@@ -131,9 +140,15 @@ export function visit(study, initial, heard, seen, muted, complete) {
     voice.hidden = false
     label('pause', '잠시 멈춤')
     const clip = sound
-    sound.play().catch(() => {
-      if (clip === sound) label('speak', '다시 듣기')
-    })
+    sound.play().catch(clip.onerror)
+  }
+  function subtitle(question = false) {
+    q('#name').textContent = question ? 'E. 호손' : who.title
+    const role = document.createElement('small')
+    role.textContent = question ? '사립탐정' : who.role
+    q('#name').append(role)
+    caption.textContent = active < 0 ? greetings[who.id] : question ? who.questions[active] : who.lines[active]
+    entrance(caption, '0 .36em')
   }
   function locked(i) {
     return who?.id === 'M' && i === 1 && !seen.has('G')
@@ -182,11 +197,14 @@ export function visit(study, initial, heard, seen, muted, complete) {
       last = who.id
     }
     stamp(i)
-    caption.textContent = who.lines[i]
-    entrance(caption, '0 .36em')
     if (fresh) fx.foley('write')
     select(i)
-    play()
+    if (muted) return subtitle()
+    subtitle(true)
+    say(questions[token], () => {
+      subtitle()
+      say(answers[token])
+    })
   }
   function present(id) {
     stop()
@@ -202,11 +220,8 @@ export function visit(study, initial, heard, seen, muted, complete) {
       q('img').src = painted[id]
       q('img').alt = who.title
       q('figure').style.setProperty('--silhouette', 'url("' + painted[id] + '")')
-      q('#name').textContent = who.title
-      const role = document.createElement('small')
-      role.textContent = who.role
-      q('#name').append(role)
-      caption.textContent = greetings[id]
+      subtitle()
+      say(greetingCues[id])
       entrance(q('figure'), '-2vw 0', 500)
       entrance(q('#speech'), '0 1.75em', 380)
     }
@@ -282,7 +297,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       else if (e.code === 'KeyN') leave(true)
       else if (e.code === 'KeyI') who ? present('') : leave()
       else if (e.code === 'KeyZ' && who?.id === 'M' && active === 1) display?.zoom()
-      else if (e.code === 'Space' && active !== -1) play()
+      else if (e.code === 'Space' && who && !muted) play()
       else if (e.code.startsWith('Digit')) buttons[Number(e.code.slice(5)) - 1]?.click()
       else if (e.code === 'Tab') {
         const all = Array.from(root.querySelectorAll('button')).filter((x) => x.getClientRects().length)

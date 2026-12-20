@@ -80,6 +80,12 @@ button,
   opacity: 0.65;
   cursor: wait;
 }
+#splash .voice-credit {
+  margin: 1.2em 6vw 0 0;
+  font-size: clamp(12px, 1vw, 16px);
+  color: #ddcdb2;
+  word-break: keep-all;
+}
 h1,
 h2,
 h3,

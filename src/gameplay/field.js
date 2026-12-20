@@ -132,6 +132,7 @@ export function field(ctx) {
       modal.querySelector('.caption').hidden = true
       const label = bank ? '은행 이체 전표' : id === 'K' ? '단검' : note(id)[1]
       ctx.holdItem({
+        id,
         title: label,
         lines: lines && [id === 'K' ? '검시서' : label, ...lines.slice(1)],
         paper,
@@ -310,6 +311,7 @@ export function field(ctx) {
       '</div></div>'
     update = (dt) => {
       sceneTime += dt
+      if (sceneTime >= 1.9 && sceneTime - dt < 1.9 && !snd.muted) ctx.narrator.say(18)
       platform.step(sceneTime)
       get('arrival').style.opacity = smoothstep(sceneTime, 1.1, 3.1)
       get('arrival').style.visibility = sceneTime < 1.1 ? 'hidden' : 'visible'

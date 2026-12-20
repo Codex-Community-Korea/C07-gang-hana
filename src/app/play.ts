@@ -29,6 +29,8 @@ import { openFolio } from '../presentation/folio/folio'
 import { visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
+import { narration } from '../presentation/voice'
+import { thoughts } from '../cases/blake/dialogue'
 import { stage, eyeCam, held } from '../engine/render/film'
 const clamp = T.MathUtils.clamp,
   smooth = (t: number) => T.MathUtils.smoothstep(t, 0, 1)
@@ -216,12 +218,21 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   stage.add(rim)
   const small = () => innerWidth < 901 || innerWidth / innerHeight < 1.4 || innerHeight < 601
   const by = (i: string) => obj[i] as T.Object3D
-  const audio = () => snd.mute()
-  const tip = (msg: string) => {
+  const narrator = narration(updateReading)
+  const audio = () => {
+    snd.mute()
+    if (snd.muted) narrator.stop()
+    updateReading()
+  }
+  const tip = (msg: string, duration = 3200) => {
     clearTimeout(timer)
     el('notice').innerText = msg
     el('notice').style.opacity = '1'
-    timer = setTimeout(() => (el('notice').style.opacity = '0'), 3200)
+    timer = setTimeout(() => (el('notice').style.opacity = '0'), duration)
+  }
+  function reflect(cue: number) {
+    tip(thoughts[cue], 4200)
+    if (!snd.muted) narrator.say(cue, 120, true)
   }
   const log = (item: string) => {
     if (notes[item]) discover.add(item)
@@ -240,14 +251,31 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   let rolling = 1,
     reveal = 0
   let studyItem: {
+    id: string
     title: string
     lines?: string[]
     paper: boolean
     action: (key: string) => void
   } | null = null
+  const letterCue = () => studyItem ? (studyItem.id === 'L' ? 2 : 0) : id === 'letter' && open ? 1 : 0
+  function updateReading() {
+    for (const button of document.querySelectorAll<HTMLElement>('[data-narrate]')) {
+      button.hidden = snd.muted
+      const label = button.querySelector('span')!
+      label.textContent = narrator.active === Number(button.dataset.narrate) ? '낭독 중지' : '편지 듣기'
+    }
+  }
+  function toggleReading(cue: number) {
+    if (snd.muted || !cue) return
+    if (narrator.active === cue) narrator.stop()
+    else narrator.say(cue)
+  }
   const inquiry = field({
+    narrator,
     holdItem(item: typeof studyItem) {
+      narrator.stop()
       studyItem = item
+      if (item?.id === 'L' && !snd.muted) narrator.say(2, 380)
       handPage = 0
       lastRead = ''
       el('game').classList.toggle('study-item', !!item)
@@ -314,6 +342,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     const resume = following(),
       inStudy = walk.active
     paused = true
+    narrator.stop()
     inquiry.hide()
     unlock()
     const overlay = el('game'),
@@ -349,6 +378,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   function corridor(restoreLook = false, who = '') {
     if (!walk.active || meeting || openingFolio || folio) return
+    narrator.stop()
     const resume = following() || restoreLook
     inquiry.hide()
     meeting = true
@@ -365,6 +395,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   async function showFolio(inStudy: boolean, restoreLook = false) {
     if (openingFolio || folio) return
+    narrator.stop()
     let temporal = ''
     inquiry.hide()
     openingFolio = true
@@ -384,6 +415,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     try {
       folio = await openFolio({
+        narrator,
         time: inStudy ? (item: string) => (temporal = item) : null,
         report: inStudy ? inquiry.report : null,
         cache: folioCache,
@@ -439,6 +471,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
   }
   function close() {
+    if (parentNote) narrator.stop()
     el('leaf').hidden = true
     if (parentNote) {
       parentNote = false
@@ -462,6 +495,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (!fromNote && what === id && cos(ty) < -0.35 && copy[id + 'Back']) what = id + 'Back'
     const lines = what === 'study' ? studyItem?.lines : reading[what] || copy[what]
     if (!lines) return
+    const cue = what === 'letter' ? 1 : what === 'study' ? letterCue() : 0
+    if (!cue) narrator.stop()
+    else if (fromNote && !snd.muted) narrator.say(cue)
     el('leaf').hidden = false
     el('book').innerHTML =
       '<div class="cap">V E S T I G E &nbsp; · &nbsp; 1894</div><h2>' +
@@ -471,7 +507,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         .slice(1)
         .map((p) => '<p>' + p + '</p>')
         .join('') +
-      '<footer><button id="close">닫기 &nbsp; Esc</button></footer>'
+      '<footer>' +
+      (cue ? '<button data-narrate="' + cue + '"><span></span>　V</button>' : '') +
+      '<button id="close">닫기 &nbsp; Esc</button></footer>'
+    if (cue) {
+      el('book').querySelector<HTMLButtonElement>('[data-narrate]')!.onclick = () => toggleReading(cue)
+      updateReading()
+    }
     el('book').scrollTop = 0
     el('close').onclick = close
     if (what.startsWith('article')) {
@@ -689,6 +731,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
           ? btn('read', 'R', '검시서')
           : '') +
       btn('back', 'Esc', '내려놓기')
+    const cue = letterCue()
+    if (cue) {
+      el('read').insertAdjacentHTML('afterend', btn('narrate', 'V', '편지 듣기'))
+      el('narrate').dataset.narrate = String(cue)
+      el('narrate').onclick = () => toggleReading(cue)
+      updateReading()
+    }
     for (let [k, fn] of Object.entries({
       primary: act,
       turn: studyItem ? () => studyItem?.action('start') : flip,
@@ -745,6 +794,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   function inspect(item: string) {
     if (!item || id || state !== 'room') return
+    narrator.stop()
     el('hint').hidden = true
     snd.sound(item)
     keys.clear()
@@ -762,12 +812,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     if (item === 'clock') {
+      const first = !discover.has('clock')
       log(item)
-      tip(discover.has('watch') ? '멈춘 건 내 시계뿐이군.' : '객실 시계의 초침은 움직이고 있다.')
+      if (first) reflect(discover.has('watch') ? 50 : 49)
+      else tip(notes.clock)
       return
     }
     if (item === 'plaid') {
-      tip('지난번 여행 때도 이 모포를 챙겼지.')
+      reflect(52)
       return
     }
     if (!extent[item]) return
@@ -815,8 +867,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       obj.identity.position.set(0.003, 0.1898, 0.005)
       obj.identity.rotation.set(-PI / 2, 0, 0)
     }
+    if (id === 'watch' && !discover.has('watch') && discover.has('clock')) reflect(51)
     if (id === 'ticket' || id === 'watch') log(id)
-    if (id === 'watch' && discover.has('clock')) tip('벽시계 소리는 들리는데, 이건 멈춰 있군.')
     actions()
   }
   function seatCase() {
@@ -923,7 +975,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         return
       }
       if (inquiry.solved) {
-        tip('수사를 마친 사건이다. 이제 모로펜으로 갈 차례다.')
+        reflect(53)
         return
       }
       state = 'memory'
@@ -942,6 +994,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     open = !open
+    if (id === 'letter') {
+      if (open && !snd.muted) narrator.say(1, 920)
+      else narrator.stop()
+    }
     orient()
     handPage = 0
     mag = 1
@@ -965,6 +1021,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       if (returning) return
       drag = false
       returning = true
+      narrator.stop()
       open = id === 'watch'
       snd.sound(id)
       actions()
@@ -1216,7 +1273,15 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     skipWake: () => {
       elapsed = 5
     },
-    inquiry: (k) => inquiry.key(k, walk.active, !id && state === 'room' && el('leaf').hidden),
+    inquiry: (k) => {
+      const cue = el('leaf').hidden ? letterCue() : Number(el('book').querySelector<HTMLElement>('[data-narrate]')?.dataset.narrate)
+      if (cue && (k === 'KeyV' || k === 'KeyM')) {
+        if (k === 'KeyM') audio()
+        else toggleReading(cue)
+        return true
+      }
+      return inquiry.key(k, walk.active, !id && state === 'room' && el('leaf').hidden)
+    },
     pause,
     canBack: () => state === 'memory' || !!id || !el('leaf').hidden,
     back,

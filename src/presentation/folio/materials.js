@@ -7,10 +7,6 @@ import letterpress from './assets/letterpress.webp?inline'
 import fibre from './assets/fibre.webp?inline'
 import rose from './assets/rose.webp?inline'
 import steward from './assets/steward.webp?inline'
-import roseA from './assets/folio-0.mp3?inline'
-import roseB from './assets/folio-1.mp3?inline'
-import martinA from './assets/folio-2.mp3?inline'
-import butlerA from './assets/folio-4.mp3?inline'
 import vale from './assets/vale.webp?inline'
 import evidence from './assets/blake.webp?inline'
 import etch from './assets/etch.webp?inline'
@@ -18,20 +14,8 @@ import G from './assets/folio-glasses.webp?inline'
 import B from './assets/folio-doorway.webp?inline'
 import D from './assets/folio-door.webp?inline'
 import room from './assets/folio-room.webp?inline'
-import secretary from './assets/folio-3.mp3?inline'
-import butler from './assets/folio-5.mp3?inline'
 
 export const painted = { R: rose, B: steward, M: vale }
-export const speech = {
-  M: secretary,
-  B: butler,
-  R0: roseA,
-  R1: roseB,
-  M0: martinA,
-  M1: secretary,
-  B0: butlerA,
-  B1: butler,
-}
 const files = {
   letterpress,
   rose,

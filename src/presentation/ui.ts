@@ -86,7 +86,7 @@ export function interfaceShell() {
   const overlay = document.createElement('section')
   overlay.id = 'game'
   overlay.innerHTML = `
- <section id="splash"><small>프롤로그 &nbsp; / &nbsp; 종착역까지</small><h1>VESTIGE</h1><div><button id="start" disabled>객실 준비 중</button><button id="fullStart" hidden>전체 화면으로 시작</button></div></section>
+ <section id="splash"><small>프롤로그 &nbsp; / &nbsp; 종착역까지</small><h1>VESTIGE</h1><div><button id="start" disabled>객실 준비 중</button><button id="fullStart" hidden>전체 화면으로 시작</button></div><p class="voice-credit">영국 영어 음성 · 한국어 자막　|　AI로 생성한 음성을 사용합니다.</p></section>
  <section id="hud" hidden>
  <p id="hint">클릭으로 조사　·　N 수첩　·　P 일시정지</p>
  <i id="aim" hidden></i><span id="resume" hidden>클릭해서 둘러보기</span><span id="tag" hidden></span><section id="actions" hidden></section><p id="notice"></p>

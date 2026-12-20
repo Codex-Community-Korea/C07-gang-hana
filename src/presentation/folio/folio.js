@@ -3,6 +3,7 @@ import { stock, paint, paper, text, line, tex } from './materials'
 import { makeScene, createCard, group, thread, mat, plane, W, H } from './bindery'
 import { stockPage, makePrint, index, detail, ledger, transcript, travel } from './leaves'
 import { records, order, links, investigation } from '../../cases/blake/case'
+import { comparisonVoice, reportVoice, thoughts } from '../../cases/blake/dialogue.js'
 import { verdictPage, paintDrag } from './verdict'
 import { folioAudio } from './sound'
 import { mount } from './frame'
@@ -141,7 +142,7 @@ function build(frame, img, options) {
     s.speaking = playing
     dirty = true
     wake()
-  })
+  }, options.narrator)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const table = group(front),
     cards = {},
@@ -453,7 +454,10 @@ function build(frame, img, options) {
       dropAt = t
       hover = keyboard = ''
       options.onChange?.(s.count)
-    } else audio.foley('snap')
+    } else {
+      audio.foley('snap')
+      if (s.correction) audio.think(s.correction)
+    }
   }
   function interview(id = '') {
     if (!options.study || inspecting || closing || moving || angle < 1 || stamped) return
@@ -507,7 +511,15 @@ function build(frame, img, options) {
     if (closing || moving || angle < 0.999 || stamped) return
     if (id === 'conclusion') return toReport()
     if (s.page === 3 && !['corner', 'board', 'ledger', 'statements'].includes(id)) {
+      audio.stop()
       report.choose(id)
+      if (id === 'seal' && report.error) {
+        const cue = reportVoice(report.snapshot(), report.cards)
+        if (cue) {
+          report.error = thoughts[cue]
+          audio.think(cue)
+        }
+      }
       if (report.sealed) {
         stamped = t
         audio.foley('land')
@@ -537,6 +549,7 @@ function build(frame, img, options) {
       auto = 0
       audio.stop()
       s.pick(id)
+      if (s.target && !s.rule) audio.think(comparisonVoice(s.selected, s.target, s.count))
       settle = t
       audio.foley(s.selected ? 'pin' : 'snap')
       if (narrow && s.target) pageFocus = 1
@@ -556,23 +569,28 @@ function build(frame, img, options) {
       audio.foley('rustle')
     } else if (id.startsWith('play')) audio.play(id.slice(4))
     else if (id === 'sweep' || id === 'sweepAuto') {
+      audio.stop()
       auto = t
       s.note = ''
       audio.foley('turn')
     } else if (id === 'sequence') {
+      audio.stop()
       s.note = ''
       audio.foley('pin')
     } else if (id === 'confirm') result()
     else if (id === 'bounce') {
       audio.foley('snap')
-      s.note = '두 번째 움직임 내내 안경테가 바닥에 닿아 있었다.'
+      s.note = thoughts[37]
+      audio.think(37)
     } else if (id.startsWith('time') || id.startsWith('quote')) {
+      audio.stop()
       s.note = ''
       s.decision = +id.at(-1)
       audio.foley('write')
     } else if (id === 'voice') audio.play(s.target ? 'M' : s.view)
     else if (id === 'follow') goto(s.rule.result)
     else if (id === 'retry') {
+      audio.stop()
       const first = s.selected
       s.cancel()
       s.selected = first
@@ -650,6 +668,7 @@ function build(frame, img, options) {
       return
     }
     if (s.page === 3 && (drag || report.selected || report.reviewing)) {
+      audio.stop()
       releaseTurn()
       report.refresh()
       dirty = true
@@ -684,6 +703,7 @@ function build(frame, img, options) {
     const id = cast(e)
     cue(id)
     const grip = id === 'sequence' || id === 'time' + s.decision
+    if (grip || id === 'sweep' || cards[id] || s.page === 3) audio.stop()
     drag = { id, x: e.clientX, y: e.clientY, moved: false, grip, fromX: point.x }
     if (grip) {
       s.note = ''

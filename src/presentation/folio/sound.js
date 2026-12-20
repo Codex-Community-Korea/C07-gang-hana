@@ -1,6 +1,7 @@
-import { speech } from './materials'
+import { answers } from '../../cases/blake/dialogue.js'
+import { voiceUrl } from '../voice'
 import { rng } from './materials'
-export function folioAudio(muted, changed) {
+export function folioAudio(muted, changed, narrator) {
   let context,
     voice = null,
     noise
@@ -74,18 +75,20 @@ export function folioAudio(muted, changed) {
     } catch {}
   }
   function stop() {
+    narrator?.stop()
     if (!voice) return
     voice.pause()
     voice = null
     changed(false)
   }
   function play(id) {
+    narrator?.stop()
     if (voice) {
       stop()
       return
     }
     if (muted) return
-    const track = (voice = new Audio(speech[id]))
+    const track = (voice = new Audio(voiceUrl(answers[id.length === 1 ? id + '1' : id])))
     track.volume = 0.68
     track.onended = () => {
       if (track === voice) stop()
@@ -99,8 +102,13 @@ export function folioAudio(muted, changed) {
     foley,
     play,
     stop,
+    think(cue) {
+      stop()
+      if (!muted && cue) narrator?.say(cue, 280, true)
+    },
     mute(v) {
       muted = v
+      if (v) stop()
     },
     dispose() {
       stop()
