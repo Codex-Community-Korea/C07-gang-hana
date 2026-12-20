@@ -8,6 +8,7 @@ import { reflections } from '../engine/render/specular'
 import { play } from './play'
 import { dressJournal } from '../presentation/folio/carried'
 import { interfaceShell } from '../presentation/ui'
+import { afterPaint, progress, reveal } from '../presentation/boarding'
 import { loadPrint } from '../presentation/stock'
 import { stock } from '../presentation/folio/materials'
 import { titleScreen } from '../presentation/title/title'
@@ -28,20 +29,35 @@ const { renderer, cnv, camera } = openDisplay()
 async function begin() {
   const params = new URLSearchParams(location.search)
   const showTitle = !['cam', 'lab', 'timeline'].some((key) => params.has(key)) && params.get('hud') !== '0'
+  if (!showTitle) document.getElementById('boarding')?.remove()
+  async function checkpoint(value: number) {
+    if (!showTitle) return
+    progress(value)
+    await afterPaint()
+  }
+  progress(14)
   const lightingData = interiors().catch(() => null)
   const [paperStock] = await Promise.all([showTitle ? stock().catch(() => null) : null, loadPrint()])
+  await checkpoint(19)
   let title = paperStock && titleScreen(renderer, paperStock)
   const opening = title?.prepare()
+  await checkpoint(32)
   const { atlas, plaid, bench, carpet } = cabin()
+  await checkpoint(45)
   const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
   setLandscape(scene)
+  await checkpoint(53)
   const recall = memory()
+  await checkpoint(65)
   const travel = route()
   travel(0, 0)
   const sun = lightTrain(scene)
+  await checkpoint(70)
   const [lighting] = await Promise.all([lightingData, texturesReady(), lightField(), localVisibility(props), carpet])
   props.lamp.userData.bake = true
+  await checkpoint(74)
   await Promise.all([atlas.apply(room), recall.mount()])
+  await checkpoint(83)
   const setView = configureLens(camera)
   setView(cameras.hero)
   globals.bounce.value = 1.56
@@ -52,11 +68,13 @@ async function begin() {
     recall.study.environmentIntensity = 1.03
   } else captureEnvironment(scene, renderer)
   const paper = papers(recall.print(renderer, lighting?.luminance))
+  await checkpoint(89)
   await dressJournal(paper.journal).catch((error) => console.warn('Journal detail unavailable', error))
   if (new URLSearchParams(location.search).has('cam')) travel(0, 0, 5.67)
   const cushion = fitCushion(bench, props.bag)
   const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
   await opening
+  await checkpoint(95)
   const game = play(camera, world)
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyG' || e.repeat) return
@@ -88,6 +106,7 @@ async function begin() {
       }
     })
   }
+  reveal()
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [

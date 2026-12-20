@@ -1,5 +1,6 @@
 import * as T from 'three'
 export function unavailable(message: string) {
+  document.getElementById('boarding')?.remove()
   const splash = document.querySelector<HTMLElement>('#splash')!
   splash.hidden = false
   splash.classList.remove('desk')

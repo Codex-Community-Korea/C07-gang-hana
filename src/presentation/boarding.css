@@ -1,0 +1,76 @@
+#boarding {
+  position: fixed;
+  z-index: 999;
+  inset: 0;
+  overflow: hidden;
+  background: #100c09;
+  --progress: 0;
+}
+#boarding .evidence {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(220vh, 206vw, max(100vw, 177.69vh));
+  aspect-ratio: 1672 / 941;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse at 46% 45%, transparent 19%, #11090638 51%, #080506d9 88%),
+    url('./watch.webp?inline') center / cover;
+  animation: examine 16s ease-out both;
+}
+#boarding .evidence::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 9% 17%, #ffe6b129, transparent 45%);
+  animation: lamplight 3.8s ease-in-out infinite alternate;
+}
+#boarding svg {
+  position: absolute;
+  left: calc((829 - 300) / 1672 * 100%);
+  top: calc((472 - 300) / 941 * 100%);
+  width: calc(600 / 1672 * 100%);
+  overflow: visible;
+}
+#boarding .minute {
+  transform: rotate(calc(68deg + var(--progress) * 3.6deg));
+  transition: transform .32s ease-in-out;
+}
+#boarding .hands {
+  filter: drop-shadow(2px 4px 3px #0a0503cf);
+}
+#boarding .balance {
+  animation: escapement .36s ease-in-out infinite alternate;
+}
+#boarding .elapsed {
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--progress));
+  transition: stroke-dashoffset .32s ease-in-out;
+  filter: drop-shadow(0 0 5px #ffa433);
+}
+#boarding .glint {
+  animation: lamplight 1.2s ease-in-out infinite alternate;
+}
+#boarding.reveal {
+  pointer-events: none;
+  animation: to-desk .85s ease-in-out forwards;
+}
+@keyframes examine {
+  from { scale: 1.065 }
+  to { scale: 1 }
+}
+@keyframes escapement {
+  from { transform: rotate(-26deg) }
+  to { transform: rotate(26deg) }
+}
+@keyframes lamplight {
+  from { opacity: .55 }
+  to { opacity: 1 }
+}
+@keyframes to-desk {
+  0%, 25% { opacity: 1 }
+  100% { opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boarding.reveal, #boarding .evidence, #boarding .evidence::before, #boarding .glint, #boarding .balance { animation: none }
+  #boarding .minute, #boarding .elapsed { transition: none }
+}

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
 import { decode } from '../src/engine/decode.js'
+import { progress } from '../src/presentation/boarding.js'
 const mount = process.argv[2] || 'release'
 fs.mkdirSync(mount, { recursive: true })
 const root = process.cwd()
@@ -72,8 +73,11 @@ for (const name of fs.readdirSync('public')) {
 }
 const loader = `<script>window.__vestige=Object.create(null)
  ${decode}
+ ${progress}
+ let loaded=0
  function blobFor(n,t,data){
  window.__vestige[n]=URL.createObjectURL(new Blob([decode(data)],{type:t}))+'#'+n
+ progress(Math.round(12 * ++loaded / ${assets.length}))
  document.currentScript.remove()
  }</script>`
 const packed = html.replace(
