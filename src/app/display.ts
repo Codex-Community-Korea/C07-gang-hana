@@ -2,6 +2,7 @@ import * as T from 'three'
 export function unavailable(message: string) {
   const splash = document.querySelector<HTMLElement>('#splash')!
   splash.hidden = false
+  splash.classList.remove('desk')
   splash.style.zIndex = '1000'
   splash.style.backgroundColor = '#150e08'
   const info = document.createElement('p')
@@ -9,6 +10,8 @@ export function unavailable(message: string) {
   info.style.cssText = 'max-width:31em;margin:1em 1.5em 1em 0;font-size:clamp(15px,1.3vw,24px);line-height:1.8'
   info.textContent = message
   const retry = document.querySelector<HTMLButtonElement>('#start')!
+  retry.removeAttribute('style')
+  retry.hidden = false
   retry.before(info)
   retry.textContent = '다시 시작'
   retry.disabled = false

@@ -1,3 +1,4 @@
+import { interiors } from '../engine/render/interiors'
 import { Clock } from './clock'
 import { frameLoop } from './frame'
 import { fitCushion } from '../scenes/train/cushion'
@@ -8,6 +9,8 @@ import { play } from './play'
 import { dressJournal } from '../presentation/folio/carried'
 import { interfaceShell } from '../presentation/ui'
 import { loadPrint } from '../presentation/stock'
+import { stock } from '../presentation/folio/materials'
+import { titleScreen } from '../presentation/title/title'
 import { papers } from '../scenes/train/papers'
 import { memory } from '../scenes/study/memory'
 import { baggage } from '../scenes/train/baggage'
@@ -23,25 +26,43 @@ import { cameras, configureLens, registerShots } from './views'
 import { unavailable, openDisplay } from './display'
 interfaceShell()
 const { renderer, cnv, camera } = openDisplay()
-const textures = new Promise<void>((resolve, reject) => {
-  T.DefaultLoadingManager.onLoad = () => resolve()
-  T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
-})
-const { atlas, plaid, bench } = cabin()
-const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
-setLandscape(scene)
-const recall = memory()
-const travel = route()
-travel(0, 0)
-const sun = lightTrain(scene)
 async function begin() {
-  await Promise.all([textures, loadPrint(), lightField(), localVisibility(props)])
+  const params = new URLSearchParams(location.search)
+  const showTitle = !['cam', 'lab', 'timeline'].some((key) => params.has(key)) && params.get('hud') !== '0'
+  const lightingData = interiors().catch(() => null)
+  const [paperStock] = await Promise.all([showTitle ? stock().catch(() => null) : null, loadPrint()])
+  let title = paperStock && titleScreen(renderer, paperStock)
+  const opening = title?.prepare()
+  const textures = new Promise<void>((resolve, reject) => {
+    T.DefaultLoadingManager.onLoad = () => resolve()
+    T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
+  })
+  const { atlas, plaid, bench } = cabin()
+  const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
+  setLandscape(scene)
+  const recall = memory()
+  const travel = route()
+  travel(0, 0)
+  const sun = lightTrain(scene)
+  const [lighting] = await Promise.all([lightingData, textures, lightField(), localVisibility(props)])
   props.lamp.userData.bake = true
-  await atlas.apply(room)
-  await recall.mount()
+  await Promise.all([atlas.apply(room), recall.mount()])
   const setView = configureLens(camera)
   setView(cameras.hero)
   globals.bounce.value = 1.56
+  if (lighting) {
+    scene.environment = lighting.train
+    scene.environmentIntensity = .85
+    recall.study.environment = lighting.study
+    recall.study.environmentIntensity = 1.03
+  } else captureEnvironment(scene, renderer)
+  const paper = papers(recall.print(renderer, lighting?.luminance))
+  await dressJournal(paper.journal).catch((error) => console.warn('Journal detail unavailable', error))
+  if (new URLSearchParams(location.search).has('cam')) travel(0, 0, 5.67)
+  const cushion = fitCushion(bench, props.bag)
+  const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
+  await opening
+  const game = play(camera, world)
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyG' || e.repeat) return
     if (game.inStudy) {
@@ -50,13 +71,6 @@ async function begin() {
     }
     globals.bounce.value = globals.bounce.value ? 0 : defaults.bounce
   })
-  captureEnvironment(scene, renderer)
-  const paper = papers(recall.print(renderer))
-  await dressJournal(paper.journal).catch((error) => console.warn('Journal detail unavailable', error))
-  if (new URLSearchParams(location.search).has('cam')) travel(0, 0, 5.67)
-  const cushion = fitCushion(bench, props.bag)
-  const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
-  const game = play(camera, world)
   const clock = new Clock(performance.now())
   registerShots(
     setView,
@@ -67,6 +81,13 @@ async function begin() {
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
   const step = frameLoop(renderer, camera, world, game, travel, render)
+  if (title) {
+    title.ready(game.preferences)
+    title.draw(performance.now())
+    requestAnimationFrame(() => {
+      if (title) render.prepare()
+    })
+  }
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [
@@ -144,6 +165,12 @@ async function begin() {
     }
   }
   function draw(now: number) {
+    if (title) {
+      clock.last = now
+      if (game.onTitle || title.departing) return title.draw(now)
+      title.dispose()
+      title = null
+    }
     const dt = clock.tick(now, game.paused || game.folioCovered)
     if (dt === null) return
     if (measure) {
@@ -178,6 +205,7 @@ async function begin() {
   } else renderer.setAnimationLoop(draw)
 }
 begin().catch((error) => {
+  renderer.setAnimationLoop(null)
   console.error(error)
   unavailable('객실을 불러오지 못했습니다. 게임 파일이 온전히 저장됐는지 확인해 주세요.')
 })

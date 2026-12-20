@@ -68,6 +68,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   const initial = rot.clone(),
     over = new URLSearchParams(location.search)
   let freeLook = over.get('controls') !== 'drag'
+  const preferences = { muted: false, sensitivity: 1, fullscreen: false }
   let requesting = false,
     wanted = false,
     windowLook = false
@@ -143,7 +144,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         !inquiry.time.move(e.movementX, e.movementY) &&
         !inquiry.time.assist
       )
-        walk.look(e.movementX, e.movementY)
+        walk.look(e.movementX * preferences.sensitivity, e.movementY * preferences.sensitivity)
       return
     }
     if (browsing()) {
@@ -154,7 +155,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       if (px < 0) centrePointer()
       moveTo(clamp(px + e.movementX, 1, innerWidth - 2), clamp(py + e.movementY, 1, innerHeight - 2))
     } else if (state === 'room') {
-      const gain = 0.00235 * Math.min(zoom, 1)
+      const gain = 0.00235 * Math.min(zoom, 1) * preferences.sensitivity
       rot.y -= gain * e.movementX
       rot.x = clamp(rot.x - gain * e.movementY, -1.54, 1.48)
     }
@@ -594,6 +595,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   })
   function begin() {
     if (state !== 'title') return
+    snd.muted = preferences.muted
     snd.init()
     if (over.has('timeline')) (window as any).takeSound = snd
     if (over.has('record') && snd.ctx instanceof AudioContext) {
@@ -602,6 +604,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       ;(window as any).carriageAudio = mix.stream
     }
     lock()
+    if (preferences.fullscreen) void fullscreen()
     state = 'wake'
     elapsed = 0
     el('splash').hidden = true
@@ -1177,7 +1180,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (walk.active) {
       if (drag) {
         if (Math.hypot(px - sx, py - sy) > 4) moved = true
-        walk.look(dx, dy)
+        walk.look(dx * preferences.sensitivity, dy * preferences.sensitivity)
       }
       return
     }
@@ -1194,8 +1197,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       tx = id === 'tea' ? clamp(tx + dy * 0.009, -0.12, 1.27) : clamp(tx + dy * 0.009, -1.53, 1.53)
       if ((id === 'identity' && was !== canRead()) || (id === 'article' && front !== cos(ty) >= 0.4)) actions()
     } else {
-      rot.y -= dx * 0.0033
-      rot.x = clamp(rot.x - dy * 0.0033, -1.54, 1.48)
+      const gain = 0.0033 * preferences.sensitivity
+      rot.y -= dx * gain
+      rot.x = clamp(rot.x - dy * gain, -1.54, 1.48)
     }
   }
   canvas.onpointerup = (e) => {
@@ -1646,6 +1650,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   return {
     update,
+    preferences,
     get platform() {
       return inquiry.platform
     },
@@ -1654,6 +1659,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     },
     get paused() {
       return paused
+    },
+    get onTitle() {
+      return state === 'title'
     },
     get folioCovered() {
       return !!folio && !folio.inspecting && folio.state.angle > 0.18

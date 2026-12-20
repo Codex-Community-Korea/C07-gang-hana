@@ -27,7 +27,7 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     incidence: { value: new T.Vector2() },
     memory: { value: 0 },
     sunMatrix: { value: sun.shadow.matrix },
-    beamDepth: { value: sun.shadow.map.depthTexture },
+    beamDepth: { value: null as T.DepthTexture | null },
     hand: { value: front.texture },
     focus: { value: 0 },
     ...globals,
@@ -244,11 +244,11 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
   let quad = new T.Mesh(new T.PlaneGeometry(2, 2), bright)
   quad.frustumCulled = false
   pass.add(quad)
-  return (
+  function render(
     eye = 0,
     other?: { study: T.Scene; key: T.DirectionalLight; lens: T.PerspectiveCamera },
     fade = 0,
-  ) => {
+  ) {
     const dw = r.domElement.width,
       dh = r.domElement.height
     const density = Math.min(1.36, Math.max(1, Math.sqrt(3950000 / (dw * dh))))
@@ -269,13 +269,13 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     data.inverseP.value = head.projectionMatrixInverse
     data.camWorld.value = head.matrixWorld
     data.sunMatrix.value = light.shadow.matrix
-    data.beamDepth.value = light.shadow.map.depthTexture
     data.opacity.value = other ? Math.max(fade, held.studyAmount) : held.amount > 0 ? 1 : 0
     data.focus.value = other ? held.studyAmount : held.amount
     data.size.value.set(w, h)
     data.eye.value = eye
     r.setRenderTarget(target)
     r.render(other ? other.study : scene, head)
+    data.beamDepth.value = light.shadow.map.depthTexture
     if (data.opacity.value > 0) {
       eyeCam.aspect = cam.aspect
       eyeCam.updateProjectionMatrix()
@@ -300,4 +300,19 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     r.setRenderTarget(null)
     r.render(pass, ortho)
   }
+  render.prepare = () => {
+    const previous = r.getRenderTarget()
+    r.setRenderTarget(target)
+    try {
+      r.compile(scene, cam)
+      const effects = new T.Group()
+      for (const material of [bright, contactPass, finish, aa]) {
+        effects.add(new T.Mesh(quad.geometry, material))
+      }
+      r.compile(effects, ortho, pass)
+    } finally {
+      r.setRenderTarget(previous)
+    }
+  }
+  return render
 }

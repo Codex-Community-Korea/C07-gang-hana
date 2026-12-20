@@ -80,7 +80,7 @@ export function foundry(root) {
     return o
   }
 }
-export function relight(scene) {
+function deskProbes() {
   const d = decode(field),
     pixels = new Uint8Array(124 * 152 * 4)
   for (let y = 0; y < 152; y++)
@@ -105,6 +105,11 @@ export function relight(scene) {
   const probes = new T.DataTexture(pixels, 124, 152)
   probes.minFilter = probes.magFilter = T.LinearFilter
   probes.needsUpdate = true
+  return probes
+}
+
+export function relight(scene, lightDesk) {
+  const probes = lightDesk ? deskProbes() : null
   const used = new Set()
   scene.traverse((o) => {
     const m = o.material
@@ -115,47 +120,49 @@ export function relight(scene) {
       shade = m.color.getHex() === 0x086320
     used.add(m)
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.folioProbes = { value: probes }
-      shader.vertexShader =
-        'varying vec3 bindPosition;\n' +
-        shader.vertexShader.replace(
-          '#include <project_vertex>',
-          '#include <project_vertex>\n bindPosition=(modelMatrix*vec4(transformed,1.)).xyz;',
-        )
-      shader.fragmentShader =
-        'uniform sampler2D folioProbes; varying vec3 bindPosition;\n' +
-        shader.fragmentShader.replace(
-          '#include <lights_fragment_maps>',
-          `
+      if (probes) {
+        shader.uniforms.folioProbes = { value: probes }
+        shader.vertexShader =
+          'varying vec3 bindPosition;\n' +
+          shader.vertexShader.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\n bindPosition=(modelMatrix*vec4(transformed,1.)).xyz;',
+          )
+        shader.fragmentShader =
+          'uniform sampler2D folioProbes; varying vec3 bindPosition;\n' +
+          shader.fragmentShader.replace(
+            '#include <lights_fragment_maps>',
+            `
    #include <lights_fragment_maps>
    vec2 probeUV=clamp(bindPosition.xy/vec2(1600.,1000.)+.5,.012,.988)*vec2(1.,.5);
    vec3 bounced=mix(texture2D(folioProbes,probeUV).rgb,texture2D(folioProbes,probeUV+vec2(0.,.5)).rgb,
     smoothstep(-12.,128.,bindPosition.z));
    irradiance+=bounced*1.49*(.65+.35*abs(normal.z));
    `,
-        )
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-      vec3 receiver=bindPosition+vec3(.47,-.29,0.)*bindPosition.z;
-      float beam=dot(receiver.xy,vec2(.801,.6));
-      float penumbra=1.-smoothstep(100.,350.,abs(beam-48.));
-      float lampFalloff=1.-smoothstep(90.,590.,length(receiver.xy-vec2(-543.,215.)));
-      float edgeFalloff=smoothstep(352.,782.,length(receiver.xy*vec2(.99,1.31)));
-      outgoingLight*=vec3(.79,.765,.751)+vec3(.21,.246,.288)*penumbra;
-      outgoingLight*=1.-edgeFalloff*.38;
-      outgoingLight+=outgoingLight*vec3(.47,.319,.12)*lampFalloff;
-      #include <opaque_fragment>
-   `,
-      )
-      if (shade) {
+          )
         shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <emissivemap_fragment>',
+          '#include <opaque_fragment>',
           `
+        vec3 receiver=bindPosition+vec3(.47,-.29,0.)*bindPosition.z;
+        float beam=dot(receiver.xy,vec2(.801,.6));
+        float penumbra=1.-smoothstep(100.,350.,abs(beam-48.));
+        float lampFalloff=1.-smoothstep(90.,590.,length(receiver.xy-vec2(-543.,215.)));
+        float edgeFalloff=smoothstep(352.,782.,length(receiver.xy*vec2(.99,1.31)));
+        outgoingLight*=vec3(.79,.765,.751)+vec3(.21,.246,.288)*penumbra;
+        outgoingLight*=1.-edgeFalloff*.38;
+        outgoingLight+=outgoingLight*vec3(.47,.319,.12)*lampFalloff;
+        #include <opaque_fragment>
+   `,
+        )
+        if (shade) {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            `
      #include <emissivemap_fragment>
      totalEmissiveRadiance+=vec3(.008,.118,.003)*(1.-smoothstep(423.,455.,bindPosition.z));
     `,
-        )
+          )
+        }
       }
       if (tooled) {
         shader.fragmentShader = shader.fragmentShader.replace(
