@@ -70,6 +70,14 @@ export function heading(c) {
   device(c, 330)
 }
 
+export function departure(c) {
+  text(c, 'VESPER  RAIL', mid, 110, 18, wine, 'center', 'Caslon', 4)
+  text(c, '종착역까지', mid, 202, 42, ink, 'center', 'FolioKR', 4)
+  device(c, 243)
+  sketch(c, 'ticket', mid, 354, 3.13)
+  text(c, 'Westbound', mid, 527, 54, ink, 'center', 'Scriptorium')
+}
+
 export function option(c, title, y, hot, size = 32) {
   const color = hot ? wine : ink
   text(c, title, mid, y + size * 0.34, size, color, 'center', 'FolioKR', 2)

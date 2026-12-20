@@ -2,7 +2,7 @@ import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
 import { folioAudio } from '../folio/sound'
-import { leaf, frontispiece, heading, option } from './print'
+import { leaf, frontispiece, heading, option, departure } from './print'
 import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
 import { railway } from './railway'
@@ -12,10 +12,11 @@ export function titleScreen(renderer, img, prefs) {
   const splash = document.getElementById('splash')
   const start = document.getElementById('start')
   const full = document.getElementById('fullStart')
+  const veil = document.getElementById('veil')
   const { base, settings } = preferencesPage(img, prefs, !full.hidden)
   full.hidden = true
   const audio = folioAudio(prefs.muted, () => {})
-  const left = leaf(img, true), home = leaf(img, false), right = paint(W, H)
+  const left = paint(W, H), home = leaf(img, false), right = paint(W, H)
   const reverse = leaf(img, true)
   frontispiece(reverse)
   const printed = leaf(img, true)
@@ -33,7 +34,7 @@ export function titleScreen(renderer, img, prefs) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const smooth = T.MathUtils.smoothstep
   let dirty = true, page = 0, target = 0, last = 0, focusAfterTurn = false
-  let opening = reduced.matches ? 1 : 0
+  let opening = reduced.matches ? 1 : 0, departing = false
 
   function button(label) {
     const el = document.createElement('button')
@@ -50,6 +51,12 @@ export function titleScreen(renderer, img, prefs) {
   splash.classList.add('desk')
 
   function print() {
+    if (departing) {
+      right.drawImage(leaf(img,false).canvas,0,0,W,H)
+      departure(right)
+      back.redraw()
+      return
+    }
     right.drawImage((target ? base : home).canvas, 0, 0, W, H)
     for (const row of current()) {
       const hot = page === target && row.el.matches(':hover,:focus-visible')
@@ -82,6 +89,12 @@ export function titleScreen(renderer, img, prefs) {
     audio.foley('tick')
     print()
   }
+  listen(start, 'click', () => {
+    if (!splash.classList.contains('desk') || reduced.matches) return
+    departing = true
+    veil.style.opacity = '0'
+    turn(1, false)
+  }, true)
   listen(menu[1].el, 'click', e => turn(1, !e.detail))
   listen(options.at(-1).el, 'click', e => turn(0, !e.detail))
   for (const row of controls) {
@@ -126,7 +139,8 @@ export function titleScreen(renderer, img, prefs) {
     const far = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
     const f = smooth(page,.32,1)
     const lift = Math.sin(page*Math.PI)
-    const height = T.MathUtils.lerp(far, Math.max(706,596/aspect),f) + 105*lift
+    const close = departing ? Math.max(380,390/aspect) : Math.max(706,596/aspect)
+    const height = T.MathUtils.lerp(far, close, f) + 105*lift
     const d = height / (2*Math.tan(31*Math.PI/360))
     const x = T.MathUtils.lerp(portrait ? 251 : 0, 254, f)
     camera.fov = 31
@@ -147,11 +161,12 @@ export function titleScreen(renderer, img, prefs) {
     if (moving) {
       const step = reduced.matches ? 1 : dt / 1.05
       page = target ? Math.min(1, page+step) : Math.max(0, page-step)
-      if (target === page) reveal()
+      if (departing) veil.style.opacity = String(smooth(page,.69,1))
+      else if (target === page) reveal()
     }
     if (dirty || moving) {
       const aspect = innerWidth / innerHeight
-      const flip = smooth(page,.04,.84)
+      const flip = smooth(page,0,.84)
       pose(1, flip, aspect)
       if (moving) {
         const side = flip === 1 ? reverse : printed
@@ -175,6 +190,9 @@ export function titleScreen(renderer, img, prefs) {
   }
   return {
     draw,
+    get departing() {
+      return departing && page < 1
+    },
     dispose() {
       events.abort()
       audio.dispose()
