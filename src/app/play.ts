@@ -848,11 +848,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     translate = !translate
     actions()
   }
+  function handlingSound(item: string, delay = 0) {
+    if (!snd.muted) snd.sound(item, delay)
+  }
   function flip() {
     mag = 1
     ty = Math.round(ty / PI) * PI + PI
     tx = id === 'tea' ? 0.35 : 0
-    snd.sound(id)
+    handlingSound(id)
     actions()
   }
   function orient() {
@@ -882,8 +885,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       inquiry.key('KeyE', false, true)
       return
     }
+    if (item === 'bag' && (!obj.bag.visible || takingBag)) return
     narrator.stop()
-    snd.sound(item)
+    handlingSound(item)
     keys.clear()
     if (item === 'lamp') {
       lit = !lit
@@ -894,7 +898,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       obj.bulb.emissiveIntensity = lit ? 4 : 0.38
       return
     }
-    if (item === 'bag' && (!obj.bag.visible || takingBag)) return
     if (item === 'door') {
       doorOpen = inquiry.solved || !doorOpen
       if (doorOpen && !inquiry.solved) reflect(65)
@@ -1043,8 +1046,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   function act() {
     if (!id || returning) return
-    snd.sound(id)
     if (id === 'bag' && open) {
+      handlingSound('bagClose', 0.36)
       takeCard()
       return
     }
@@ -1054,6 +1057,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     if (id === 'article' && open) {
       if (cos(ty) < 0.4) {
+        handlingSound(id)
         orient()
         mag = 1
         handPage = 0
@@ -1082,6 +1086,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     open = !open
+    if (id === 'bag') handlingSound('bagOpen')
+    else if (id === 'pen') handlingSound(open ? 'uncap' : 'recap')
+    else if (id !== 'letter' || !open) handlingSound(id)
     if (id === 'article') {
       if (open && !inquiry.solved) reflect(62, 780)
       else narrator.stop()
@@ -1115,8 +1122,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       drag = false
       returning = true
       narrator.stop()
+      if (id === 'bag' && open) handlingSound('bagClose', 0.28)
+      else if (id === 'pen' && open) handlingSound('recap')
+      else handlingSound(id)
       open = id === 'watch'
-      snd.sound(id)
       actions()
     } else {
       if (standing) snd.sound('rise')
@@ -1439,8 +1448,12 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   let seal = 0,
     openedOnce = false
   function unseal(t: number) {
+    const intact = !openedOnce
+    const drawing = seal < 0.31 && t >= 0.31
     seal = t
     openedOnce = obj.breakSeal(t)
+    if (intact && openedOnce) handlingSound('wax')
+    if (drawing) handlingSound('extract')
     const a = smooth(t / 0.245),
       out = smooth((t - 0.31) / 0.3),
       raised = smooth((t - 0.66) / 0.34)

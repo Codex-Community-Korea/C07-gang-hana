@@ -374,6 +374,15 @@ export class Rail {
       this.note(2530, 1.68, 0.136, delay, -0.53, 'noise', 1180, true)
       this.note(1118, 2.17, 0.16, delay + 0.11, 0.19, 'noise', 346, true)
       this.note(5249, 1.24, 0.033, delay + 0.15, 0.62, 'noise', 2010, true)
+    } else if (id === 'wax') {
+      this.note(2920, 0.049, 0.129, delay, -0.06, 'noise', 876)
+      this.note(617, 0.068, 0.037, delay + 0.007, -0.05, 'triangle', 261)
+      this.note(4201, 0.076, 0.062, delay + 0.031, 0.06, 'noise', 1751)
+      this.note(1567, 0.167, 0.044, delay + 0.044, 0.05, 'noise', 690, true)
+    } else if (id === 'extract') {
+      this.note(846, 0.35, 0.073, delay, -0.08, 'noise', 2530, true)
+      this.note(3088, 0.24, 0.038, delay + 0.091, 0.05, 'noise', 1437, true)
+      this.note(1390, 0.162, 0.058, delay + 0.328, 0.1, 'noise', 473)
     } else if (['article', 'letter', 'ticket', 'identity', 'journal'].includes(id)) {
       for (let i = 0; i < 7; i++)
         this.note(
@@ -386,7 +395,15 @@ export class Rail {
           490,
         )
     } else if (id === 'tea') this.china(delay, this.volume)
-    else if (id === 'bag' || id === 'luggage' || id === 'caseOpen') {
+    else if (id === 'bag') {
+      this.note(371, 0.259, 0.118, delay, -0.1, 'noise', 167, true)
+      this.note(933, 0.184, 0.047, delay + 0.036, 0.08, 'noise', 394, true)
+    } else if (id === 'bagClose') {
+      this.note(117, 0.195, 0.069, delay, -0.04, 'sine', 56)
+      this.note(785, 0.16, 0.125, delay, 0.02, 'noise', 198)
+      this.note(1987, 0.077, 0.058, delay + 0.04, 0.12, 'noise', 813)
+      this.note(1472, 0.104, 0.012, delay + 0.044, 0.12, 'sine', 1435)
+    } else if (id === 'bagOpen' || id === 'luggage' || id === 'caseOpen') {
       for (let i = 0; i < 3; i++) this.note(280 + i * 77, 0.246, 0.058, delay + 0.062 * i, -0.16, 'noise', 361)
       this.note(1218, 0.132, 0.037, delay + 0.069, 0.28, 'triangle', 792)
       this.note(2921, 0.091, 0.043, delay + 0.102, 0.26, 'noise', 1350)
@@ -414,6 +431,13 @@ export class Rail {
       this.note(850, 0.29, 0.092, delay, -0.19, 'noise', 2350, true)
       this.note(3240, 0.146, 0.047, delay + 0.16, 0.15, 'noise', 1100)
       this.note(569, 0.09, 0.07, delay + 0.2, 0.23, 'noise', 293)
+    } else if (id === 'uncap' || id === 'recap') {
+      const remove = id === 'uncap'
+      const at = delay + (remove ? 0.046 : 0.214)
+      this.note(remove ? 811 : 1875, 0.162, 0.047, delay, -0.09, 'noise', remove ? 1931 : 882, true)
+      this.note(remove ? 533 : 843, 0.084, 0.027, at, -0.06, 'sine', remove ? 252 : 624)
+      this.note(3314, 0.059, 0.073, at, -0.1, 'noise', 1516)
+      this.note(2132, 0.109, 0.009, at + 0.004, -0.1)
     } else if (id === 'pen') {
       this.note(3710, 0.087, 0.042, 0, 0.11, 'noise', 1547)
       this.note(1155, 0.091, 0.028, 0.071, 0.07, 'triangle', 616)
