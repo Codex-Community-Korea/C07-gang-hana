@@ -42,6 +42,7 @@ function panes(warm) {
 }
 
 export function estate(world) {
+  const sources = []
   const stone = masonry(),
     trim = new T.MeshLambertMaterial({ color: '#928774' }),
     roof = new T.MeshPhongMaterial({ color: '#25272d', specular: 0x32363c }),
@@ -52,6 +53,10 @@ export function estate(world) {
   const glow = bloom(0xffad50, 0.84)
   const house = group(world, 0, 0, -32)
   function lamp(p, x, y, z) {
+    p.updateWorldMatrix(true, false)
+    const centre = world.worldToLocal(p.localToWorld(new T.Vector3(x, y, z)))
+    for (const n of [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]])
+      sources.push({ p: centre.toArray(), n, area: 0.16, light: [14, 6.6, 1.8] })
     cylinder(p, light, x, y, z, 0.18, 0.53, 0.115, 6)
     cylinder(p, iron, x, y + 0.348, z, 0.047, 0.18, 0.264, 6)
     cylinder(p, iron, x, y - 0.316, z, 0.164, 0.119, 0.092, 6)
@@ -87,6 +92,9 @@ export function estate(world) {
         if (x === 0 && j === 0 && Math.abs(px) < 1.52) continue
         const shines = (k + j * 3 + Math.floor(x)) % 4 === 0 || (x === 0 && j === 1)
         const margin = columns > 4 ? 0.5 : 0.62
+        if (shines) sources.push({
+          p: [x + px, y, z - 31.58], n: [0, 0, 1], area: margin * 4.2 / PI, light: [5.6, 2.4, 0.57],
+        })
         flat(m, shines ? lit : window, px, y, 0.055, margin * 2, 2.1)
         for (const sign of [-1, 1]) box(m, trim, px + margin * sign, y, 0.105, 0.121, 2.14, 0.203)
         for (const sign of [-1, 1]) box(m, trim, px, y + sign * 1.081, 0.133, margin * 2.46, 0.168, 0.295)
@@ -199,4 +207,5 @@ export function estate(world) {
     )
   }
   combine(fence)
+  return sources
 }

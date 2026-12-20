@@ -69,7 +69,9 @@ function probeGrid(bounds, divide, sources) {
         for (const { p, n, area, light } of sources) {
           const dx = p[0] - x, dy = p[1] - y, dz = p[2] - z
           const r2 = dx * dx + dy * dy + dz * dz
-          const solid = -area * (dx * n[0] + dy * n[1] + dz * n[2]) / (r2 * (r2 + area))
+          const back = -(dx * n[0] + dy * n[1] + dz * n[2])
+          if (back <= 0) continue
+          const solid = area * back / (r2 * (r2 + area))
           for (let c = 0; c < 3; c++) {
             const flux = solid * light[c]
             energy[(dx < 0 ? 0 : 3) + c] += flux * Math.abs(dx)
@@ -91,24 +93,45 @@ function probeGrid(bounds, divide, sources) {
 
 export function bounceLight(room, parts, bounds, divide, aperture) {
   const sources = radiosity(bounds, divide, aperture, room.scene.children.filter((o) => o.isPointLight))
+  illuminate(room, parts, bounds, divide, sources)
+}
+
+export function gardenLight(room, world, sources, sun, sky) {
+  const cosine = sun.position.clone().sub(sun.target.position).normalize().y
+  const light = sky.color.clone().multiplyScalar(sky.intensity)
+    .add(sun.color.clone().multiplyScalar(cosine * sun.intensity))
+  for (let z = -33; z < 2; z += 2)
+    for (let x = -24; x <= 24; x += 2) {
+      const ground = Math.abs(x) <= 3 || z > -6 ? [0.19, 0.13, 0.09] : [0.074, 0.095, 0.05]
+      sources.push({
+        p: [x, 0, z], n: [0, 1, 0], area: 4 / Math.PI,
+        light: [light.r * ground[0], light.g * ground[1], light.b * ground[2]],
+      })
+    }
+  illuminate(room, [world], [[-20, 0, -36], [20, 14, -2]], [23, 11, 21], sources, world.position)
+}
+
+function illuminate(room, parts, bounds, divide, sources, offset) {
   const probes = probeGrid(bounds, divide, sources)
   const uniforms = {
     indirect: { value: probes },
+    origin: { value: offset || new T.Vector3() },
     abrasion: { value: wear },
     lower: { value: new T.Vector3(...bounds[0]) },
     upper: { value: new T.Vector3(...bounds[1]) },
   }
   const surfaces = new Set()
   for (const root of parts) root.traverse((o) => {
-    if (!o.material?.isMeshStandardMaterial) return
+    if (offset ? !(o.material?.isMeshPhongMaterial || o.material?.isMeshLambertMaterial)
+      : !o.material?.isMeshStandardMaterial) return
     surfaces.add(o.material)
   })
   for (const material of surfaces) {
-    material.customProgramCacheKey = () => 'compartment-light'
+    material.customProgramCacheKey = () => offset ? 'garden-light' : 'compartment-light'
     material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, uniforms)
-      s.vertexShader = 'varying vec3 roomPos;\n' + s.vertexShader.replace(
-        '#include <project_vertex>', '#include <project_vertex>\nroomPos=(modelMatrix*vec4(transformed,1.)).xyz;',
+      s.vertexShader = 'uniform vec3 origin; varying vec3 roomPos;\n' + s.vertexShader.replace(
+        '#include <project_vertex>', '#include <project_vertex>\nroomPos=(modelMatrix*vec4(transformed,1.)).xyz-origin;',
       )
       s.fragmentShader = `
         varying vec3 roomPos;
@@ -136,6 +159,11 @@ export function bounceLight(room, parts, bounds, divide, aperture) {
         vec3 ambient = nw.x*nw.x*readLight(uvw,side.x)
                      + nw.y*nw.y*readLight(uvw,side.y+2.)
                      + nw.z*nw.z*readLight(uvw,side.z+4.);
+        ${offset ? `
+        float occlusion = .56 + .44*smoothstep(-.1,1.5,roomPos.y);
+        float mottling = texture2D(abrasion, roomPos.xy*.125+roomPos.zy*.17+roomPos.xz*.12).r - .5;
+        irradiance = (irradiance * occlusion + ambient) * (1.+mottling*.68);
+        ` : `
         vec3 margin=max(vec3(0.),min(roomPos-lower,upper-roomPos));
         float ao=1.-.39*min(1.,dot(exp(-margin*12.),1.-abs(nw)));
         irradiance = (irradiance*.2+ambient)*ao;
@@ -149,6 +177,7 @@ export function bounceLight(room, parts, bounds, divide, aperture) {
         float nextWall=min(max(hit.x,hit.y),min(max(hit.z,hit.x),max(hit.z,hit.y)));
         float edgeFade=smoothstep(0.,.36,nextWall-distanceToWall)*smoothstep(0.,.12,distanceToWall);
         radiance = (radiance*.78+readLight(mirror,lobe)*.34*(1.-roughnessFactor)*edgeFade)*ao;
+        `}
       `)
     }
   }

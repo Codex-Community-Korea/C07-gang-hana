@@ -16,7 +16,7 @@ import {
   wire,
 } from '../../engine/geometry/kit'
 import { bloom, glaze, interior } from './interior'
-import { bounceLight, ownFittings } from './bounce'
+import { bounceLight, gardenLight, ownFittings } from './bounce'
 import { casement, marquetry } from '../train/fittings'
 import { curtain, seat } from '../train/textiles'
 import { createLightAtlas } from '../../engine/render/atlas'
@@ -264,20 +264,24 @@ export function carriage() {
   const { scene, camera } = room
   camera.far = 108
   scene.background = new T.Color('#adbbbf')
-  scene.fog = new T.FogExp2('#919fa6', 0.019)
-  const sky = new T.HemisphereLight('#bacbd9', '#9b8066', 1.47)
-  const sun = new T.DirectionalLight('#daebff', 1.9)
-  sun.position.set(-16, 24, 5)
-  sun.target.position.set(0, 2, -23)
+  scene.fog = new T.FogExp2('#87949b', 0.014)
+  const sky = new T.HemisphereLight('#b1c3df', '#43332c', 1.19)
+  const sun = new T.DirectionalLight('#ffdbad', 3.48)
+  sun.position.set(-46, 28, 2)
+  sun.target.position.set(-8, 2, -21)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 24, bottom: -24, near: 0.1, far: 84 })
-  sun.shadow.bias = -0.00034
+  Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 24, bottom: -24, near: 0.1, far: 99 })
+  sun.shadow.autoUpdate = false
+  sun.shadow.needsUpdate = true
+  sun.shadow.radius = 3
+  sun.shadow.bias = -0.00014
   sun.shadow.normalBias = 0.042
-  scene.add(sun, sun.target, sky)
   const world = group(scene, 0, -1.07, 0)
-  estate(world)
+  world.add(sun, sun.target, sky)
+  const sources = estate(world)
   const disposeTrees = avenue(world)
+  gardenLight(room, world, sources, sun, sky)
   const tassels = compartment(room)
   const rain = canvas(64, 64, (c) => {
     c.fillStyle = '#0a100da6'
@@ -310,6 +314,11 @@ export function carriage() {
     const jolt = (sin(8 * t) + 0.33 * sin(17 * t) + 0.17 * sin(27 * t)) * speed
     world.position.x = 38 * (1 - progress) ** 2 * (1 + progress)
     world.position.y = -1.07 - 0.023 * jolt
+    // Keep the cached shadow projection attached to the passing avenue.
+    world.updateWorldMatrix(true, false)
+    sun.updateMatrixWorld()
+    sun.target.updateMatrixWorld()
+    sun.shadow.updateMatrices(sun)
     const settle = 1 - smoothstep(t, 5.7, 9.15)
     const rise = smoothstep(t, 3.1, 9.2)
     camera.position.set(0.011 * cos(t * 4) * speed, 1.269 + 0.034 * rise + 0.015 * jolt, 0.628 - 0.428 * rise)
