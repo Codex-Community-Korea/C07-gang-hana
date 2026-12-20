@@ -196,7 +196,7 @@ export function detail(c, img, template, s, hot, action) {
       para(c, notes, 410, 16.5)
       button('call' + a, '면담', 51, 500, 109, false)
       if (notes.length) button('jump' + a + (s.heard.has(a + '0') ? '0' : '1'), '진술록', 181, 500, 122, false)
-      if (!s.needsStatement(a) && !s.selected) button('pick', '연결', 338, 500, 116)
+      if ((s.identifying || !s.needsStatement(a)) && !s.selected) button('pick', '연결', 338, 500, 116)
       return
     }
     if (s.missing(a)) {
@@ -228,7 +228,10 @@ export function detail(c, img, template, s, hot, action) {
       art(c, img, a)
       if (s.needsTrace(a)) {
         para(c, o.observation, 375, 18)
-        button('trace', '↶   시간 조사', 316, 502, 138)
+        if (s.identifying && a === 'G') {
+          if (!s.selected) button('pick', '연결', 336, 502, 118)
+          else text(c, '각인과 일치하는 이름은?', 53, 507, 18, red)
+        } else if (!s.lesson || s.lesson.allowTime) button('trace', '↶   시간 조사', 316, 502, 138)
         return
       }
       para(c, o.lines, 375, 18)
@@ -253,6 +256,22 @@ export function detail(c, img, template, s, hot, action) {
     return
   }
   section(c, 'CROSS-EXAMINATION', R[t].no + '   ×   ' + R[b].no)
+  if (s.identifying) {
+    title(c, '안경의 주인은 누구인가?', 51, 111, 25)
+    const other = t === 'G' ? b : t
+    if ([t, b].includes('G')) {
+      art(c, img, 'G')
+      script(c, 'Martin', 251, 370, 36, 'center', red)
+      line(c, 152, 380, 354, 380, dim, 0.7)
+      text(c, R[other].name, 252, 424, 23, ink, 'center')
+    }
+    if (rule0) button('confirm', '추론 기록', 306, 498, 145)
+    else {
+      text(c, '두 기록을 잇는 이름이 없다.', 51, 475, 17, red)
+      button('retry', '다시 대조', 302, 501, 159)
+    }
+    return
+  }
   if (!rule0 || s.review) {
     title(c, s.review ? '이미 기록한 추론' : '두 기록의 대조', 50, 112, 27)
     for (const [i, id] of [t, b].entries()) {
@@ -452,14 +471,24 @@ function proof(c, img, s, hot, action) {
   section(c, 'THE BLAKE AFFAIR', 'PROOF')
   title(c, '추론 기록', 51, 110)
   const x = 73
+  const owner = !!s.lesson?.owner
+  if (owner) {
+    tack(c, x, 152, true)
+    text(c, '금테 안경   ×   마틴 베일', 105, 151, 16, weak)
+    text(c, '안경다리의 각인은 마틴의 이름이다.', 105, 183, 18, ink)
+    line(c, 104, 198, 452, 198, dim, 0.7)
+    action('profileM', 96, 128, 363, 74)
+    if (hot === 'profileM') swoop(c, 107, 192, 248)
+  }
+  const gap = owner ? 114 : 135
   for (let i = 0; i < links.length; i++) {
     const q = links[i],
       key = 'inspect' + q.result,
-      y = 153 + 135 * i,
+      y = (owner ? 224 : 153) + gap * i,
       known = i < s.count
     if (i > 0) {
-      if (known) cord(c, x, y - 130, x, y)
-      else line(c, x, y - 130, x, y, dim, 0.8)
+      if (known) cord(c, x, y - gap + 5, x, y)
+      else line(c, x, y - gap + 5, x, y, dim, 0.8)
     }
     if (!known) {
       if (i === s.count) {

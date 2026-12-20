@@ -61,3 +61,24 @@ test('ordinary inspection records physical details before a rewind reveals motio
   notes.pick('G')
   assert.equal(notes.rule.result, 'a')
 })
+
+test('각인으로 주인을 확인해도 시간 조사와 핵심 추론은 별도로 남는다', async () => {
+  const { investigation } = await import('../src/cases/blake/case.js')
+  for (const pair of ['GM', 'MG']) {
+    const s = investigation()
+    s.seen = new Set(['G', 'D'])
+    s.heard = new Set()
+    s.traced = new Set()
+    s.lesson = { inscribed: true, owner: false }
+    s.pick('G')
+    s.pick('R')
+    assert.equal(s.conclude(), false)
+    s.cancel()
+    for (const id of pair) s.pick(id)
+    assert.equal(s.conclude(), true)
+    assert.equal(s.lesson.owner, true)
+    assert.equal(s.count, 0)
+    assert.equal(s.needsTrace('G'), true)
+    assert.equal(s.needsStatement('M'), true)
+  }
+})

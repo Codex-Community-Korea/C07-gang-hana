@@ -103,6 +103,7 @@ function build(frame, img, options, shared = false) {
   let stamped = null
   const s = investigation(clamp(options.progress || 0, 0, 3))
   if (s.count) s.view = links[s.count - 1].result
+  s.lesson = options.lesson
   s.seen = options.seen
   s.traced = options.traced
   s.muted = options.muted
@@ -247,7 +248,7 @@ function build(frame, img, options, shared = false) {
   }
   function version(page, side, hot) {
     if (trip) return ['train', hot, ...trip.entries].join('|')
-    const evidence = [s.count, s.heard?.size, s.seen?.size, s.traced?.size]
+    const evidence = [s.lesson?.owner, s.identifying, s.count, s.heard?.size, s.seen?.size, s.traced?.size]
     if (page === 0 && side === 0) return 'index'
     if (page === 0) return JSON.stringify([hot, evidence, s.view, s.selected, s.target, s.review,
       s.sweep, s.decision, s.mark, s.note, s.muted, s.speaking])
@@ -488,11 +489,16 @@ function build(frame, img, options, shared = false) {
     wake()
   }
   function result() {
+    const owner = s.identifying
     if (s.conclude()) {
       audio.stop()
       audio.foley('write')
       dropAt = t
       hover = keyboard = ''
+      if (owner) {
+        pageFocus = 0
+        turn(1)
+      }
       options.onChange?.(s.count)
     } else {
       audio.foley('snap')
@@ -585,12 +591,13 @@ function build(frame, img, options, shared = false) {
     } else if (id === 'trace') return inspect(s.view)
     else if (id === 'hall') return interview()
     else if (cards[id]) {
-      if (s.needsStatement(id) || (!s.selected && s.heard && ['R', 'M', 'B'].includes(id))) return goto(id)
-      if (s.missing(id)) return inspect(id)
+      if (!s.selected && s.heard && ['R', 'M', 'B'].includes(id)) return goto(id)
+      if (!s.identifying && s.needsStatement(id)) return goto(id)
+      if (!s.identifying && s.missing(id)) return inspect(id)
       auto = 0
       audio.stop()
       s.pick(id)
-      if (s.target && !s.rule) audio.think(comparisonVoice(s.selected, s.target, s.count))
+      if (!s.identifying && s.target && !s.rule) audio.think(comparisonVoice(s.selected, s.target, s.count))
       settle = t
       audio.foley(s.selected ? 'pin' : 'snap')
       if (narrow && s.target) pageFocus = 1
@@ -884,6 +891,11 @@ function build(frame, img, options, shared = false) {
       return
     }
     if (moved && cards[id]) {
+      if (s.identifying && cards[dest] && id !== dest) {
+        s.cancel()
+        s.selected = s.view = id
+        return pick(dest)
+      }
       if (s.needsStatement(id)) return goto(id)
       if (s.missing(id)) return inspect(id)
       if (s.needsStatement(dest)) return goto(dest)
@@ -1045,6 +1057,7 @@ function build(frame, img, options, shared = false) {
     Object.assign(options, next)
     trip = next.travel
     report = next.report
+    s.lesson = next.lesson
     s.seen = next.seen
     s.heard = next.heard
     s.traced = next.traced

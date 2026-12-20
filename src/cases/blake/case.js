@@ -75,6 +75,7 @@ export const records = {
     short: '마틴은 안경을 언제 떨어뜨렸는지 속였다.',
   },
 }
+const ownership = { ids: ['G', 'M'], result: 'owner', question: '안경의 주인은 누구인가?' }
 export const links = [
   { ids: ['G', 'D'], result: 'a', label: '두 흔적의 궤적', question: '무엇이 안경을 밀었을까?' },
   { ids: ['a', 'B'], result: 'b', label: '문이 열린 순간', question: '안경이 떨어진 건 언제일까?' },
@@ -111,7 +112,21 @@ export function investigation(count = 0) {
     needsTrace(id) {
       return !!this.traced && !!records[id]?.observation && !this.traced.has(id)
     },
+    get identifying() {
+      return this.lesson?.inscribed && !this.lesson.owner && this.seen?.has('G')
+    },
     pick(id) {
+      if (this.identifying && ['G', 'M', 'B', 'R'].includes(id)) {
+        if (this.selected && this.selected !== id && !this.target) {
+          this.target = id
+        } else {
+          const clear = this.selected === id
+          this.cancel()
+          this.view = id
+          if (!clear) this.selected = id
+        }
+        return
+      }
       if (this.needsStatement(id)) {
         this.cancel()
         this.view = id
@@ -139,6 +154,8 @@ export function investigation(count = 0) {
       }
     },
     get rule() {
+      if (this.identifying)
+        return ownership.ids.every((id) => id === this.selected || id === this.target) ? ownership : null
       return match(this.selected, this.target)
     },
     get correction() {
@@ -153,6 +170,12 @@ export function investigation(count = 0) {
     },
     conclude() {
       const q = this.rule
+      if (q === ownership) {
+        this.lesson.owner = true
+        this.cancel()
+        this.view = 'M'
+        return true
+      }
       if (!q || links.indexOf(q) !== this.count) return false
       if (q.result === 'a' && this.sweep < 0.85) {
         this.note = '문을 조금 더 열어 두 흔적을 대조해 보자.'
