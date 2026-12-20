@@ -32,7 +32,7 @@ import { openFolio, prepareFolio } from '../presentation/folio/folio'
 import { prepareInterview, visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
-import { recallClue, reminderClock } from '../cases/blake/reminder'
+import { recallClue } from '../cases/blake/reminder'
 import { chapter } from '../presentation/chapter'
 import { narration } from '../presentation/voice'
 import { carriageThoughts, studyThoughts, thoughts } from '../cases/blake/dialogue'
@@ -277,7 +277,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     folioCache = {}
   const interviews = new Set<string>()
   const lesson = chapter(el('end'), obj.study, narrator, snd, interviews, traced)
-  const reminderTimer = reminderClock()
   const reminder = document.createElement('p')
   reminder.id = 'hawthorne-reminder'
   reminder.setAttribute('role', 'status')
@@ -298,7 +297,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     reminder.classList.toggle('raised', inquiry.time.active || !!id || inquiry.busy || !!folio)
     clearTimeout(hideReminder)
     hideReminder = setTimeout(() => { reminder.textContent = '' }, 5000)
-    reminderTimer.reset()
   }
   let meeting = false,
     lastStatement = ''
@@ -1628,12 +1626,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     )
     if (studyItem?.id === 'G') el('turn')?.classList.toggle('guided', lesson.seeking)
     if (reminder.textContent && (paused || meeting || inquiry.solved || openingFolio)) reminder.textContent = ''
-    const exploring = (state === 'room' && !id || walk.active && !lesson.guided) &&
-      !paused && !folio && !meeting && !openingFolio && !inquiry.busy && !inquiry.solved &&
-      !inquiry.time.active && !narrator.active && el('leaf').hidden && !document.hidden
-    const showRecall = reminderTimer.tick(dt, discover.size + seenEvidence.size + traced.size + interviews.size + caseProgress, exploring)
-    el('hint').lastElementChild!.toggleAttribute('hidden', !showRecall)
-    inquiry.offerHint(showRecall)
     if (inquiry.phase === 'bag' || inquiry.phase === 'door')
       rolling = Math.max(0, rolling - dt * (inquiry.phase === 'door' ? 1.4 : 0.43))
     if (state === 'station') return 0

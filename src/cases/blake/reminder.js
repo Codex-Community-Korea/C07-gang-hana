@@ -20,21 +20,3 @@ export function recallClue({ phase, seen, heard, traced, progress, selected, rew
     ? '범인과 핵심 추론을 정했다면 인장을 찍자.'
     : '이제 수첩의 최종 보고서에 내 추론을 정리해 보자.'
 }
-
-export function reminderClock() {
-  let previous = -1
-  let idle = 0
-  return {
-    tick(dt, progress, exploring) {
-      if (progress !== previous) {
-        previous = progress
-        idle = 0
-      }
-      if (exploring) idle += dt
-      return exploring && idle >= 40
-    },
-    reset() {
-      idle = 0
-    },
-  }
-}

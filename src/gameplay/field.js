@@ -578,9 +578,6 @@ export function field(ctx) {
       hud.hidden = true
       get('time').hidden = true
     },
-    offerHint(show) {
-      tools.lastElementChild.toggleAttribute('hidden', !show)
-    },
     get inspectable() {
       return !mode && !!(time.active ? timeLabel : hit).textContent
     },
