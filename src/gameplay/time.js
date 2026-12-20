@@ -25,6 +25,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   const rail = scale.lastElementChild
   const discovery = document.createElement('b')
   const noticed = new Set()
+  let spoken = false
   rail.append(discovery)
   let position = -1
   const banner = {
@@ -134,6 +135,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   }
   function release() {
     if (!id) return
+    if (ctx.narrator.active === 94 + ids.indexOf(id)) ctx.narrator.stop()
     wind?.stop()
     ink.stroke.value.x = 0
     for (const shadow of shadows) shadow.visible = true
@@ -160,6 +162,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     saved.copy(lens)
     id = ink.selected = key
     scale.hidden = false
+    spoken = false
     discovery.hidden = !noticed.has(key)
     discovery.style.left = passages[key][0] * 100 + '%'
     pan.x = pan.y = 0
@@ -380,10 +383,12 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
         rail.style.setProperty('--at', marker / 10 + '%')
         rail.setAttribute('aria-valuenow', String(marker / 10))
       }
-      if (on && ink.amount > 0.61 && v < passages[id][0] && !noticed.has(id)) {
+      if (on && ink.amount > 0.61 && v < passages[id][0] && !spoken) {
+        spoken = true
+        if (!noticed.has(id)) fx.foley('write')
         noticed.add(id)
+        if (!snd.muted) ctx.narrator.say(94 + ids.indexOf(id))
         discovery.hidden = false
-        fx.foley('write')
       }
       pose(dt)
       const beats = { K: [0.68, 0.22], G: [0.68, 0.52], D: [p.firstContact], F: [0.4, 0.122] }[id]
