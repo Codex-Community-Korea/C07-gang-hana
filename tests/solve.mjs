@@ -1,0 +1,408 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+const [root = 'release', name = 'story'] = process.argv.slice(2)
+const opt = (key, fallback) => process.argv.find((a) => a.startsWith(key + '='))?.split('=')[1] || fallback
+const order = opt('order', 'GDFK'),
+  route = +opt('route', '0')
+const lean = process.argv.includes('--lean')
+const [width, height] = opt('size', '1600x900').split('x').map(Number)
+const started = Date.now(),
+  profile = {}
+const dir = 'artifacts/' + name
+fs.mkdirSync(dir, { recursive: true })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+})
+const p = await browser.newPage({ viewport: { width, height }, offline: true })
+const simulate = process.argv.includes('--look')
+const lock = () => p.evaluate(() => document.pointerLockElement?.id || '')
+if (simulate) {
+  await p.addInitScript(() => {
+    let target = null
+    function change(value) {
+      target = value
+      queueMicrotask(() => document.dispatchEvent(new Event('pointerlockchange')))
+    }
+    Object.defineProperty(document, 'pointerLockElement', { get: () => target })
+    Element.prototype.requestPointerLock = async function () {
+      change(this)
+    }
+    document.exitPointerLock = () => change(null)
+  })
+}
+const faults = []
+p.on('request', (r) => {
+  if (/^https?:/.test(r.url())) faults.push(r.url())
+})
+p.on('pageerror', (e) => {
+  console.error(e.stack?.slice(0, 400))
+  faults.push(e.message)
+})
+p.on('console', (m) => {
+  if (m.type() === 'error') {
+    console.error(m.text().slice(0, 400))
+    faults.push(m.text().slice(0, 350))
+  }
+})
+const wait = (ms) => p.waitForTimeout(ms)
+const read = () => p.evaluate(() => window.audit())
+const test = (fn, v, timeout = 45000) => p.waitForFunction(fn, v, { timeout })
+const key = async (k, t = 200) => {
+  await p.keyboard.press(k)
+  await wait(t)
+}
+const shot = async (n) => {
+  console.log(n)
+  if (lean && !['failed', 'platform'].includes(n)) return
+  await p.screenshot({ path: dir + '/' + n + '.png' })
+}
+const metric = async (id) => {
+  profile[id] = await p.evaluate(() => window.metrics?.())
+}
+const act = async (s) => {
+  await p.locator('[data-act="' + s + '"]').click({ timeout: 20000 })
+  await wait(80)
+}
+const mode = (s) => test((v) => window.audit().inquiry.mode === v, s)
+const fol = async (id) => {
+  await test((s) => !!window.folioPoint(s), id, 18000)
+  const xy = await p.evaluate((s) => window.folioPoint(s), id)
+  assert(xy, id)
+  await p.mouse.click(...xy)
+  await wait(id === 'confirm' ? 910 : id === 'sweepAuto' ? 1360 : 410)
+}
+try {
+  await p.goto(
+    pathToFileURL(resolve(root, 'Vestige.html')).href + '?audit' + (simulate ? '' : '&controls=drag'),
+    { timeout: 240000 },
+  )
+  await p.locator('#start').click({ timeout: 240000 })
+  await key('Escape')
+  await test(() => window.audit().state === 'room')
+  let a = await read()
+  assert.deepEqual(a.seenEvidence, [])
+  assert.deepEqual(a.heard, [])
+  assert.equal(a.caseProgress, 0)
+  await shot('train')
+  async function takePaper() {
+    if (simulate) {
+      async function aim(name) {
+        for (let i = 0; i < 15; i++) {
+          const s = await read(),
+            [x, y] = s.targets[name]
+          if (s.hover === name) return
+          await p.evaluate(
+            ([a, b]) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: a, movementY: b })),
+            [x - width / 2, y - height / 2].map((d) =>
+              Math.round((0.82 * Math.atan((d * 0.6494) / (height / 2))) / 0.00235),
+            ),
+          )
+          await p
+            .waitForFunction(
+              ([name, x, y]) => {
+                const t = window.audit().targets[name]
+                return Math.hypot(t[0] - x, t[1] - y) > 1 || window.audit().hover === name
+              },
+              [name, x, y],
+              { timeout: 4000 },
+            )
+            .catch(() => {})
+          await wait(135)
+        }
+        console.log((await read()).targets[name])
+        assert.equal((await read()).hover, name)
+      }
+
+      await aim('article')
+      await key('e')
+    } else await p.mouse.click(...(await read()).targets.article.slice(0, 2))
+    await test(() => window.audit().blend > 0.99)
+  }
+  await takePaper()
+  await key('e', 1540)
+  await test(() => window.audit().open)
+  await shot('paper')
+  await key('e')
+  await p.locator('#enterStudy').click({ timeout: 60000 })
+  await wait(440)
+  await shot('study')
+  await metric('start')
+  await key('p', 560)
+  await shot('pause')
+  const getTime = () => p.evaluate(() => window.engine().time)
+  const pausedAt = await getTime()
+  await wait(380)
+  assert.equal(await getTime(), pausedAt)
+  await key('p', 820)
+  const check = await p.evaluate(() => window.blakeCheck())
+  console.log('Door sweep', JSON.stringify(check))
+  assert(check.pass)
+  if (simulate && !lean) {
+    assert.equal(await lock(), 'scene')
+    const pose = () => p.evaluate(() => window.studyPose())
+    const before = await pose()
+    await p.keyboard.down('w')
+    await wait(560)
+    await p.keyboard.up('w')
+    assert(Math.abs(before[1] - (await pose())[1]) > 0.12)
+    await p.evaluate(() =>
+      document.dispatchEvent(new MouseEvent('mousemove', { movementX: 57, movementY: -34 })),
+    )
+    await wait(180)
+    assert(Math.abs(before[5] - (await pose())[5]) > 0.04)
+  }
+  if (!lean || route % 3 === 0) {
+    await key('i', 440)
+    await key('2')
+    await key('2')
+    assert(!(await read()).heard.includes('M1'))
+    await key('Escape')
+    await key('Tab')
+    await shot('index')
+    assert.equal(await lock(), '')
+    await act('K')
+    await key('Escape')
+  }
+  async function desk() {
+    await key('v')
+    await shot('pending')
+    await act('A')
+    await wait(450)
+    await shot('bank0')
+    await key('e', 750)
+    await test(() =>
+      document
+        .querySelector('[data-inquiry]')
+        .shadowRoot.querySelector('[data-act=start]')
+        ?.textContent.includes('기록'),
+    )
+    await shot('bank')
+    await key('Enter')
+    await mode('')
+    assert((await read()).seenEvidence.includes('A'))
+    await key('5', 380)
+    await mode('L')
+    await shot('letter')
+    await key('Enter')
+    await mode('')
+    assert((await read()).seenEvidence.includes('L'))
+  }
+  if (route % 2 === 0) await desk()
+  if (simulate && !lean && route % 2 === 0) {
+    assert.equal(await lock(), 'scene')
+    await key('Escape', 1150)
+    assert.equal((await read()).state, 'room')
+    await takePaper()
+    await key('e', 1400)
+    await key('e')
+    await p.waitForSelector('#enterStudy')
+    await key('Enter', 500)
+    assert((await read()).seenEvidence.includes('L'))
+    assert((await read()).seenEvidence.includes('A'))
+    console.log('Restored prior evidence after leaving the study')
+  }
+  await metric('normal')
+  const method = route % 4
+  if (method === 0) {
+    await key('q', 550)
+    await shot('inkfill')
+    await test(() => window.audit().inquiry.time.amount === 1)
+    await shot('inkroom')
+  }
+  for (const [i, id] of [...order].entries()) {
+    const n = 'GDFK'.indexOf(id) + 1
+    if (method === 1 && 'GD'.includes(id)) {
+      await key('n')
+      await test(() => window.audit().folio?.angle === 1)
+      await wait(450)
+      await fol(id)
+      await test(() => !window.audit().folio)
+    } else if (method === 0) await key('' + n, 680)
+    else {
+      if (method === 2) {
+        await key('Tab')
+        await mode('index')
+        await act(id)
+      } else if (method === 3) {
+        await key('v')
+        await mode('report')
+        await act(id)
+      } else await key('' + n, 510)
+      await mode(id)
+      await key('q', 450)
+    }
+    await test((id) => window.audit().inquiry.time.id === id && window.audit().inquiry.time.amount === 1, id)
+    await shot(id + '1')
+    if (i === 0) await metric('entry')
+    if ((method + i) % 4 === 1) {
+      await p.mouse.move(width * 0.59, height * 0.42)
+      for (let j = 0; j < 10; j++) {
+        await p.mouse.wheel(0, -145)
+        await wait(72)
+      }
+    } else if ((method + i) % 4 === 2 && route > 0) {
+      await p.mouse.move(width * 0.69, height * 0.52)
+      await p.mouse.down()
+      await p.mouse.move(width * 0.284, height * 0.4, { steps: 13 })
+      await p.mouse.up()
+    } else {
+      await key('r')
+      await test(() => window.audit().inquiry.time.v < 0.49)
+      await shot(id + '2')
+    }
+    await test(() => window.audit().inquiry.time.v === 0)
+    await wait(lean ? 155 : 720)
+    await metric(id)
+    profile[id].watch = (await read()).inquiry.time.watch
+    await shot(id + '0')
+    assert((await read()).seenEvidence.includes(id), id)
+    if (method === 0) await key('Escape', 330)
+    else await key('q', 570)
+    if (simulate) assert.equal(await lock(), 'scene')
+    const restored = (await read()).inquiry.time.visible
+    if (restored) assert.deepEqual(restored, { G: true, D: true, F: true, K: true, tray: true, drop: false })
+  }
+  if (method === 0) await key('q', 580)
+  if (route % 2 !== 0 && method !== 3) await desk()
+  await key('i', 820)
+  await shot('cast')
+  for (const w of ['123', '213', '231', '312', '321', '132'][route % 6]) {
+    await key(w, 440)
+    await key('1', 350)
+    await key('2', 840)
+    await shot('person' + w)
+    if (w === '2') {
+      await key('z', 620)
+      await shot('thread')
+    }
+    await key('i', 380)
+  }
+  await key('Escape')
+  assert.equal((await read()).heard.length, 6)
+  await key('t')
+  await test(() => window.audit().folio?.angle === 1)
+  await shot('transcript')
+  await key('n')
+  await test(() => !window.audit().folio)
+  await key('n')
+  await test(() => window.audit().folio?.angle === 1)
+  await wait(550)
+  if ((await read()).folio.page !== 0) await fol('board')
+  await wait(900)
+  await shot('notes')
+  for (const [i, ids] of [
+    ['G', 'D', 'sweepAuto'],
+    ['a', 'B', 'time0'],
+    ['b', 'M', 'quote2'],
+  ].entries()) {
+    for (const id of ids) await fol(id)
+    await shot('match' + i)
+    await fol('confirm')
+    await test((i) => window.audit().caseProgress === i + 1, i, 5200)
+    assert.equal((await read()).caseProgress, i + 1)
+  }
+  await shot('contradiction')
+  if (method === 3) {
+    await key('n')
+    await test(() => !window.audit().folio)
+    await desk()
+  }
+  await key('v')
+  await mode('report')
+  await shot('report')
+  const answers = [1, 2, 0, 1, 2, 0, 1, 2]
+  for (let i = 0; i < 8; i += 2) {
+    await act('q' + i + (i === 4 ? 0 : answers[i]))
+    await act('q' + (i + 1) + answers[i + 1])
+    await act('next')
+  }
+  await act('commit')
+  await shot('retry')
+  a = await read()
+  assert.equal(a.inquiry.step, 2)
+  assert(!a.inquiry.solved)
+  assert(a.inquiry.feedback)
+  await key('Escape')
+  await key('v')
+  await act('q42')
+  await act('next')
+  await act('next')
+  await shot('review')
+  await act('commit')
+  for (const t of lean ? [2.1, 7.5, 14.1] : [1.35, 4.4, 6.55, 7.65, 8.76, 10.7, 13.6, 16.8]) {
+    await test((s) => window.audit().inquiry.sceneTime > s, t)
+    if (t > 6.3) assert((await read()).inquiry.alignment < 0.0001, 'door/glasses mismatch')
+    await shot('replay' + Math.floor(t))
+    await key('Escape', 50)
+  }
+  await mode('closing')
+  await shot('closed')
+  await key('Enter', 900)
+  if (simulate) assert.equal(await lock(), 'scene')
+  assert.equal((await read()).state, 'room')
+  await shot('return')
+  await key('e', 1050)
+  await key('e', 1550)
+  await shot('request')
+  await key('Escape')
+  await test(() => !window.audit().id)
+  await key('e', 600)
+  await key('e', 1640)
+  await test(() =>
+    document
+      .querySelector('[data-inquiry]')
+      .shadowRoot.getElementById('objective')
+      .textContent.includes('내리기'),
+  )
+  await shot('door')
+  await key('e')
+  await mode('arrival')
+  await test(() => window.audit().inquiry.sceneTime > 4)
+  await shot('platform')
+  a = await read()
+  assert.equal(a.inquiry.finishCount, 1)
+  assert.deepEqual(faults, [])
+  await metric('end')
+  const result = {
+    order,
+    route,
+    width,
+    height,
+    method,
+    simulate,
+    seen: a.seenEvidence,
+    heard: a.heard,
+    progress: a.caseProgress,
+    finishCount: a.inquiry.finishCount,
+    arrived: a.inquiry.arrived,
+    seconds: (Date.now() - started) / 1000,
+    profile,
+  }
+  fs.writeFileSync(dir + '/pass.json', JSON.stringify(result, null, 2))
+  console.log('PASS', a.state, order, result.seconds)
+} catch (err) {
+  await shot('failed').catch(() => {})
+  console.error(
+    await p.evaluate(() => {
+      const a = window.audit?.()
+      return (
+        a && [
+          a.state,
+          a.id,
+          a.seenEvidence,
+          a.heard,
+          a.inquiry,
+          a.folio && [a.folio.count, a.folio.selected, a.folio.target, a.folio.page, a.folio.note],
+        ]
+      )
+    }),
+  )
+  throw err
+} finally {
+  await browser.close()
+}

@@ -5,9 +5,12 @@
     "dev": "vite --host 127.0.0.1 --port 5176",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4176",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node tests/episode.mjs && node --test tests/*.test.mjs",
+    "package": "node tools/package.mjs",
+    "check:views": "node tests/views.mjs",
+    "compare": "node tests/compare.mjs",
+    "check:episode": "node tests/solve.mjs release story --look"
   },
-  "keywords": [],
   "type": "module",
   "dependencies": {
     "@fontsource/allura": "^5.3.1",
