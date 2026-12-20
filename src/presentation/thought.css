@@ -1,4 +1,4 @@
-#hawthorne-thought {
+:is(#hawthorne-thought, #hawthorne-reminder) {
   position: fixed;
   z-index: 2147483646;
   bottom: max(5.8vh, 14px);
@@ -18,19 +18,26 @@
   background: radial-gradient(ellipse, #100a05d9, #1209048a 50%, transparent 73%);
   pointer-events: none;
 }
-#hawthorne-thought:empty {
+:is(#hawthorne-thought, #hawthorne-reminder):empty {
   display: none;
 }
 
-body:has(#hud:not([hidden]) #actions:not([hidden]), [data-inquiry="D"], [data-inquiry="F"]) #hawthorne-thought {
+body:has(#hud:not([hidden]) #actions:not([hidden]), [data-inquiry="D"], [data-inquiry="F"]) :is(#hawthorne-thought, #hawthorne-reminder) {
   bottom: max(14vh, 6.5em);
 }
 @media (max-width: 740px) {
-  #hawthorne-thought {
+  :is(#hawthorne-thought, #hawthorne-reminder) {
     max-width: 92vw;
   }
-  body:has(#hint:not([hidden]), #game.study-item) #hawthorne-thought {
+  body:has(#hint:not([hidden]), #game.study-item) :is(#hawthorne-thought, #hawthorne-reminder) {
     max-width: calc(100vw - 9em);
     left: calc(50% - 4em);
   }
+}
+
+#hawthorne-reminder.raised {
+  bottom: 18vh;
+}
+#hawthorne-thought:not(:empty) + #hawthorne-reminder {
+  bottom: 24vh;
 }

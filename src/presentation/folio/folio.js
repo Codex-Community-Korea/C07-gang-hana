@@ -933,6 +933,7 @@ function build(frame, img, options, shared = false) {
     e.preventDefault()
     if (e.repeat || closing || stamped) return
     const k = e.code
+    if (k === 'KeyH') return options.remind?.(s.page === 3)
     if (k === 'KeyN') return close()
     if (s.page === 3 && (k === 'Delete' || k === 'Backspace') && report.selected) return pick('remove')
     if (k === 'KeyV') return toReport()

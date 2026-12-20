@@ -39,6 +39,7 @@ export function field(ctx) {
       ['witness', 'I', '심문'],
       ['notes', 'N', '수첩'],
       ['pause', 'P', '일시정지'],
+      ['recall', 'H', '단서 떠올리기'],
     ]) +
     '</footer></div><div id="time" hidden><figure></figure><strong></strong><output class="callout"></output><footer class="controls"></footer></div><div id="modal"></div>'
   document.body.append(host)
@@ -540,6 +541,9 @@ export function field(ctx) {
       if (route) modal.hidden = true
       hud.hidden = true
       get('time').hidden = true
+    },
+    offerHint(show) {
+      tools.lastElementChild.toggleAttribute('hidden', !show)
     },
     get inspectable() {
       return !mode && !!(time.active ? timeLabel : hit).textContent

@@ -49,6 +49,7 @@ export function bindKeyboard(c: KeyboardContext) {
       }
       if (stage === 'wake' && k === 'Escape') return c.skipWake()
       if (['photo', 'title', 'wake'].includes(stage) || e.repeat) return
+      if (k === 'KeyH' && e.shiftKey && stage === 'room') return c.toggleHud()
       if (c.inquiry(k)) {
         e.preventDefault()
         return
@@ -89,8 +90,6 @@ export function bindKeyboard(c: KeyboardContext) {
         case 'F1':
           e.preventDefault()
           return c.book('help')
-        case 'KeyH':
-          return c.toggleHud()
         case 'Space':
           if (!c.item()) c.back()
           return

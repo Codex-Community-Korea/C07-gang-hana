@@ -32,6 +32,7 @@ import { openFolio, prepareFolio } from '../presentation/folio/folio'
 import { visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
+import { recallClue, reminderClock } from '../cases/blake/reminder'
 import { chapter } from '../presentation/chapter'
 import { narration } from '../presentation/voice'
 import { carriageThoughts, studyThoughts, thoughts } from '../cases/blake/dialogue'
@@ -269,6 +270,29 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     folioCache = {}
   const interviews = new Set<string>()
   const lesson = chapter(el('end'), obj.study, narrator, snd, interviews, traced)
+  const reminderTimer = reminderClock()
+  const reminder = document.createElement('p')
+  reminder.id = 'hawthorne-reminder'
+  reminder.setAttribute('role', 'status')
+  document.body.append(reminder)
+  let hideReminder: ReturnType<typeof setTimeout>
+  function remind(report = false) {
+    if (inquiry.solved || lesson.opening || lesson.turning) return
+    const active = walk.active
+    if (!active && state !== 'room') return
+    reminder.textContent = active
+      ? recallClue({
+          phase: lesson.phase, seen: seenEvidence, heard: interviews, traced, progress: caseProgress,
+          selected: inquiry.time.selected, rewinding: inquiry.time.active, report,
+        })
+      : id === 'article' && open
+        ? '블레이크 사건 기사에 집중해 보자.'
+        : '탁자 위 신문에 무슨 기사가 실렸는지 살펴보자.'
+    reminder.classList.toggle('raised', inquiry.time.active || !!id || inquiry.busy || !!folio)
+    clearTimeout(hideReminder)
+    hideReminder = setTimeout(() => { reminder.textContent = '' }, 5000)
+    reminderTimer.reset()
+  }
   let meeting = false,
     lastStatement = ''
   let paused = false
@@ -456,6 +480,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     const resume = following() || restoreLook
     unlock()
     const done = () => {
+      reminder.textContent = ''
       openingFolio = false
       folio = null
       keys.clear()
@@ -470,6 +495,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     try {
       folio = await openFolio({
         narrator,
+        remind,
         time: inStudy ? (item: string) => (temporal = item) : null,
         report: inStudy ? inquiry.report : null,
         cache: folioCache,
@@ -1332,6 +1358,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       elapsed = 5
     },
     inquiry: (k) => {
+      if (k === 'KeyH' && !inquiry.solved && el('leaf').hidden) {
+        remind()
+        return true
+      }
       const cue = el('leaf').hidden ? letterCue() : Number(el('book').querySelector<HTMLElement>('[data-narrate]')?.dataset.narrate)
       if (cue && (k === 'KeyV' || k === 'KeyM')) {
         if (k === 'KeyM') audio()
@@ -1572,6 +1602,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       walk.active,
       !id && state === 'room' && el('leaf').hidden,
     )
+    if (reminder.textContent && (paused || meeting || inquiry.solved || openingFolio)) reminder.textContent = ''
+    const exploring = (state === 'room' && !id || walk.active && !lesson.guided) &&
+      !paused && !folio && !meeting && !openingFolio && !inquiry.busy && !inquiry.solved &&
+      !inquiry.time.active && !narrator.active && el('leaf').hidden && !document.hidden
+    const showRecall = reminderTimer.tick(dt, discover.size + seenEvidence.size + traced.size + interviews.size + caseProgress, exploring)
+    el('hint').lastElementChild!.toggleAttribute('hidden', !showRecall)
+    inquiry.offerHint(showRecall)
     if (inquiry.phase === 'bag' || inquiry.phase === 'door')
       rolling = Math.max(0, rolling - dt * (inquiry.phase === 'door' ? 1.4 : 0.43))
     if (state === 'station') return 0
