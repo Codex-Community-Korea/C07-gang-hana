@@ -69,7 +69,7 @@ export function marquetry(p: Obj, x: number, y: number, w: number, h: number) {
     }
   }
 }
-export function casement(wall: Obj, x: number, w: number) {
+export function casement(wall: Obj, x: number, w: number, transom = true) {
   function contour(a: T.Path, w: number, h: number, r: number) {
     const l = -w / 2,
       b = -h / 2
@@ -106,6 +106,7 @@ export function casement(wall: Obj, x: number, w: number) {
   reveal(trim, 0.049, 0.026, 0.012, 0.06, 0.004)
   reveal(antique, 0.075, 0.008, 0.008, 0.058, 0.0018)
   reveal(countersink, 0.083, 0.007, -0.003, 0.04, 0.001)
+  if (!transom) return
   const span = w - 0.137
   box(wall, cross, x, 1.725, 0.029, span, 0.064, 0.065, 0.004)
   box(wall, antique, x, 1.697, 0.064, span, 0.006, 0.006, 0.001)
