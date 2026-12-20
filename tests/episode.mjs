@@ -5,11 +5,11 @@ import { investigation } from '../src/cases/blake/case.js'
 
 const notebook = investigation()
 notebook.seen = new Set()
-assert.deepEqual(notebook.available, ['M', 'B'])
+assert.deepEqual(notebook.available, ['R', 'M', 'B'])
 notebook.seen.add('D')
-assert.deepEqual(notebook.available, ['M', 'B', 'D'])
+assert.deepEqual(notebook.available, ['R', 'M', 'B', 'D'])
 notebook.seen.add('G')
-assert.deepEqual(notebook.available, ['G', 'M', 'B', 'D'])
+assert.deepEqual(notebook.available, ['G', 'R', 'M', 'B', 'D'])
 
 const evidence = exhibits.map(([id]) => id),
   testimony = ['R0', 'R1', 'M0', 'M1', 'B0', 'B1']

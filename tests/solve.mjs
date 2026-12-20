@@ -207,6 +207,15 @@ try {
     await key('t')
     assert.equal((await read()).inquiry.mode, '')
     assert.equal((await read()).folio, undefined)
+    await key('n')
+    await test(() => window.audit().folio?.angle === 1)
+    for (const id of ['M', 'R', 'B']) {
+      await fol(id)
+      await test((id) => window.audit().folio?.view === id && !!window.folioPoint('call' + id), id)
+      assert.equal(await p.locator('[data-vestige-interview]').count(), 0)
+    }
+    await key('n')
+    await test(() => !window.audit().folio)
     await key('1')
     await mode('G')
     assert((await read()).seenEvidence.includes('G'))

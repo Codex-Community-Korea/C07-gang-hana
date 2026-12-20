@@ -10,6 +10,13 @@ export const records = {
     lines: ['마루에 떨어질 때 이미 테에 피가 묻어 있었다.', '잠시 뒤, 안경이 옆으로 밀렸다.'],
     short: '피 묻은 안경이 떨어진 뒤 옆으로 밀렸다.',
   },
+  R: {
+    no: 'V',
+    name: '로즈 블레이크',
+    en: 'Rose Blake',
+    label: '블레이크 경의 딸',
+    short: '아버지 곁에서 단검을 쥔 채 발견됐다.',
+  },
   M: {
     no: 'II',
     name: '마틴 베일',
@@ -20,7 +27,7 @@ export const records = {
   },
   B: {
     no: 'III',
-    name: '집사의 진술',
+    name: '집사',
     en: 'The Butler',
     label: '식당에서 본 서재 문',
     lines: [
@@ -96,10 +103,20 @@ export function investigation(count = 0) {
       this.sweep = 0
       this.review = false
     },
+    needsStatement(id) {
+      if (!this.heard) return false
+      if (id === 'R') return !this.heard.has('R0') && !this.heard.has('R1')
+      return (id === 'M' || id === 'B') && !this.heard.has(id + '1')
+    },
     needsTrace(id) {
       return !!this.traced && !!records[id]?.observation && !this.traced.has(id)
     },
     pick(id) {
+      if (this.needsStatement(id)) {
+        this.cancel()
+        this.view = id
+        return
+      }
       if (this.needsTrace(id) || this.needsTrace(this.selected)) {
         const pending = this.needsTrace(id) ? id : this.selected
         this.cancel()
@@ -131,6 +148,7 @@ export function investigation(count = 0) {
     },
     get available() {
       const entries = order.slice(0, 4 + this.count)
+      if (this.seen) entries.splice(1, 0, 'R')
       return this.seen ? entries.filter((id) => (id !== 'G' && id !== 'D') || this.seen.has(id)) : entries
     },
     conclude() {

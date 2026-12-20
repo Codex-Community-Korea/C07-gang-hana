@@ -98,24 +98,14 @@ export function makePrint(img, id, w, h) {
   const inset = 8
   const bh = h - 41,
     bw = w - inset * 2
-  if (id === 'M') {
-    const g = c.createLinearGradient(8, 8, bw, 132)
-    g.addColorStop(0, '#a78958')
-    g.addColorStop(0.49, '#e3c698')
-    g.addColorStop(1, '#685338')
-    c.fillStyle = g
-    c.fillRect(8, 8, bw, bh)
-    c.save()
-    c.beginPath()
-    c.rect(8, 8, bw, bh)
-    c.clip()
-    fit(c, img.M, 8, 9, bw, bh, 1.04, 0.28, 0)
+  if (['M', 'R', 'B'].includes(id)) {
+    cameo(c, img, id, 8, 8, bw, bh)
     c.strokeStyle = weak
     c.strokeRect(8, 8, bw, bh)
-    c.restore()
   } else landscape(c, img[id], 8, 8, bw, bh, id === 'G' ? 1.29 : 1)
-  label(c, a.no, 20, h - 10, 15)
-  text(c, a.name, w / 2 + 5, h - 10, 16, ink, 'center')
+  const person = ['M', 'R', 'B'].includes(id)
+  if (!person) label(c, a.no, 20, h - 10, 15)
+  text(c, a.name, w / 2 + (person ? 0 : 5), h - 10, person ? 15 : 16, ink, 'center')
   return c
 }
 export function index(c, template, s) {
@@ -143,7 +133,7 @@ function art(c, img, id) {
     line(c, 356, 219, 397, 152, '#782f2078', 0.85)
     script(c, 'thread', 397, 145, 19, 'center', red)
   } else {
-    const person = id === 'M' || id === 'B'
+    const person = witnesses.find((w) => w.id === id)
     c.translate(254, 228)
     c.rotate(person ? 0.037 : -0.033)
     if (person) {
@@ -151,7 +141,7 @@ function art(c, img, id) {
       scrap(c, img, 166, 212, 18, false, '#fff1cd')
       cameo(c, img, id, 7, 7, 152, 189)
       tack(c, 122, 5, true)
-      script(c, id === 'M' ? 'M. Vale' : 'The Butler', 180, 163, 25)
+      script(c, person.en, 176, 163, 24)
     } else {
       c.translate(-171, -97)
       scrap(c, img, 342, 198, 9, false, '#fff1cd')
@@ -181,7 +171,7 @@ export function detail(c, img, template, s, hot, action) {
   start(c, template)
   const a = s.view,
     o = R[a],
-    witness = a === 'M' || a === 'B'
+    witness = witnesses.find((w) => w.id === a)
   const t = s.selected || a,
     b = s.target,
     rule0 = s.rule
@@ -196,6 +186,19 @@ export function detail(c, img, template, s, hot, action) {
     text(c, '×   연결 풀기', 45, 594, 15, red)
   }
   if (!b) {
+    if (witness && s.heard) {
+      section(c, 'PERSONS', witness.en)
+      title(c, witness.title, 51, 105)
+      text(c, witness.role, 461, 100, 15, weak, 'right')
+      art(c, img, a)
+      para(c, [witness.profile], 368, 17)
+      const notes = witness.notes.filter((_, i) => s.heard.has(a + i))
+      para(c, notes, 410, 16.5)
+      button('call' + a, '면담', 51, 500, 109, false)
+      if (notes.length) button('jump' + a + (s.heard.has(a + '0') ? '0' : '1'), '진술록', 181, 500, 122, false)
+      if (!s.needsStatement(a) && !s.selected) button('pick', '연결', 338, 500, 116)
+      return
+    }
     if (s.missing(a)) {
       section(c, 'THE VESPER GAZETTE', '14  SEPT.')
       title(c, '서재에 남은 의문', 51, 111)
@@ -529,7 +532,7 @@ export function ledger(c, img, template, s, hot, action, left) {
       const y = 195 + 146 * i
       statementSlip(c, img, id, y, first, second)
       if (s.heard) {
-        const key = first || second ? 'jump' + id + (first ? 0 : 1) : 'call' + id
+        const key = first || second ? 'jump' + id + (first ? 0 : 1) : 'profile' + id
         mark(c, key, action, 40, y - 61, 421, 121, hot === key)
       }
     }
@@ -572,7 +575,7 @@ export function transcript(c, img, template, s, hot, action, left) {
       c.restore()
       text(c, w.title, 151, y - 30, 19, ink)
       if (!recorded.length) {
-        mark(c, 'call' + w.id, action, 45, y - 58, 407, 111, hot === 'call' + w.id)
+        mark(c, 'profile' + w.id, action, 45, y - 58, 407, 111, hot === 'profile' + w.id)
         script(c, w.en, 154, y + 17, 25)
       }
       for (const [j, row] of recorded.entries()) {

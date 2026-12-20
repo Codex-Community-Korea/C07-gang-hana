@@ -15,10 +15,11 @@ import { visit } from './interview'
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const V = T.Vector3
 const layout = {
-  G: [-359, 100, 217, 159, 0.093, 83, -60],
-  M: [-144, 90, 153, 196, -0.077, -55, -82],
-  B: [-358, -88, 189, 154, -0.064, -58, -55],
-  D: [-143, -93, 213, 151, 0.048, -84, 56],
+  R: [-396, 108, 134, 166, 0.073, -42, -66],
+  M: [-253, 99, 135, 166, -0.037, 44, -67],
+  B: [-107, 112, 131, 162, -0.085, 39, -64],
+  G: [-366, -83, 198, 152, 0.083, -76, -53],
+  D: [-149, -85, 208, 144, -0.052, 84, 57],
   a: [-402, -221, 138, 49, 0.035, 1, 18],
   b: [-253, -220, 136, 49, -0.017, -19, 18],
   c: [-108, -220, 135, 49, 0.025, 1, 18],
@@ -100,7 +101,7 @@ function build(frame, img, options) {
   s.traced = options.traced
   s.muted = options.muted
   s.heard = options.heard
-  s.missing = (id) => !!s.seen && !s.seen.has(id) && ['G', 'D', 'M', 'B'].includes(id)
+  s.missing = (id) => !!s.seen && (s.needsStatement(id) || (['G', 'D'].includes(id) && !s.seen.has(id)))
   if (s.missing('G')) s.view = ['D', 'M', 'B'].find((id) => !s.missing(id)) || 'G'
   let inspecting = false
   if (!trip && options.draft) Object.assign(s, options.draft)
@@ -384,7 +385,7 @@ function build(frame, img, options) {
       q.shadow.material.opacity = 0.73 - u.lift * 0.056
       q.tack.children.at(-1).material = on || over ? ruby : brass
       q.front.material.color.set(
-        s.missing(id) && !over ? '#c2ad93' : over ? '#fff9e8' : on ? '#fff0d1' : '#f6ebdc',
+        over ? '#fff9e8' : on ? '#fff0d1' : '#f6ebdc',
       )
       q.front.material.emissive.set(over ? '#201307' : '#000000')
     }
@@ -448,6 +449,7 @@ function build(frame, img, options) {
     if (s.page) turn(0)
     pageFocus = 1
     dirty = true
+    wake()
   }
   function result() {
     if (s.conclude()) {
@@ -480,7 +482,7 @@ function build(frame, img, options) {
   }
   function inspect(id) {
     if (!options.study || inspecting) return
-    if (id === 'M' || id === 'B') return interview(id)
+    if (['R', 'M', 'B'].includes(id)) return goto(id)
     if (options.time) {
       options.time(id)
       close()
@@ -547,6 +549,7 @@ function build(frame, img, options) {
     } else if (id === 'trace') return inspect(s.view)
     else if (id === 'hall') return interview()
     else if (cards[id]) {
+      if (s.needsStatement(id) || (!s.selected && s.heard && ['R', 'M', 'B'].includes(id))) return goto(id)
       if (s.missing(id)) return inspect(id)
       auto = 0
       audio.stop()
@@ -563,6 +566,8 @@ function build(frame, img, options) {
       s.quote = id.slice(4)
       turn(2)
       pageFocus = 1
+    } else if (id.startsWith('profile')) {
+      return goto(id.slice(7))
     } else if (id.startsWith('call')) return interview(id.slice(4))
     else if (id.startsWith('hear')) {
       audio.stop()
@@ -843,7 +848,9 @@ function build(frame, img, options) {
       return
     }
     if (moved && cards[id]) {
+      if (s.needsStatement(id)) return goto(id)
       if (s.missing(id)) return inspect(id)
+      if (s.needsStatement(dest)) return goto(dest)
       if (s.missing(dest)) return inspect(dest)
       s.cancel()
       s.view = id
