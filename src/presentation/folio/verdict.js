@@ -7,7 +7,7 @@ const ink = '#29180f',
   rust = '#792015',
   brown = '#59371e'
 const categories = ['추론', '진술', '물증', '문서']
-const names = ['범인', '핵심 추론', '근거', '동기 · 선택']
+const names = ['범인', '핵심 추론', '근거 · 선택', '동기 · 선택']
 const objects = {
   G: [0, 0, 440, 336],
   D: [573, 0, 174, 336],
@@ -364,7 +364,7 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
       line(c, 45, y - 6, 198, y - 6, '#61362177', 0.9)
       line(c, 309, y - 6, 461, y - 6, '#61362177', 0.9)
     }
-    text(c, names[i], x, y, 17, i === 3 ? brown : ink, 'center')
+    text(c, names[i], x, y, 17, i >= 2 ? brown : ink, 'center')
   })
   for (const [a, b] of [
     [0, 1],

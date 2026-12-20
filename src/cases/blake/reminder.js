@@ -16,9 +16,8 @@ export function recallClue({ phase, seen, heard, traced, progress, selected, rew
   if (!heard.has('B1')) return '집사에게 서재 문을 연 사람이 누구였는지 물어봐야겠다.'
   if (progress === 1) return '문이 움직인 순간을 복도에서 지켜본 사람의 진술과 맞춰 보자.'
   if (progress === 2) return '로즈가 들어온 시각과 안경 주인의 진술이 서로 맞을까?'
-  if (report && seen.has('A') !== seen.has('L')) return '돈의 행방이 궁금하다면 창가 책상을 한 번 더 살펴봐야겠다.'
   return report
-    ? '언제 벌어진 일인지, 그때 누가 있었는지 뒷받침할 근거를 하나씩 찾자.'
+    ? '범인과 핵심 추론을 정했다면 인장을 찍자.'
     : '이제 수첩의 최종 보고서에 내 추론을 정리해 보자.'
 }
 

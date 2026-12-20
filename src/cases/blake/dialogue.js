@@ -91,18 +91,8 @@ export function comparisonVoice(a, b, progress) {
   return cue
 }
 
-export function reportVoice({ suspect, inference, first, second, motiveA, motiveB }, cards) {
-  const evidence = [first, second]
+export function reportVoice({ suspect, inference }, cards) {
   if (suspect === 'R' && cards.K) return 43
   if (suspect !== 'M') return 45
   if (!['b', 'c'].includes(inference)) return 41
-  if (evidence.includes('K')) return 44
-  if (!evidence.includes('B1')) return 46
-  if (!evidence.some(id => id === 'F' || id === 'G')) return 42
-  const documents = [motiveA, motiveB]
-  if (documents.includes('A') && documents.includes('L')) return
-  if (motiveA || motiveB) {
-    if (cards.A && cards.L) return 48
-    if (cards.L) return 47
-  }
 }

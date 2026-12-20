@@ -74,8 +74,8 @@ export function createReport(seen, heard, progress, traced) {
       } else if (key === 'review') {
         this.selected = ''
         if (!this.ready) this.error = '추론 기록을 먼저 마쳐야 한다.'
-        else if (!slots.slice(0, 4).every((slot) => placement[slot]))
-          this.error = '범인과 핵심 추론, 진술과 물증을 하나씩 놓아야 한다.'
+        else if (!placement.suspect || !placement.inference)
+          this.error = '범인과 핵심 추론을 골라야 한다.'
         else this.reviewing = true
       } else if (key === this.selected) this.selected = ''
       else if (key.startsWith('slot:') && this.card(this.selected)) this.move(this.selected, key)

@@ -507,11 +507,11 @@ try {
   }
   await dragCard('R', 'suspect')
   await dragCard('c', 'inference')
-  await fol('group:진술')
-  await dragCard('B1', 'first')
-  await fol('group:물증')
-  await dragCard('G', 'second')
   if (!core) {
+    await fol('group:진술')
+    await dragCard('B1', 'first')
+    await fol('group:물증')
+    await dragCard('G', 'second')
     await fol('group:문서')
     await dragCard('A', 'motiveA')
     await dragCard('L', 'motiveB')

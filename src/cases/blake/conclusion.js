@@ -51,25 +51,13 @@ export function canConclude(seen, heard, progress) {
 
 export function judge(placement, seen, heard, progress) {
   if (!canConclude(seen, heard, progress)) return { error: '수첩의 추론이 아직 끝나지 않았다.' }
-  const cards = collectCards(seen, heard, progress)
-  const ids = slots.map((slot) => placement[slot]).filter(Boolean)
-  if (ids.some((id) => !Object.hasOwn(cards, id)) || new Set(ids).size !== ids.length)
-    return { error: '수첩의 기록과 일치하지 않는다.' }
-  const { suspect, inference, first, second, motiveA, motiveB } = placement
-  if (!suspect || !inference || !first || !second) return { error: '범인과 핵심 추론, 두 근거가 필요하다.' }
-  const grounds = [first, second]
-  if (
-    suspect !== 'M' ||
-    !['b', 'c'].includes(inference) ||
-    !grounds.includes('B1') ||
-    !grounds.some((id) => id === 'G' || id === 'F')
-  )
-    return { error: '이 근거로는 범행 시점과 그때 방에 있던 사람을 함께 입증할 수 없다.' }
-  const motive = [motiveA, motiveB]
-  if ((motiveA || motiveB) && !(motive.includes('A') && motive.includes('L')))
-    return { error: '동기를 입증하기 어렵다. 보류하거나 근거를 바꿀 수 있다.' }
+  const { suspect, inference, motiveA, motiveB } = placement
+  if (!suspect || !inference) return { error: '범인과 핵심 추론을 골라야 한다.' }
+  if (suspect !== 'M' || !['b', 'c'].includes(inference))
+    return { error: '범인과 핵심 추론이 맞지 않는다.' }
+  const documents = [motiveA, motiveB]
   return {
-    motive: !!motiveA,
+    motive: ['A', 'L'].every((id) => seen.has(id) && documents.includes(id)),
     blood: seen.has('F'),
     knife: seen.has('K'),
     rose: heard.has('R1'),

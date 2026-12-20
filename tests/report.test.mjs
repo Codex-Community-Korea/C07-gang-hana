@@ -99,3 +99,17 @@ test('동기 칸은 문서끼리만 교환하고 다른 자료를 거부한다',
   assert(!sheet.move('card:L', 'slot:second'))
   assert.deepEqual(sheet.snapshot(), { motiveA: 'A', motiveB: 'L' })
 })
+
+test('범인과 핵심 추론만으로 검토하고 인장을 찍는다', () => {
+  const sheet = createReport(new Set(['G', 'D']), new Set(['B1', 'M1']), () => 3)
+  sheet.choose('slot:suspect')
+  sheet.choose('card:M')
+  sheet.choose('review')
+  assert(!sheet.reviewing && sheet.error)
+  sheet.choose('slot:inference')
+  sheet.choose('card:c')
+  sheet.choose('review')
+  assert(sheet.reviewing)
+  sheet.choose('seal')
+  assert(sheet.sealed && !sheet.sealed.motive)
+})

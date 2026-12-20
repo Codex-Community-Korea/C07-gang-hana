@@ -18,23 +18,16 @@ test('the essential investigation is sufficient and can be retracted', () => {
   for (const key of ['a', 'b', 'B1', 'M1', 'G', 'D', 'R', 'B', 'M']) assert(cards[key])
 })
 
-test('only supported accusations can be sealed', () => {
-  for (const patch of [
-    { suspect: 'R' },
-    { inference: 'a' },
-    { first: 'M1' },
-    { second: 'K' },
-    { first: 'G' },
-    { second: '' },
-    motive,
-  ])
-    assert(judge({ ...core, ...patch }, seen, heard, 3).error)
+test('범인과 핵심 추론만 판정하고 동기 문서 두 장은 결말에 반영한다', () => {
   const all = new Set([...seen, 'K', 'F', 'A', 'L'])
-  assert(judge({ ...core, motiveA: 'L' }, all, heard, 3).error)
-  assert(judge({ ...core, motiveA: 'K', motiveB: 'F' }, all, heard, 3).error)
-  assert.equal(judge(core, all, heard, 3).motive, false)
+  for (const patch of [{ suspect: 'R' }, { inference: 'a' }, { inference: '' }, { suspect: '' }])
+    assert(judge({ ...core, ...patch, ...motive }, all, heard, 3).error)
   for (const inference of ['b', 'c']) {
-    const result = judge({ ...core, inference, first: 'F', second: 'B1', ...motive }, all, heard, 3)
+    const pair = { suspect: 'M', inference }
+    for (const extra of [{}, { first: 'M1', second: 'K' }, { motiveA: 'L' }, { motiveB: 'A' }])
+      assert.equal(judge({ ...pair, ...extra }, all, heard, 3).motive, false)
+    assert.equal(judge({ ...pair, ...motive }, seen, heard, 3).motive, false)
+    const result = judge({ ...pair, ...motive }, all, heard, 3)
     assert(result.motive && result.blood && result.knife)
   }
 })

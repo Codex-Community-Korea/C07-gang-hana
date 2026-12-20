@@ -64,7 +64,7 @@ test('incorrect timing and testimony choices use matching captions without advan
   }
 })
 
-test('report hints correspond to rejected evidence and respect undiscovered documents', () => {
+test('보고서 오답 음성은 범인과 핵심 추론에만 반응한다', () => {
   const seen = new Set('GDFKLA')
   const heard = new Set(Object.keys(answers))
   const valid = { suspect: 'M', inference: 'c', first: 'B1', second: 'G' }
@@ -72,15 +72,13 @@ test('report hints correspond to rejected evidence and respect undiscovered docu
   assert.equal(reportVoice(valid, cards), undefined)
   assert.equal(reportVoice({ ...valid, motiveA: 'L', motiveB: 'A' }, cards), undefined)
   for (const [cue, changes] of [
-    [41, { inference: 'a' }], [42, { second: 'D' }], [43, { suspect: 'R' }],
-    [44, { second: 'K' }], [45, { suspect: 'B' }], [46, { first: 'B0' }],
-    [47, { motiveA: 'L' }], [48, { motiveA: 'A' }],
+    [41, { inference: 'a' }], [43, { suspect: 'R' }], [45, { suspect: 'B' }],
   ]) {
-    const found = cue === 47 ? new Set('GDFKL') : seen
     const placement = { ...valid, ...changes }
-    assert.ok(judge(placement, found, heard, 3).error)
-    assert.equal(reportVoice(placement, collectCards(found, heard, 3)), cue)
+    assert.ok(judge(placement, seen, heard, 3).error)
+    assert.equal(reportVoice(placement, cards), cue)
   }
+  assert.equal(reportVoice({ ...valid, second: 'K', first: 'B0', motiveA: 'L' }, cards), undefined)
   assert.equal(reportVoice({ ...valid, suspect: 'R' }, {}), 45)
   assert.equal(reportVoice({ ...valid, motiveA: 'D' }, {}), undefined)
 })
