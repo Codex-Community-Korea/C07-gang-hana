@@ -6,6 +6,7 @@ import { leaf, frontispiece, heading, option, departure } from './print'
 import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
 import { railway } from './railway'
+import { watch } from './watch'
 import './title.css'
 
 export function titleScreen(renderer, img) {
@@ -25,7 +26,9 @@ export function titleScreen(renderer, img) {
   const desk = makeScene(renderer, img, left, right)
   const { scene, camera, book, pose, fold, back, dispose } = desk
   const lighting = evening(desk)
-  const unfold = railway(book)
+  const folded = paint(W,H)
+  folded.drawImage(printed.canvas,0,0,W,H)
+  const unfold = railway(book), wind = watch(book, folded)
   const events = new AbortController()
   const listen = (node, name, fn, capture = false) =>
     node.addEventListener(name, fn, { signal: events.signal, capture })
@@ -79,7 +82,7 @@ export function titleScreen(renderer, img) {
     focus = departing ? 1 : approach
     focusAfterTurn = keyboard
     for (const { el } of controls) el.hidden = true
-    if (to) fold.use(right.canvas, reverse.canvas)
+    if (to) fold.use(right.canvas, departing ? reverse.canvas : folded.canvas)
     target = to
     if (to) print()
     audio.foley('turn')
@@ -200,10 +203,10 @@ export function titleScreen(renderer, img) {
     }
     if (dirty || moving) {
       const aspect = innerWidth / innerHeight
-      const flip = smooth(page,0,.84)
+      const flip = smooth(page,0,departing ? .84 : .64)
       pose(1, flip, aspect)
       if (moving) {
-        const side = flip === 1 ? reverse : printed
+        const side = departing && flip === 1 ? reverse : printed
         if (side !== shown) {
           left.drawImage(side.canvas,0,0,W,H)
           desk.front.redraw()
@@ -215,7 +218,8 @@ export function titleScreen(renderer, img) {
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
     }
-    unfold(smooth(approach,.48,.95)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, shown === printed)
+    wind(departing ? 0 : smooth(page,.64,1), reduced.matches ? 0 : now*.001)
+    unfold(smooth(approach,.48,.95)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, page < .48)
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)
