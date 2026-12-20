@@ -10,11 +10,12 @@ import {
   PI,
 } from '../engine/geometry/kit'
 import { collapse, events } from '../cases/blake/motion'
+import { likeness, tailoring, trousers } from '../scenes/station/crowd'
 import { studySound } from './studySound'
 import { fall, bladeAt } from './trace'
 const V = T.Vector3,
   e = T.MathUtils.smoothstep
-function actor(parent, role, tone) {
+function actor(parent, role, tone, faces) {
   const rose = role === 'rose',
     master = role === 'blake',
     butler = role === 'butler'
@@ -26,11 +27,17 @@ function actor(parent, role, tone) {
     depthFunc: T.EqualDepth,
     uniforms: { tint: { value: new T.Color(tone) } },
     vertexShader: `varying vec3 n,v;
-  void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 n,v;uniform vec3 tint;
+  varying float value;
+  void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;
+   value=1.;
+   #ifdef USE_COLOR
+   value=.16+1.75*sqrt(dot(color.rgb,vec3(.3,.59,.11)));
+   #endif
+  }`,
+    fragmentShader: `varying float value; varying vec3 n,v;uniform vec3 tint;
   void main(){vec3 N=normalize(n);float rim=pow(1.-clamp(abs(dot(normalize(v),N)),0.,1.),3.);
    float sky=.49+.22*dot(N,vec3(-.4,.7,.2))+.64*rim;
-   gl_FragColor=vec4(tint*sky*1.31,.51+.25*rim);
+   gl_FragColor=vec4(tint*sky*1.31*value,.51+.25*rim);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`,
@@ -69,46 +76,37 @@ function actor(parent, role, tone) {
         0.006,
       )
     }
-  } else
-    for (const s of [-1, 1]) {
-      const leg = group(body, 0, 0, s * 0.107)
-      lathe(leg, coat, 0, 0, 0, [
-        [0.063, 0.075],
-        [0.08, 0.155],
-        [0.07, 0.39],
-        [0.086, 0.48],
-        [0.103, 0.79],
-        [0.1, 0.889],
-      ])
-      ball(leg, dark, 0.041, 0.069, 0, 0.153, 0.068, 0.07)
+    form(chest, coat, [[0.16, 0.04], [0.14, 0.2], [0.19, 0.4], [0.205, 0.52], [0.145, 0.58], [0.066, 0.62]])
+    form(chest, dark, [[0.147, 0.17], [0.146, 0.22]])
+    for (let i = 0; i < 6; i++) ball(chest, light, 0.137, 0.325 + i * 0.037, 0, 0.006)
+  } else {
+    const suit = group(chest, 0, -0.853, 0)
+    suit.rotation.y = PI / 2
+    tailoring(suit, coat, dark, light, false, master ? 3 : 7, light)
+    const wool = coat.clone()
+    wool.uniforms.tint.value.multiplyScalar(0.75)
+    for (const side of [-1, 1]) {
+      const leg = group(body, 0, 0.82, side * 0.092)
+      leg.rotation.y = PI / 2 - side * (master ? 0.16 : 0.085)
+      trousers(leg, wool)
+      for (const shoe of leg.children.slice(1)) shoe.material = dark
     }
-  form(chest, coat, [
-    [0.01, -0.143],
-    [0.207, -0.135],
-    [0.188, 0.14],
-    [rose ? 0.136 : 0.191, 0.21],
-    [0.224, 0.479],
-    [0.231, 0.544],
-    [0.191, 0.591],
-    [0.072, 0.629],
-    [0.01, 0.624],
-  ])
-  ball(chest, light, 0.014, 0.64, 0, 0.072, 0.113, 0.076)
-  for (const s of [-1, 1]) {
-    const lapel = ball(chest, rose ? light : dark, 0.146, 0.447, s * 0.066, 0.015, 0.165, 0.046)
-    lapel.rotation.x = s * 0.365
   }
-  for (let i = 0; i < 4; i++) ball(chest, light, 0.14, 0.169 + i * 0.058, 0, 0.01)
-  if (butler) for (const s of [-1, 1]) ball(chest, dark, 0.126, 0.587, 0.031 * s, 0.019, 0.022, 0.034)
   const head = group(chest, 0.018, 0.661, 0)
-  ball(head, light, 0, 0.113, 0, 0.109, 0.147, 0.1)
-  ball(head, light, 0.04, 0.058, 0, 0.074, 0.079, 0.078)
-  ball(head, light, 0.11, 0.098, 0, 0.026, 0.034, 0.019)
-  ball(head, dark, -0.025, 0.157, 0, 0.119, 0.122, 0.109)
-  ball(head, dark, -0.071, 0.111, 0, 0.062, 0.099, 0.104)
-  for (const s of [-1, 1]) ball(head, light, -0.006, 0.091, s * 0.098, 0.026, 0.034, 0.015)
-  if (rose) ball(head, dark, -0.141, 0.156, 0, 0.066, 0.067, 0.073)
-  if (master || butler) ball(head, dark, 0.104, 0.056, 0, 0.019, 0.015, 0.063)
+  const face = group(head, 0, 0.105, 0)
+  face.rotation.y = PI / 2
+  face.scale.set(rose ? 0.00091 : master ? 0.00109 : 0.001, rose ? 0.00094 : 0.001, 0.001)
+  const skin = light.clone()
+  skin.vertexColors = true
+  const model = new T.Mesh(faces[+rose], skin)
+  model.position.set(0, -147, -2)
+  face.add(model)
+  for (const s of [-1, 1]) {
+    if (master || butler)
+      wire(face, dark, [[0, -43, 98], [s * 14, -46, 94], [s * 32, -49, 86], [s * 41, -46, 82]], master ? 7 : 5)
+    if (rose) ball(face, dark, s * 63, 48, -16, 28, 40, 84).rotation.z = -s * 0.58
+  }
+  if (rose) ball(face, dark, 0, 5, -102, 56, 58, 48)
   const arms = [-1, 1].map((s) => {
     const shoulder = new V(0, 0.529, 0.212 * s),
       palm = ball(chest, light, 0, 0, 0, 0.053, 0.072, 0.042)
@@ -158,17 +156,22 @@ export function reconstruction(study, snd, outcome, drop) {
   const { lens, props } = study,
     saved = lens.clone(),
     stage = group(study.study)
-  const blake = actor(stage, 'blake', '#fad093'),
-    martin = actor(stage, 'martin', '#dd9270')
-  const rose = actor(stage, 'rose', '#a5e9e4'),
-    butler = actor(stage, 'butler', '#e3deca')
+  const faces = likeness()
+  const blake = actor(stage, 'blake', '#fad093', faces),
+    martin = actor(stage, 'martin', '#dd9270', faces)
+  const rose = actor(stage, 'rose', '#a5e9e4', faces),
+    butler = actor(stage, 'butler', '#e3deca', faces)
   const depth = new T.MeshBasicMaterial({ transparent: true, colorWrite: false, blending: T.NoBlending })
+  const twoSided = depth.clone()
+  twoSided.side = T.DoubleSide
+  twoSided.forceSinglePass = true
   const parts = []
   stage.traverse((object) => {
     if (object.isMesh) parts.push(object)
   })
   for (const part of parts) {
-    const surface = new T.Mesh(part.geometry, depth)
+    part.material.forceSinglePass = true
+    const surface = new T.Mesh(part.geometry, part.material.side === T.DoubleSide ? twoSided : depth)
     surface.renderOrder = 20
     part.renderOrder = 21
     part.add(surface)
@@ -337,11 +340,13 @@ export function reconstruction(study, snd, outcome, drop) {
     dispose() {
       shadows.forEach((o) => (o.visible = true))
       stage.removeFromParent()
+      const geometries = new Set()
       const materials = new Set()
       stage.traverse((o) => {
-        if (o.material !== depth) o.geometry?.dispose()
+        if (o.geometry) geometries.add(o.geometry)
         if (o.material) materials.add(o.material)
       })
+      geometries.forEach((g) => g.dispose())
       materials.forEach((m) => m.dispose())
       lens.copy(saved)
       lens.updateMatrixWorld()
