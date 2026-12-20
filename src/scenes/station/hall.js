@@ -78,21 +78,49 @@ export function* buildHall(scene, withTrain = true) {
   }
   const roofLight = glow(
     '#d8ecff',
-    canvas(512, 512, (c) => {
+    canvas(1536, 768, (c) => {
+      c.scale(3, 1.5)
       const g = c.createLinearGradient(0, 0, 512, 0)
       g.addColorStop(0, '#8b9ba6')
-      g.addColorStop(0.4, '#eaf4ff')
-      g.addColorStop(0.8, '#c1cbd0')
+      g.addColorStop(0.32, '#adbfcc')
+      g.addColorStop(0.62, '#f1f4eb')
+      g.addColorStop(0.78, '#a8b7c1')
       g.addColorStop(1, '#617081')
       c.fillStyle = g
       c.fillRect(0, 0, 512, 512)
       for (let i = 0; i < 24; i++)
         for (let j = 0; j < 5; j++) {
-          c.fillStyle = 'rgba(38,54,63,' + Math.random() * 0.27 + ')'
-          c.fillRect((i * 512) / 24, (j * 512) / 5, 512 / 24, 512 / 5)
+          c.save()
+          c.translate((i * 512) / 24, (j * 512) / 5)
+          c.fillStyle = 'rgba(36,53,62,' + Math.random() ** 2 * 0.42 + ')'
+          c.fillRect(0, 0, 512 / 24, 512 / 5)
+          const soot = c.createLinearGradient(0, 0, 512 / 24, 0)
+          soot.addColorStop(0, '#1d262992')
+          soot.addColorStop(0.14, '#37404638')
+          soot.addColorStop(0.63, '#383f4211')
+          soot.addColorStop(1, '#29363671')
+          c.fillStyle = soot
+          c.fillRect(0, 0, 512 / 24, 512 / 5)
+          for (let k = 0; k < 39; k++) {
+            c.fillStyle = 'rgba(36,43,38,' + Math.random() * 0.14 + ')'
+            c.fillRect(
+              i < 12 ? 0 : 512 / 24,
+              Math.random() * 102,
+              Math.random() ** 2 * 12 * (i < 12 ? 1 : -1),
+              Math.random() * 2,
+            )
+          }
+          c.strokeStyle = '#263037a8'
+          c.lineWidth = 1.04
+          c.strokeRect(0.52, 0.52, 512 / 24 - 1, 512 / 5 - 1)
+          c.restore()
         }
+      c.globalAlpha = 0.2
+      c.drawImage(wear.image, 0, 0, 512, 512)
+      c.globalAlpha = 0.115
+      c.drawImage(wear.image, 0, 0, 256, 256, 0, 0, 512, 512)
     }),
-    2,
+    2.18,
   )
   roofLight.side = T.DoubleSide
   yield
@@ -112,6 +140,46 @@ export function* buildHall(scene, withTrain = true) {
       rod(bay, iron, [x, y - h, 0], [x1, y1 - 0.61 + h, 0], 0.019, 6)
     }
     rod(bay, steel, [x, y, 0], [x, y - 0.58, 0], 0.034, 6)
+  }
+  for (const x of [-4.36, 2.55]) {
+    const s = x < 0 ? 1 : -1
+    const bracket = group(bay, x, 4.52, 0)
+    wire(
+      bracket,
+      iron,
+      [
+        [0, -1.231, 0],
+        [s * 0.21, -0.71, 0],
+        [s * 0.62, -0.32, 0],
+        [s * 1.29, 0, 0],
+      ],
+      0.042,
+      false,
+      12,
+      6,
+    )
+    for (const [offset, height, radius] of [
+      [0.318, -0.312, 0.245],
+      [0.74, -0.156, 0.091],
+      [0.141, -0.653, 0.073],
+    ]) {
+      ring(bracket, steel, s * offset, height, 0, radius, 0.024, 16)
+      ring(bracket, brass, s * offset, height, 0, radius * 0.58, 0.013, 12)
+      if (radius > 0.1)
+        for (const t of [-1, 1])
+          rod(
+            bracket,
+            brass,
+            [s * offset, height + t * 0.58 * radius, 0],
+            [s * offset, height + t * radius, 0],
+            0.014,
+            6,
+          )
+    }
+    box(bracket, iron, s * 0.118, 0.339, 0, 0.334, 0.524, 0.146)
+    for (const h of [0.177, 0.493])
+      cylinder(bracket, brass, s * 0.162, h, 0.075, 0.041, 0.033, 0.045, 7).rotation.x = PI / 2
+    box(bracket, brass, s * 1.726, 0.008, 0, 3.45, 0.028, 0.182)
   }
   for (const x of [-4.36, 7.59]) {
     box(bay, iron, x, 2.35, 0, 0.24, 4.7, 0.27)
@@ -140,6 +208,25 @@ export function* buildHall(scene, withTrain = true) {
       ],
       16,
     )
+    for (let i = 0; i < 10; i++) {
+      const a = PI * i * 0.2
+      rod(
+        column,
+        iron,
+        [0.098 * Math.sin(a), 0.878, 0.098 * Math.cos(a)],
+        [0.081 * Math.sin(a), 3.966, 0.081 * Math.cos(a)],
+        0.012,
+        5,
+      )
+      rod(
+        column,
+        steel,
+        [0.17 * Math.sin(a), 0.197, 0.17 * Math.cos(a)],
+        [0.154 * Math.sin(a), 0.704, 0.154 * Math.cos(a)],
+        0.014,
+        5,
+      )
+    }
     for (const h of [0.17, 0.7, 0.76, 4.05, 4.28, 4.47])
       cylinder(column, brass, 0, h, 0, h < 1 ? 0.183 : h < 4.4 ? 0.14 : 0.25, 0.023, 0.18, 12)
     for (const s of [-1, 1]) {
@@ -216,6 +303,7 @@ export function* buildHall(scene, withTrain = true) {
     }
     ring(bench, iron, x, 0.278, 0, 0.159, 0.018, 16).rotation.y = PI / 2
     ring(bench, brass, x, 0.278, 0, 0.089, 0.01, 16).rotation.y = PI / 2
+    for (const s of [-1, 1]) rod(bench, brass, [x, 0.278, 0.089 * s], [x, 0.278, 0.208 * s], 0.011, 6)
     for (let i = 0; i < 5; i++) ball(bench, brass, x, 0.605 + i * 0.101, -0.246 - i * 0.012, 0.012, 0.012, 0.007, 8)
     box(bench, wood, x, 0.724, -0.031, 0.093, 0.038, 0.428, 0.017, 1)
     for (const d of [-1, 1]) rod(bench, iron, [x, 0, 0.252 * d], [x, 0.48, 0.185 * d], 0.032)
