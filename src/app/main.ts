@@ -19,8 +19,7 @@ import { desk, pocket } from '../scenes/train/desk'
 import { lightTrain, setLandscape, captureEnvironment } from '../scenes/train/lighting'
 import { route } from '../scenes/train/route'
 import { film } from '../engine/render/film'
-import * as T from 'three'
-import { V, scene, room, globals, lightField } from '../engine/geometry/kit'
+import { V, scene, room, globals, lightField, texturesReady } from '../engine/geometry/kit'
 import { cabin, door } from '../scenes/train/cabin'
 import { cameras, configureLens, registerShots } from './views'
 import { unavailable, openDisplay } from './display'
@@ -33,10 +32,6 @@ async function begin() {
   const [paperStock] = await Promise.all([showTitle ? stock().catch(() => null) : null, loadPrint()])
   let title = paperStock && titleScreen(renderer, paperStock)
   const opening = title?.prepare()
-  const textures = new Promise<void>((resolve, reject) => {
-    T.DefaultLoadingManager.onLoad = () => resolve()
-    T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
-  })
   const { atlas, plaid, bench, carpet } = cabin()
   const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
   setLandscape(scene)
@@ -44,7 +39,7 @@ async function begin() {
   const travel = route()
   travel(0, 0)
   const sun = lightTrain(scene)
-  const [lighting] = await Promise.all([lightingData, textures, lightField(), localVisibility(props), carpet])
+  const [lighting] = await Promise.all([lightingData, texturesReady(), lightField(), localVisibility(props), carpet])
   props.lamp.userData.bake = true
   await Promise.all([atlas.apply(room), recall.mount()])
   const setView = configureLens(camera)

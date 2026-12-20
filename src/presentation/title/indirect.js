@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { decode } from '../../engine/decode'
 import field from './desk-light.bin?url&inline'
 
 const sampling = `
@@ -37,7 +38,7 @@ const directional = T.ShaderChunk.lights_fragment_begin.replace(
    if (directionalLight.color.b > directionalLight.color.r) directLight.color *= windowMask();`)
 
 export function indirect(scene, clock) {
-  const pixels = Uint8Array.from(atob(field.split(',')[1]), c=>c.charCodeAt(0))
+  const pixels = decode(field)
   // ±X, ±Y, ±Z 방향의 제곱근 압축 조도와 가시율을 +X,+Y,+Z,-X,-Y,-Z 순으로 저장한다.
   const volume = new T.Data3DTexture(pixels,64,46,16*6)
   volume.minFilter = volume.magFilter = T.LinearFilter

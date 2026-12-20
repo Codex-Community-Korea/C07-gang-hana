@@ -1,12 +1,9 @@
 import * as T from 'three'
+import { decode } from '../../engine/decode'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import model from './assets/fittings.glb?url&inline&revision=5'
 import field from './assets/desk.bin?url&inline'
 
-function decode(src) {
-  const bytes = atob(src.split(',')[1])
-  return Uint8Array.from(bytes, (c) => c.charCodeAt(0))
-}
 let masters
 export async function fittings() {
   masters ??= new GLTFLoader().parseAsync(decode(model).buffer, '')

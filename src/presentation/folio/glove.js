@@ -1,12 +1,12 @@
 import * as T from 'three'
+import { decode } from '../../engine/decode'
 import shape from './assets/gauntlet.bin?url&inline'
 import { tan } from '../../engine/geometry/kit'
 const { PI } = Math
 let source
 function pattern() {
   if (source) return source
-  const blob = atob(shape.slice(shape.indexOf(',') + 1))
-  const buffer = Uint8Array.from(blob, (x) => x.charCodeAt(0)).buffer
+  const buffer = decode(shape).buffer
   const [size, count] = new Uint32Array(buffer, 0, 2)
   const coords = new Int16Array(buffer, 8, 3 * size)
   const raw = new Uint8Array(buffer, 8 + 6 * size, 5 * size)
