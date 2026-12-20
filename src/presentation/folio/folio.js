@@ -97,6 +97,7 @@ function build(frame, img, options) {
   const s = investigation(clamp(options.progress || 0, 0, 3))
   if (s.count) s.view = links[s.count - 1].result
   s.seen = options.seen
+  s.traced = options.traced
   s.muted = options.muted
   s.heard = options.heard
   s.missing = (id) => !!s.seen && !s.seen.has(id) && ['G', 'D', 'M', 'B'].includes(id)
@@ -998,7 +999,10 @@ function build(frame, img, options) {
     if (trip) Object.assign(trip, next.travel)
     report?.refresh()
     stamped = null
-    if (next.latest && !s.selected) s.view = next.latest
+    if (!s.selected) {
+      if (next.latest) s.view = next.latest
+      else if (s.missing(s.view)) s.view = ['G', 'D', 'M', 'B'].find((id) => !s.missing(id)) || 'G'
+    }
     s.muted = options.muted
     audio.mute(s.muted)
     quick = true

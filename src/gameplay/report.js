@@ -1,6 +1,6 @@
 import { canConclude, collectCards, judge, slots } from '../cases/blake/conclusion.js'
 
-export function createReport(seen, heard, progress) {
+export function createReport(seen, heard, progress, traced) {
   const placement = {}
   const sheet = {
     category: '추론',
@@ -9,7 +9,7 @@ export function createReport(seen, heard, progress) {
     reviewing: false,
     sealed: null,
     get cards() {
-      return collectCards(seen, heard, progress())
+      return collectCards(seen, heard, progress(), traced)
     },
     get ready() {
       return canConclude(seen, heard, progress())

@@ -223,6 +223,11 @@ export function detail(c, img, template, s, hot, action) {
     text(c, o.label, 461, 100, 15, weak, 'right')
     if (!derived) {
       art(c, img, a)
+      if (s.needsTrace(a)) {
+        para(c, o.observation, 375, 18)
+        button('trace', '↶   시간 조사', 316, 502, 138)
+        return
+      }
       para(c, o.lines, 375, 18)
       if (!witness && s.seen) button('trace', '↶   되감기', 52, 502, 144, false)
       if (witness && !s.muted) button('voice', s.speaking ? '■   정지' : '▷   듣기', 52, 502, 135, false)

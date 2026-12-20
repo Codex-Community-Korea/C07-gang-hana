@@ -4,6 +4,7 @@ export const records = {
   G: {
     no: 'I',
     name: '금테 안경',
+    observation: ['안경다리에 MARTIN이라는 각인이 있다.', '한쪽 다리를 흰 실로 감아 수선했다.'],
     en: 'Spectacles',
     label: '문 뒤 마룻바닥',
     lines: ['마루에 떨어질 때 이미 테에 피가 묻어 있었다.', '잠시 뒤, 안경이 옆으로 밀렸다.'],
@@ -30,6 +31,7 @@ export const records = {
     short: '집사가 본 방문객은 로즈 한 사람뿐이었다.',
   },
   D: {
+    observation: ['문 아래 황동판에 가느다란 흠집이 있다.', '마루에서 손가락 하나 높이다.'],
     no: 'IV',
     name: '서재 문',
     en: 'The Study',
@@ -94,7 +96,16 @@ export function investigation(count = 0) {
       this.sweep = 0
       this.review = false
     },
+    needsTrace(id) {
+      return !!this.traced && !!records[id]?.observation && !this.traced.has(id)
+    },
     pick(id) {
+      if (this.needsTrace(id) || this.needsTrace(this.selected)) {
+        const pending = this.needsTrace(id) ? id : this.selected
+        this.cancel()
+        this.view = pending
+        return
+      }
       const first = this.selected
       if (this.target || !first || id === first) {
         const cancel = id === first && !this.target

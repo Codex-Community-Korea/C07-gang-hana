@@ -258,6 +258,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     caseProgress = 0,
     caseDraft: any = null
   const seenEvidence = new Set<string>(),
+    traced = new Set<string>(),
     folioCache = {}
   const interviews = new Set<string>()
   let meeting = false,
@@ -301,11 +302,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       lastRead = ''
       el('game').classList.toggle('study-item', !!item)
       el('hud').hidden = !item
+      el('verso').replaceChildren()
+      el('recto').replaceChildren()
       if (item) actions()
       else {
         close()
-        el('verso').replaceChildren()
-        el('recto').replaceChildren()
       }
     },
     translating: () => translate,
@@ -323,6 +324,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     aim: () => !freeLook && px >= 0 && py >= 0 ? [px, py] : [innerWidth / 2, innerHeight / 2],
     freeLook: () => freeLook,
     seen: seenEvidence,
+    traced,
+    lastClue: (clue: string) => { lastStatement = clue },
     heard: interviews,
     snd,
     watch: { watch: obj.watch, cover: obj.cover, needle: obj.needle },
@@ -443,6 +446,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         muted: snd.muted,
         study: inStudy ? obj.study : null,
         seen: inStudy ? seenEvidence : null,
+        traced: inStudy ? traced : null,
         watch: inStudy ? { watch: obj.watch, cover: obj.cover, needle: obj.needle } : null,
         heard: inStudy ? interviews : null,
         latest: inStudy ? lastStatement : '',
@@ -572,6 +576,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       inquiry: inquiry.audit,
       folio: folio?.state,
       seenEvidence: [...seenEvidence],
+      traced: [...traced],
       heard: [...interviews],
       caseProgress,
       seal,
@@ -657,6 +662,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       reverse = cos(angle) < 0,
       text = studyItem ? studyItem.lines : (reverse && copy[id + 'Back']) || copy[id]
     const ok =
+      (state === 'room' || studyItem) &&
       text &&
       translate &&
       Math.abs(cos(angle)) > 0.35 &&
@@ -987,6 +993,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       }
       narrator.stop()
       state = 'memory'
+      translations()
       mag = 1
       ty = Math.round(y / (2 * PI)) * 2 * PI
       tx = 0

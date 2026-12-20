@@ -52,7 +52,7 @@ export function field(ctx) {
     phase = '',
     introduction = 4,
     life = 0
-  const reportSheet = createReport(seen, heard, ctx.progress),
+  const reportSheet = createReport(seen, heard, ctx.progress, ctx.traced),
     v = new T.Vector3()
   const show = (node, value) => {
     if (node.textContent !== value) node.textContent = value
@@ -82,10 +82,12 @@ export function field(ctx) {
     change('')
     if (relock) ctx.lock()
   }
-  function record(id) {
-    if (seen.has(id)) return
+  function record(id, rewind = false) {
+    const fresh = !seen.has(id) || (rewind && !ctx.traced.has(id))
+    if (rewind) ctx.traced.add(id)
     seen.add(id)
-    fx.foley('write')
+    if (id === 'G' || id === 'D') ctx.lastClue(id)
+    if (fresh) fx.foley('write')
   }
   function timepiece() {
     if (!clock) {
@@ -186,6 +188,7 @@ export function field(ctx) {
     }
     if (!fixed && !bank) take()
     if (fixed) ctx.inspectTrace(id)
+    if (id === 'G' || id === 'D') record(id)
     const detach = handleInspection(
       modal,
       (dx, dy) => {

@@ -9,7 +9,7 @@ const { clamp, smoothstep: step, lerp } = T.MathUtils,
   V = T.Vector3
 const ids = 'GDFK'
 export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin) {
-  const { study, seen, snd } = ctx,
+  const { study, traced, snd } = ctx,
     { props: p, lens } = study
   const area = root.getElementById('time'),
     dial = area.querySelector('figure')
@@ -64,7 +64,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   let doorAngle = 0
   const drop = tray.drop
   ink.objects = { ...point, drop }
-  ink.marked = seen
+  ink.marked = traced
   function hear() {
     snd.sound('watch')
     snd.note(270, 0.23, 0.155, 0.118, -0.62, 'sine', 73)
@@ -366,7 +366,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       if (!v && !observed) {
         observed = true
         still = 0
-        record(id)
+        record(id, true)
       }
       last = v
     }

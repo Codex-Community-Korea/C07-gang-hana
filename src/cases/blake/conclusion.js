@@ -12,7 +12,7 @@ const testimony = {
   B1: '집사가 본 출입',
 }
 
-export function collectCards(seen, heard, progress) {
+export function collectCards(seen, heard, progress, traced) {
   const cards = {}
   for (const w of witnesses) {
     cards[w.id] = { kind: '인물', title: w.id === 'B' ? '집사' : w.title, detail: w.role }
@@ -22,7 +22,13 @@ export function collectCards(seen, heard, progress) {
     })
   }
   for (const [id, title, , , , detail] of exhibits) {
-    if (seen.has(id)) cards[id] = { kind: 'LA'.includes(id) ? '문서' : '물증', title, detail }
+    if (!seen.has(id)) continue
+    const note = records[id]?.observation
+    cards[id] = {
+      kind: 'LA'.includes(id) ? '문서' : '물증',
+      title,
+      detail: note && traced && !traced.has(id) ? note.join(' ') : detail,
+    }
   }
   for (const { result } of links.slice(0, progress)) {
     const { name, short } = records[result]

@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { investigation } from '../src/cases/blake/case.js'
 import { createReport } from '../src/gameplay/report.js'
 
 test('draft accepts wrong placements and can swap, replace and remove cards', () => {
@@ -37,4 +38,26 @@ test('draft accepts wrong placements and can swap, replace and remove cards', ()
   sheet.choose('seal')
   assert(sheet.sealed && !sheet.sealed.motive)
   assert(!sheet.move('slot:suspect', 'remove'))
+})
+
+test('ordinary inspection records physical details before a rewind reveals motion', () => {
+  const notes = investigation(0)
+  notes.seen = new Set(['G', 'D'])
+  notes.traced = new Set()
+  const sheet = createReport(notes.seen, new Set(), () => notes.count, notes.traced)
+  assert(notes.available.includes('G'))
+  assert.match(sheet.cards.G.detail, /흰 실/)
+  assert.doesNotMatch(sheet.cards.G.detail, /밀렸다/)
+  notes.pick('G')
+  assert.equal(notes.selected, '')
+  notes.traced.add('G')
+  assert.match(sheet.cards.G.detail, /밀렸다/)
+  notes.pick('G')
+  notes.pick('D')
+  assert.equal(notes.view, 'D')
+  assert(!notes.rule)
+  notes.traced.add('D')
+  notes.pick('D')
+  notes.pick('G')
+  assert.equal(notes.rule.result, 'a')
 })
