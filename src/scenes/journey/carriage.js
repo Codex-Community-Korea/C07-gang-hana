@@ -187,17 +187,24 @@ function avenue(world) {
   const leaves = ['#935235', '#7b3a1c', '#ac7b38', '#d3a062', '#693e24'].map(
     (color) => new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
   )
+  const leaf = new T.PlaneGeometry(1, 0.73)
+  const points = leaf.attributes.position
+  points.setXY(0, -0.5, 0)
+  points.setXY(1, 0.084, 0.286)
+  points.setXY(2, -0.037, -0.32)
+  points.setXY(3, 0.5, 0)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 18; i++) box(forest, border, 3.075 * s, 0.055, -7.2 - 1.43 * i, 0.238, 0.127, 1.42)
     for (let i = 0; i < 560; i++) {
       const x = (3.11 - 2.88 * random() ** 5) * s
       const z = -4.2 - random() ** 2 * 25
       const size = random() * 0.099 + 0.027
-      const blade = flat(forest, leaves[i % 5], x, -0.004 + random() * 0.015, z, size, size * 0.73)
+      const blade = new T.Mesh(leaf, leaves[i % leaves.length])
+      blade.position.set(x, -0.004 + random() * 0.015, z)
+      blade.scale.setScalar(size)
+      blade.receiveShadow = true
+      forest.add(blade)
       blade.rotation.set(-PI / 2 + random() * 0.34, 0, random() * PI)
-      const points = blade.geometry.attributes.position
-      points.setY(0, 0)
-      points.setY(3, 0)
     }
     for (let i = 0; i < 12; i++) {
       const x = (3.77 + random() * 1.14) * s, z = -7.8 - 2.06 * i
@@ -414,8 +421,15 @@ export function carriage() {
     sun.shadow.updateMatrices(sun)
     const settle = 1 - smoothstep(t, 5.7, 9.15)
     const rise = smoothstep(t, 3.1, 9.2)
+    const focus = smoothstep(t, 6.39, 10.81)
+    camera.fov = 63 - focus * 6
     camera.position.set(0.011 * cos(t * 4) * speed, 1.269 + 0.034 * rise + 0.015 * jolt, 0.628 - 0.428 * rise)
-    camera.rotation.set(0.066 * rise + 0.009 * jolt + pitch * settle, yaw * settle, 0.005 * sin(t * 5.2) * speed, 'YXZ')
+    camera.rotation.set(
+      0.066 * rise + 0.009 * jolt + 0.018 * focus + pitch * settle,
+      yaw * settle,
+      0.005 * sin(t * 5.2) * speed,
+      'YXZ',
+    )
     for (const drop of tassels) drop.rotation.x = sin(t * 4.9) * speed * 0.0094
     for (let i = 0; i < pos.count; i++) {
       const p = (i * 0.712 + t * (0.012 + 0.016 * sin(i * 0.65) ** 4)) % 1

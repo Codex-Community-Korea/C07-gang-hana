@@ -464,6 +464,9 @@ export function estate(world) {
   dressStone(house, stone)
   combine(house)
   const fence = group(world, 0, 0, -5.77)
+  const hoop = new T.TorusGeometry(0.105, 0.012, 5, 9)
+  const spike = new T.CylinderGeometry(0.004, 0.071, 0.204, 4)
+  const collar = new T.CylinderGeometry(0.071, 0.021, 0.068, 4)
   for (const s of [-1, 1]) {
     const pier = group(fence, s * 3.41)
     box(pier, stone, 0, 1.38, 0, 0.78, 2.76, 0.78)
@@ -516,10 +519,10 @@ export function estate(world) {
       for (let j = 0; j < 4; j++) {
         const bar = i + j * 0.25
         box(rail, iron, bar, 1.38, 0, 0.036, 1.28, 0.036)
-        cylinder(rail, iron, bar, 2.08, 0, 0.004, 0.204, 0.071, 4)
-        cylinder(rail, iron, bar, 1.944, 0, 0.071, 0.068, 0.021, 4)
+        mesh(rail, spike, iron, bar, 2.08, 0)
+        mesh(rail, collar, iron, bar, 1.944, 0)
         if (j % 2 === 0) box(rail, gilt, bar, 1.787, 0, 0.061, 0.082, 0.063)
-        const loop = ring(rail, iron, bar + 0.125, 1.683, 0, 0.105, 0.012, 8)
+        const loop = mesh(rail, hoop, iron, bar + 0.125, 1.683, 0)
         loop.scale.y = 0.91
       }
     }
