@@ -6,6 +6,7 @@ import { createReport } from './report.js'
 import * as T from 'three'
 import css from './field.css?inline'
 import fibre from '../presentation/folio/assets/letterpress.webp?inline'
+import { evidenceMarkers } from '../scenes/study/markers'
 import { knifeStand } from './trace'
 import { handleInspection, inHand } from './inspection'
 import { temporal } from './time'
@@ -19,6 +20,8 @@ export function field(ctx) {
   const { study, seen, heard, snd } = ctx,
     { lens, props } = study
   const tray = knifeStand(study)
+  const markers = evidenceMarkers(study.study)
+  markers.stand.visible = false
   const host = document.createElement('div'),
     root = host.attachShadow({ mode: 'open' })
   host.dataset.inquiry = ''
@@ -357,6 +360,8 @@ export function field(ctx) {
     ray.setFromCamera(screen, lens)
     const door = ray.intersectObject(props.door, true)[0]
     if (!temporalOnly) {
+      const clue = markers.pick(ray, door?.distance ?? Infinity)
+      if (clue) return clue === 'D' ? plate : note(clue)
       const page = ray.intersectObject(tray.report, false)[0]
       if (page && (!door || page.distance < door.distance)) return medical
     }
@@ -455,6 +460,7 @@ export function field(ctx) {
       if (time.active) get('time').hidden = false
       time.tick(dt)
     }
+    markers.stand.visible = active && !mode && !time.active
     hud.hidden = time.active || !(visible && !mode && (active || (room && solved)))
     update?.(dt)
     if (hud.hidden) return
