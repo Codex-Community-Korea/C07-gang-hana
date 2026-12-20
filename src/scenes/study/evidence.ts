@@ -23,7 +23,6 @@ import {
   lathe,
   wear,
 } from '../../engine/geometry/kit'
-
 import { dressDagger } from './dagger'
 
 export function evidence(study: T.Scene) {
@@ -167,13 +166,39 @@ export function evidence(study: T.Scene) {
   rolled.color.set('#deb776')
   rolled.roughness = 0.299
   rolled.metalness = 0.82
-  const celluloid = new T.MeshStandardMaterial({ color: '#4e2818', roughness: 0.31 })
+  rolled.bumpMap = wear
+  rolled.bumpScale = 0.000063
+  const celluloid = new T.MeshPhysicalMaterial({
+    color: '#65321c',
+    roughness: 0.34,
+    clearcoat: 0.56,
+    map: wear,
+  })
+  const polish = canvas(256, 128, (c) => {
+    const edge = c.createLinearGradient(0, 0, 0, 128)
+    edge.addColorStop(0, '#fff')
+    edge.addColorStop(0.03, '#dedede')
+    edge.addColorStop(0.1, '#888')
+    edge.addColorStop(1, '#777')
+    c.fillStyle = edge
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 16; i++) {
+      c.strokeStyle = '#ffffff3d'
+      c.lineWidth = 0.5
+      c.beginPath()
+      c.arc(128, 137, 31 + i * 6, 3.4 + i * 0.13, 3.62 + i * 0.13)
+      c.stroke()
+    }
+  })
+  polish.colorSpace = T.NoColorSpace
+  polish.wrapT = T.ClampToEdgeWrapping
   const glass = new T.MeshPhysicalMaterial({
     color: '#9eaead',
     roughness: 0.08,
     clearcoat: 0.93,
     transparent: true,
-    opacity: 0.137,
+    alphaMap: polish,
+    opacity: 0.296,
     depthWrite: false,
   })
   const pearl = new T.MeshPhysicalMaterial({ color: '#cbb790', roughness: 0.48, clearcoat: 0.32 })
@@ -215,6 +240,11 @@ export function evidence(study: T.Scene) {
     nose.rotation.z = -0.52
     ball(rims, gold, -6.4, 20.2, 10.76 * s, 1.36, 1.6, 0.71, 18)
     box(rims, bronze, -1.05, 29.1, 55.1 * s, 3.38, 3.81, 4.98, 0.86)
+    const screw = group(rims, 0.62, 29.1, 55.4 * s)
+    screw.rotation.y = PI / 2
+    ring(screw, rolled, 0, 0, 0, 1.41, 0.19, 21)
+    cylinder(screw, gold, 0, 0, 0.09, 1.06, 0.32, 1.06, 18).rotation.x = PI / 2
+    box(screw, slot, 0, 0, 0.26, 1.76, 0.23, 0.032).rotation.z = s * 0.58
     for (const y of [27.65, 30.57]) {
       box(rims, rolled, -3.39, y, 56 * s, 5.9, 1.07, 3.07, 0.45)
       cylinder(rims, rolled, -6, y, s * 56, 1.65, 1.19, 1.65, 24)
@@ -306,6 +336,34 @@ export function evidence(study: T.Scene) {
   ).rotation.y = -PI / 2
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) ring(rims, bronze, -13, 23, s * (19.38 + j * 1.28), 0.97, 0.259, 24)
+    const scroll = group(rims, -11.84, 23, 0)
+    scroll.rotation.y = PI / 2
+    wire(
+      scroll,
+      bronze,
+      [
+        [0, 0, 0],
+        [s * 3, 0.93, 0],
+        [s * 6.4, -0.15, 0],
+        [s * 10, -0.94, 0],
+        [s * 12.7, 0.12, 0],
+        [s * 14.8, 0.97, 0],
+        [s * 16.9, 0, 0],
+      ],
+      0.18,
+      false,
+      32,
+      5,
+    )
+    for (const i of [0, 1, 2]) {
+      const leaf = ball(scroll, gold, s * (4.7 + i * 4.7), (i % 2 ? 1 : -1) * 0.65, 0, 1.34, 0.39, 0.2, 10)
+      leaf.rotation.z = s * (i % 2 ? 1 : -1) * 0.35
+    }
+    ball(scroll, bronze, s * 16.9, 0, 0, 0.48, 0.48, 0.26, 12)
+    const joint = group(rims, 0.43, 30.7, s * 8.47)
+    joint.rotation.set(-0.57 * s, 0, -0.47)
+    cylinder(joint, bronze, 0, 0, 0, 1.54, 2.25, 1.59, 24)
+    for (const y of [-1.07, 1.07]) ring(joint, gold, 0, y, 0, 1.58, 0.25, 24).rotation.x = PI / 2
   }
   wire(
     rims,
@@ -336,6 +394,20 @@ export function evidence(study: T.Scene) {
   )
   for (let j = 0; j < 11; j++) {
     const a = 0.29 * Math.sin(j * 1.24)
+    if (j % 2 === 0) {
+      const r = 21.9 - (j % 3) * 0.59
+      ball(
+        rims,
+        blood,
+        1.6 * (1 - (r / 22.4) ** 2) + 0.75,
+        24 - r * Math.cos(a),
+        -31 + r * Math.sin(a),
+        0.09,
+        0.15 + 0.18 * Math.sin(j) ** 2,
+        0.26,
+        9,
+      )
+    }
     ball(
       rims,
       blood,
