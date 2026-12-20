@@ -10,27 +10,24 @@
   margin: 0;
   left: 50%;
   top: 37%;
-  transform: translate(-50%, -50%);
-  text-indent: 0.28em;
-  color: #fff2d7;
+  translate: -50% -50%;
+  color: #fff0ce;
+  text-align: center;
   text-shadow:
     0 2px 3px #140f0b,
-    0 0 1.2em #24181c,
-    0 0 0.4em #24181c;
-  font:
-    normal min(11.5vw, 14vh)/1.2 'EB Garamond',
-    Georgia,
-    serif;
+    0 0 0.24em #24181c,
+    0 0 0.6em #24181c;
+  font: normal min(16vw, 17vh)/1.1 UnifrakturMaguntia, serif;
   opacity: 0;
 }
-#journey h1::after {
-  content: '';
+#journey h1 small {
   display: block;
-  margin: 0 auto;
-  width: 89%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ffe3ac, transparent);
-  box-shadow: 0 0.05em 0.2em #0d0c0a;
+  margin-bottom: 1.4em;
+  color: #ffe0a3;
+  font: normal 0.155em/1 Caslon, 'EB Garamond', serif;
+  letter-spacing: 0.46em;
+  text-indent: 0.46em;
+  text-shadow: 0 1px 3px #160d06, 0 0 0.4em #160d06;
 }
 #journey p:not(:empty) {
   position: absolute;

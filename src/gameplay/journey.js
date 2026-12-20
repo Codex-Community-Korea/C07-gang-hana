@@ -21,7 +21,7 @@ export function journey(ctx, modal, enterCorridor) {
   const { snd, keys, narrator } = ctx
   const sound = (id) => snd.sound(id)
   modal.innerHTML =
-    '<section id="journey"><h1>VESTIGE</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div></section>'
+    '<section id="journey"><h1><small>PROLOGUE</small>Vestige</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div></section>'
   const [title, sight, hit, subtitle, fade, epilogue] = modal.firstElementChild.children
   let stage = 'corridor',
     elapsed = 0,
@@ -118,7 +118,7 @@ export function journey(ctx, modal, enterCorridor) {
     fade.style.opacity = String(cover)
     const amount = stage === 'platform' ? smoothstep(elapsed, 0.84, 1.78) * (1 - smoothstep(elapsed, 2.72, 4.6)) : 0
     title.style.opacity = String(amount)
-    title.style.letterSpacing = 0.23 + 0.1 * smoothstep(elapsed, 0.92, 4.9) + 'em'
+    title.style.scale = String(0.97 + 0.05 * smoothstep(elapsed, 0.84, 4.6))
     const [x, y] = aim()
     if (ctx.freeLook()) {
       sight.style.left = x + 'px'
