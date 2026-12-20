@@ -1,3 +1,4 @@
+import { bindBack } from '../../app/back'
 import * as T from 'three'
 import { chronometer } from './chronometer'
 import { records } from '../../cases/blake/case'
@@ -35,7 +36,7 @@ export function observation(study, selection, done, clock) {
  <section>${records[selection].en}　·　Vestige</section><h2>${glasses ? '금테 안경' : '문 아래 황동판'}</h2>
  <p aria-live="polite"></p>
  <label>이전<input type="range" min="0" max="1000" value="1000" aria-label="사물 되감기">발견 당시</label>
- <button id="rewind">되감기　R</button><button id="leave">수첩으로　Esc</button>
+ <button id="rewind">되감기　R</button><button id="leave">수첩으로　우클릭</button>
  </div>`
   const find = (q) => root.querySelector(q),
     range = find('input'),
@@ -170,8 +171,8 @@ export function observation(study, selection, done, clock) {
     back.textContent = observed
       ? '수첩에 기록　Enter'
       : clock.field
-        ? '현장으로　우클릭 / Esc'
-        : '수첩으로　우클릭 / Esc'
+        ? '현장으로　우클릭'
+        : '수첩으로　우클릭'
     rewind.textContent = playing ? '멈추기　R' : v <= 0.055 ? '다시 보기　R' : '되감기　R'
   }
   function tick(now) {
@@ -229,7 +230,7 @@ export function observation(study, selection, done, clock) {
       if (e.code === 'ArrowLeft') adjust(aim - 0.068)
       else if (e.code === 'ArrowRight') adjust(aim + 0.068)
       else if (!e.repeat) {
-        if (['Escape', 'Enter', 'KeyN'].includes(e.code)) end()
+        if (['Escape', 'Backspace', 'Enter', 'KeyN'].includes(e.code)) end()
         if (['KeyR', 'Space'].includes(e.code)) toggle()
       }
     },
@@ -240,10 +241,7 @@ export function observation(study, selection, done, clock) {
     e.preventDefault()
     adjust(aim + e.deltaY * 0.001)
   }
-  panel.oncontextmenu = (e) => {
-    e.preventDefault()
-    end()
-  }
+  bindBack(panel, end, control.signal)
   back.onclick = end
   rewind.onclick = toggle
   document.body.append(panel)

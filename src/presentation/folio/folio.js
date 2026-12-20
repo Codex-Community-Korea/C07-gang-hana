@@ -1,3 +1,4 @@
+import { bindBack } from '../../app/back'
 import * as T from 'three'
 import { stock, paint, paper, text, line, tex } from './materials'
 import { makeScene, createCard, group, thread, mat, plane, W, H } from './bindery'
@@ -931,10 +932,9 @@ function build(frame, img, options) {
   listen(canvas, 'pointermove', move)
   listen(canvas, 'pointerup', up)
   listen(canvas, 'pointercancel', releaseTurn)
-  listen(canvas.getRootNode(), 'contextmenu', (e) => {
-    e.preventDefault()
+  bindBack(canvas.getRootNode(), () => {
     if (!inspecting && !closing) backOne()
-  })
+  }, events.signal)
   listen(
     canvas,
     'wheel',

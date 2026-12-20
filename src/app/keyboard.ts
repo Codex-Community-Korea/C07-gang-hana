@@ -37,7 +37,7 @@ export function bindKeyboard(c: KeyboardContext) {
     'keydown',
     (e) => {
       if (c.blocked()) return
-      const k = e.code,
+      const k = e.code === 'Backspace' ? 'Escape' : e.code,
         stage = c.stage()
       if (k === 'Escape') e.preventDefault()
       if (stage === 'title' && (k === 'Enter' || k === 'Space')) {

@@ -30,7 +30,7 @@ export function command(id, key, label, mark = id) {
     '<button id="' +
     id +
     '" aria-keyshortcuts="' +
-    (key === 'Esc' ? 'Escape' : key === '→' ? 'ArrowRight' : key) +
+    (key === '우클릭' ? 'Backspace' : key === '→' ? 'ArrowRight' : key) +
     '">' +
     glyph(mark) +
     '<span>' +

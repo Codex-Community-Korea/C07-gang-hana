@@ -1,3 +1,4 @@
+import { bindBack } from '../../app/back'
 import * as T from 'three'
 import { witnesses } from '../../cases/blake/witnesses.js'
 import { painted } from './materials'
@@ -70,7 +71,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     '<aside>' +
     command('list', '관계자　I') +
     command('log', '수첩　N') +
-    command('leave', '돌아가기　Esc') +
+    command('leave', '돌아가기　우클릭') +
     '</aside>'
   const q = (s) => root.querySelector(s),
     cast = q('.cast'),
@@ -293,7 +294,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       if (e.repeat) return
       const group = who ? menu : cast,
         buttons = [...group.children]
-      if (e.code === 'Escape') leave()
+      if (e.code === 'Escape' || e.code === 'Backspace') who ? present('') : leave()
       else if (e.code === 'KeyN') leave(true)
       else if (e.code === 'KeyI') who ? present('') : leave()
       else if (e.code === 'KeyZ' && who?.id === 'M' && active === 1) display?.zoom()
@@ -314,11 +315,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     },
     { signal, capture: true },
   )
-  panel.oncontextmenu = (e) => {
-    e.preventDefault()
-    if (who) present('')
-    else leave()
-  }
+  bindBack(panel, () => who ? present('') : leave(), signal)
   document.body.append(panel)
   present(initial)
   stock().then((images) => {

@@ -120,7 +120,7 @@ export function field(ctx) {
     modal.innerHTML =
       '<div class="caption">' +
       (bank ? btn('start', 'E　전표 꺼내기') : '') +
-      btn('back', '우클릭 / Esc　돌아가기') +
+      btn('back', '우클릭') +
       '</div>'
     const start = modal.querySelector('[data-act=start]')
     function take() {
@@ -252,11 +252,6 @@ export function field(ctx) {
       view(k)
       return
     }
-  }
-  modal.oncontextmenu = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    act('back')
   }
   modal.onclick = (e) => {
     const b = e.target.closest('button')

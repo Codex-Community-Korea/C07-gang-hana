@@ -1,3 +1,4 @@
+import { bindBack } from './back'
 import { command, glyph } from '../presentation/commands'
 import { bindKeyboard } from './keyboard'
 import type { desk, pocket } from '../scenes/train/desk'
@@ -513,7 +514,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       lines.slice(1).map((p) => '<p>' + p + '</p>').join('') +
       '</div><footer>' +
       (cue ? command('readingVoice', 'V', '편지 듣기', 'narrate') : '') +
-      command('close', 'Esc', '닫기', 'back') + '</footer>'
+      command('close', '우클릭', '닫기', 'back') + '</footer>'
     if (cue) {
       el('readingVoice').dataset.narrate = String(cue)
       el('readingVoice').onclick = () => toggleReading(cue)
@@ -573,20 +574,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       ),
     })
   }
-  const keyboard = (
-    navigator as Navigator & { keyboard?: { lock: (keys: string[]) => Promise<void>; unlock: () => void } }
-  ).keyboard
   async function fullscreen() {
     try {
       await document.documentElement.requestFullscreen()
-      if (document.fullscreenElement) await keyboard?.lock(['Escape'])
     } catch {
-      tip('전체 화면이나 Esc 잠금을 사용할 수 없습니다. 우클릭으로 돌아갈 수 있습니다.')
+      tip('전체 화면을 사용할 수 없습니다.')
     }
   }
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) keyboard?.unlock()
-  })
   function begin() {
     if (state !== 'title') return
     snd.muted = preferences.muted
@@ -607,7 +601,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   el('start').textContent = '눈을 뜨다'
   ;(el('start') as HTMLButtonElement).disabled = false
   const full = el('fullStart') as HTMLButtonElement
-  full.hidden = !document.fullscreenEnabled || !keyboard?.lock || !freeLook
+  full.hidden = !document.fullscreenEnabled || !freeLook
   full.onclick = () => {
     if (state === 'title') {
       begin()
@@ -726,7 +720,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         : studyItem?.lines
           ? command('read', 'R', '검시서')
           : '') +
-      command('back', 'Esc', '내려놓기')
+      command('back', '우클릭', '내려놓기')
     el('tr')?.setAttribute('aria-pressed', String(translate))
     const cue = letterCue()
     if (cue) {
@@ -1222,23 +1216,20 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     drag = false
     inquiry.time.cancel()
   }
-  function contextBack(e: MouseEvent) {
-    e.preventDefault()
-    if (studyItem) {
-      inquiry.key('Escape', true, false)
+  window.addEventListener('contextmenu', (e) => e.preventDefault())
+  bindBack(window, () => {
+    if (meeting || paused || folio || openingFolio) return
+    if (state === 'wake') {
+      elapsed = 5
       return
     }
-    if (
-      !inquiry.busy &&
-      !meeting &&
-      !paused &&
-      !folio &&
-      !openingFolio &&
-      (state === 'room' || state === 'memory')
-    )
-      back()
-  }
-  canvas.oncontextmenu = el('game').oncontextmenu = contextBack
+    if (state !== 'room' && state !== 'memory') return
+    if (inquiry.busy || inquiry.time.active) {
+      inquiry.key('Escape', walk.active, false)
+      return
+    }
+    back()
+  })
   canvas.onwheel = (e) => {
     if (inquiry.busy || meeting || paused || folio || openingFolio) return
     if (walk.active) {

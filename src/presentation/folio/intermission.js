@@ -1,3 +1,4 @@
+import { bindBack } from '../../app/back'
 import { stock, paint, ellipse, text, line, landscape, rng } from './materials'
 import { sketch, panorama } from './journey'
 import { folioAudio } from './sound'
@@ -97,7 +98,7 @@ function entry(img, study, help, counts) {
           ['Q / 휠 · ← →', '시간 조사 / 시간 조절'],
           ['N', '수첩 · 진술록 · 보고서'],
           ['I', '복도에서 면담하기'],
-          ['우클릭 · Esc', '한 단계 뒤로 · 객실 복귀'],
+          ['우클릭', '한 단계 뒤로 · 객실 복귀'],
         ]
       : [
           ['W A S D', '좌석에서 일어나 걷기'],
@@ -109,11 +110,11 @@ function entry(img, study, help, counts) {
         ]
     for (const [i, [key, label]] of rows.entries()) {
       const y = 187 + i * 43
-      text(c, key, 45, y, 17, red, 'left', 'Caslon')
+      text(c, key, 45, y, 17, red, 'left', key === '우클릭' ? 'FolioKR' : 'Caslon')
       text(c, label, 147, y, 18, warm)
       line(c, 43, y + 16, 357, y + 16, '#71503c55', 0.76)
     }
-    text(c, 'P   /   Esc', 46, 468, 18, red, 'left', 'Caslon')
+    text(c, 'P   /   우클릭', 46, 468, 16, red, 'left')
     text(c, '안내 접기', 146, 468, 18, warm)
   } else {
     if (study) {
@@ -332,10 +333,7 @@ export function intermission({ study, counts, muted, toggle, finish }) {
     if (help) activate(2)
     else exit()
   }
-  host.oncontextmenu = (e) => {
-    e.preventDefault()
-    back()
-  }
+  bindBack(host, back)
   window.addEventListener(
     'keydown',
     (e) => {
@@ -344,7 +342,7 @@ export function intermission({ study, counts, muted, toggle, finish }) {
       e.preventDefault()
       if (e.repeat) return
       const k = e.code
-      if (k === 'Escape' || k === 'KeyP') back()
+      if (k === 'Escape' || k === 'Backspace' || k === 'KeyP') back()
       else if (k === 'KeyM') activate(3)
       else if (k === 'F1') activate(2)
       else if (k === 'KeyN') activate(1)

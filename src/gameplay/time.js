@@ -12,11 +12,6 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget) {
     { props: p, lens } = study
   const area = root.getElementById('time'),
     dial = area.querySelector('figure')
-  area.oncontextmenu = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    key('Escape')
-  }
   const title = area.querySelector('strong'),
     help = area.querySelector('footer'),
     focus = area.querySelector('output')

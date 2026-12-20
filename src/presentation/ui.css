@@ -709,3 +709,5 @@ small,
     transition: none !important;
   }
 }
+
+#back kbd,#close kbd,#return kbd {font-family:FolioKR,serif;font-size:.87em}

@@ -1,3 +1,4 @@
+import { bindBack } from '../../app/back'
 import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
@@ -135,9 +136,12 @@ export function titleScreen(renderer, img) {
   listen(splash, 'click', e => {
     if (e.target === splash) moveCamera(1)
   })
+  bindBack(splash, () => {
+    if (page === target) target ? turn(0,true) : moveCamera(0)
+  }, events.signal)
   listen(window, 'keydown', e => {
     if (!prefs || e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
-    const key = e.code
+    const key = e.code === 'Backspace' ? 'Escape' : e.code
     if (!['Enter','Space','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(key)) return
     e.stopImmediatePropagation()
     if (key === 'Tab') return

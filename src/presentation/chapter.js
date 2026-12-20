@@ -52,7 +52,7 @@ export function chapter(game) {
     </div>
     <nav>
       <button id="enterStudy" aria-keyshortcuts="Enter">현장 조사<kbd>Enter</kbd></button>
-      <button id="return" aria-keyshortcuts="Escape">객실로<kbd>Esc</kbd></button>
+      <button id="return" aria-keyshortcuts="Backspace">객실로<kbd>우클릭</kbd></button>
     </nav>
     <div class="shutter" aria-hidden="true"><i></i><i></i></div>`
   end.style.setProperty('--room', 'url(' + room + ')')
