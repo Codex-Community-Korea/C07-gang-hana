@@ -329,7 +329,7 @@ kbd {
   color: #753c24;
   margin: 0;
   font:
-    1em FolioKR,
+    1em MuseumKey,
     serif;
 }
 #readingVoice {
@@ -512,7 +512,7 @@ small,
   margin: 0;
   color: #e6c292;
   font:
-    0.94em FolioKR,
+    0.94em MuseumKey,
     serif;
 }
 #actions {
@@ -524,7 +524,7 @@ small,
   display: flex;
   align-items: center;
   gap: 0.7em;
-  font: 1.27em var(--display);
+  font: 1.16em FolioKR, serif;
   letter-spacing: 0.075em;
   animation: engrave 0.34s both;
 }
@@ -693,4 +693,4 @@ small,
   }
 }
 
-#back kbd,#close kbd,#return kbd {font-family:FolioKR,serif;font-size:.87em}
+#back kbd,#close kbd,#return kbd {font-family:MuseumKey,serif;font-size:.87em}

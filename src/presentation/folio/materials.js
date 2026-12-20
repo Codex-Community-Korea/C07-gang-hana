@@ -2,7 +2,8 @@ import * as T from 'three'
 import { fittings } from './metal'
 import script from '@fontsource/allura/files/allura-latin-400-normal.woff2?inline'
 import roman from '@fontsource/eb-garamond/files/eb-garamond-latin-600-normal.woff2?inline'
-import hangul from './assets/MuseumClassicM.otf?inline'
+import hangul from './assets/MuseumClassicL.otf?inline'
+import control from './assets/MuseumClassicM.otf?inline'
 import heading from './assets/KMU80SungkokSerif.woff2?inline'
 import letterpress from './assets/letterpress.webp?inline'
 import fibre from './assets/fibre.webp?inline'
@@ -39,7 +40,7 @@ const files = {
 let loading
 export function stock() {
   return (loading ??= Promise.all([
-    ...Object.entries({ Scriptorium: script, Caslon: roman, FolioKR: hangul, Sungkok: heading }).map(async ([name, url]) => {
+    ...Object.entries({ Scriptorium: script, Caslon: roman, FolioKR: hangul, MuseumKey: control, Sungkok: heading }).map(async ([name, url]) => {
       const face = new FontFace(name, 'url(' + url + ')')
       document.fonts.add(await face.load())
     }),
