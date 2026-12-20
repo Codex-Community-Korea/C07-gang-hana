@@ -1,5 +1,5 @@
 import { MathUtils } from 'three'
-import { pointLabel } from '../presentation/commands'
+import { legend, pointLabel } from '../presentation/commands'
 import { corridor } from '../scenes/journey/corridor'
 import { hall } from '../scenes/station/hall'
 import { room } from '../engine/geometry/kit'
@@ -20,9 +20,10 @@ export function prepareCorridor() {
 export function journey(ctx, modal, enterCorridor) {
   const { snd, keys, narrator } = ctx
   const sound = (id) => snd.sound(id)
+  const hint = legend([['recall', 'H', '단서 떠올리기']])
   modal.innerHTML =
-    '<section id="journey"><h1><small>PROLOGUE</small>Vestige</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div></section>'
-  const [title, sight, hit, subtitle, fade, epilogue] = modal.firstElementChild.children
+    `<section id="journey"><h1><small>PROLOGUE</small>Vestige</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div><footer class="controls" hidden>${hint}</footer></section>`
+  const [title, sight, hit, subtitle, fade, epilogue, controls] = modal.firstElementChild.children
   let stage = 'corridor',
     elapsed = 0,
     sceneTime = 0,
@@ -81,6 +82,7 @@ export function journey(ctx, modal, enterCorridor) {
     speechTime -= dt
     if (speechTime <= 0 && subtitle.textContent) say('')
     walking = !!scene.step(sceneTime, dt, keys)
+    if (controls.hidden === !!scene.canHint) controls.hidden = !scene.canHint
     const hideEnding = !scene.atEpilogue || !!subtitle.textContent
     if (epilogue.hidden !== hideEnding) epilogue.hidden = hideEnding
     let cover = 0
@@ -135,6 +137,7 @@ export function journey(ctx, modal, enterCorridor) {
     key(k) {
       if (k === 'KeyP') return false
       if (k === 'KeyM') ctx.audio()
+      if (k === 'KeyH' && scene.canHint) scene.hint()
       if (k === 'KeyE' || k === 'Enter') act()
       if (k === 'Escape') scene.back?.()
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(k)) keys.add(k)

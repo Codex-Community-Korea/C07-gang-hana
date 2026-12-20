@@ -47,6 +47,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     changed = 0,
     progress = 1,
     duration = 1
+  let hinted = false
   let welcomed = false,
     compared = false
   const previous = camera.clone()
@@ -134,6 +135,15 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
       print.position.y += 0.066 * Math.sin(blend * Math.PI)
     print.updateMatrixWorld()
   }
+  function hint() {
+    if (mode === 'room') say(compared ? '지도책과 문손잡이를 사진과 대조해 보자.' : '탁자 위 유품 상자를 살펴보자.')
+    else if (mode === 'open') say('액자 속 사진을 꺼내 보자.')
+    else if (mode === 'lift') {
+      if (hinted) say('오른쪽 아래, 사진 모서리가 살짝 들떠 있군.')
+      else say('액자에 남은 자국이 두 겹이다.', 3, 83)
+      hinted = true
+    }
+  }
   function step(t, dt, keys = idle) {
     if (!welcomed && t > 0.7) {
       welcomed = true
@@ -142,6 +152,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     dust.update(t)
     camera.aspect = innerWidth / innerHeight
     changed += dt
+    if (mode === 'lift' && !hinted && !compared && changed >= duration + 8) hint()
     const before = progress
     progress = smoothstep(changed, 0, duration)
     let distance = 0
@@ -256,8 +267,9 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
         if (compared) say('문손잡이도 두 사진 모두 왼쪽이군.', 3.6, 82)
       }
     } else if (mode === 'lift' && label === '눌린 자국') {
-      say('액자에 남은 자국이 두 겹이다.', 3, 83)
+      hint()
     } else if (mode === 'open' || mode === 'lift') {
+      say('')
       sound('photoSlide')
       focus(mode === 'open' ? 'lift' : 'compare', mode === 'open' ? 0.71 : 0.92)
     } else if (mode === 'compare') {
@@ -275,6 +287,10 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     target,
     act,
     back,
+    hint,
+    get canHint() {
+      return mode === 'room' || mode === 'open' || mode === 'lift'
+    },
     get atEpilogue() {
       return mode === 'compare' && progress === 1
     },
