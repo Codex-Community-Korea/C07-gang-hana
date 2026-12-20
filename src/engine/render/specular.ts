@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { scene, PI, canvas, rand } from '../geometry/kit'
+import { room, scene, PI, canvas, rand } from '../geometry/kit'
+import { reflectionRegion } from './reflectionRegion'
 
 export function reflections(main: T.PerspectiveCamera) {
   const mirrors: Reflector[] = []
@@ -92,13 +93,20 @@ export function reflections(main: T.PerspectiveCamera) {
       plate.rotation.y = -PI / 2
     }
     plate.name = table ? 'French polish' : 'Window glass'
+    // Include streak offsets and the full mip filter footprint through LOD 5 on the table.
+    const region = reflectionRegion(plate, room, table ? 96 : 16)
     const reflect = plate.onBeforeRender
     plate.onBeforeRender = function (...args) {
-      if (args[2] !== main) return
+      if (args[2] !== main || !region.prepare(main)) return
       const sibling = mirrors[table ? 0 : 1]
-      if (sibling) sibling.visible = false
-      reflect.apply(this, args)
-      if (sibling) sibling.visible = true
+      const visible = sibling.visible
+      sibling.visible = false
+      try {
+        reflect.apply(this, args)
+      } finally {
+        sibling.visible = visible
+        region.restore()
+      }
     }
     scene.add(plate)
     mirrors.push(plate)
