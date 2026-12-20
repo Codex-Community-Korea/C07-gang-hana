@@ -116,37 +116,27 @@ export function field(ctx) {
       zoom = 1,
       pitch = 0,
       yaw = 0
-    const desc = text[id]
-    const extra = paper ? 'T　번역' : 'R　검시서'
     modal.innerHTML =
-      '<div id="reading" hidden>' +
-      (desc
-        ? title(desc[0], bank ? '은행 이체 전표' : id === 'K' ? '검시서' : note(id)[1]) +
-          desc
-            .slice(1)
-            .map((q) => '<p>' + q + '</p>')
-            .join('')
-        : '') +
-      '</div><div class="caption">' +
-      (fixed ? '' : btn('start', 'E　전표 꺼내기')) +
-      (paper || id === 'K' ? btn('read', extra) : '') +
+      '<div class="caption">' +
+      (bank ? btn('start', 'E　전표 꺼내기') : '') +
       btn('back', '우클릭 / Esc　돌아가기') +
       '</div>'
     const start = modal.querySelector('[data-act=start]')
-    const read = modal.querySelector('[data-act=read]')
-    const reading = get('reading')
-    if (read) read.hidden = bank
     function take() {
       if (bank) {
         source.position.copy(origin)
         edges.forEach((o) => (o.visible = true))
       }
       hand = inHand(source, id, ctx.carriage)
-      show(start, 'F　뒤집기')
-      start.hidden = false
-      if (read) read.hidden = false
+      modal.querySelector('.caption').hidden = true
+      const label = bank ? '은행 이체 전표' : id === 'K' ? '단검' : note(id)[1]
+      ctx.holdItem({
+        title: label,
+        lines: text[id] && [id === 'K' ? '검시서' : label, ...text[id].slice(1)],
+        paper,
+        action: view,
+      })
     }
-    if (!fixed && !bank) take()
     view = (k) => {
       if (k === 'back' || (k === 'save' && (hand || fixed))) {
         if (paper && hand) record(id)
@@ -154,10 +144,10 @@ export function field(ctx) {
       } else if (k === 'watch') {
         leave()
         time.select(id)
-      } else if (k === 'read' && hand && read) {
-        reading.hidden = !reading.hidden
-        show(read, reading.hidden ? extra : extra + ' 닫기')
-      } else if (k === 'start' || k === 'save') {
+      } else if (k === 'read' && hand && text[id]) ctx.read()
+      else if (k === 'translate' && hand && paper) ctx.toggleTranslation()
+      else if (k === 'resetZoom') hand.resetZoom()
+      else if (k === 'start' || k === 'save') {
         if (hand) {
           hand.flip()
           fx.foley('turn')
@@ -169,6 +159,7 @@ export function field(ctx) {
         }
       }
     }
+    if (!fixed && !bank) take()
     const detach = handleInspection(
       modal,
       (dx, dy) => {
@@ -186,6 +177,7 @@ export function field(ctx) {
     )
     cleanup = () => {
       detach()
+      if (hand) ctx.holdItem(null)
       hand?.dispose()
       hand = null
       if (bank) {
@@ -202,7 +194,7 @@ export function field(ctx) {
       view = null
     }
     update = (dt) => {
-      if (hand) return hand.tick(dt, !reading.hidden)
+      if (hand) return hand.tick(dt, paper && ctx.translating(), ctx.translatePose)
       lens.aspect = innerWidth / innerHeight
       if (bank) {
         if (pulling) elapsed += dt
@@ -210,7 +202,7 @@ export function field(ctx) {
           lens.copy(saved)
           lens.updateMatrixWorld()
           take()
-          hand.tick(dt, false)
+          hand.tick(dt, ctx.translating(), ctx.translatePose)
           return
         }
         const centre = source.parent.localToWorld(v.copy(origin))
@@ -455,6 +447,10 @@ export function field(ctx) {
     if (item) inspect(item[0])
   }
   function key(k, active, room) {
+    if (hand && ctx.reading()) {
+      if (k === 'Escape' || k === 'KeyR') ctx.closeReading()
+      return true
+    }
     if (active && time.key(k)) return true
     if (active && k === 'KeyQ') {
       if (mode && 'GDFK'.includes(mode)) view?.('watch')
@@ -468,7 +464,9 @@ export function field(ctx) {
     }
     if (view) {
       if (k === 'Escape') act('back')
-      if ((k === 'KeyT' && 'AL'.includes(mode)) || (k === 'KeyR' && mode === 'K')) view('read')
+      if (k === 'KeyT') view('translate')
+      if (k === 'KeyR') view('read')
+      if (hand && 'AL'.includes(mode) && ['ArrowRight', 'ArrowLeft'].includes(k)) ctx.turnPage()
       if (['KeyE', 'Space'].includes(k) || (hand && k === 'KeyF')) view('start')
       if (k === 'Enter') view('save')
       return true

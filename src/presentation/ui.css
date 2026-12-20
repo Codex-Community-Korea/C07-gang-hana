@@ -29,6 +29,12 @@ button:focus-visible {
 [hidden] {
   display: none !important;
 }
+#game.study-item {
+  z-index: 2147483642;
+}
+.study-item #hud > :not(.translation, #actions) {
+  display: none;
+}
 #game {
   position: fixed;
   inset: 0;

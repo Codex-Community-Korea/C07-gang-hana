@@ -231,24 +231,6 @@ aside {
 #modal:has(.caption) {
   touch-action: none;
 }
-#reading {
-  position: absolute;
-  max-height: 67%;
-  overflow: auto;
-  touch-action: pan-y;
-  left: 5.3%;
-  top: 14%;
-  max-width: 31%;
-  background: linear-gradient(90deg, #140d07c4, #140d0785 86%, transparent);
-  padding: 1.3em;
-  text-shadow:
-    0 1px 3px #0b0300,
-    0 0 9px black;
-}
-#reading em,
-.caption em {
-  color: #f1c78a;
-}
 .caption {
   position: absolute;
   bottom: 4%;
@@ -258,7 +240,6 @@ aside {
   text-align: center;
 }
 .caption button,
-#reading button,
 #hud button {
   pointer-events: auto;
   color: inherit;
@@ -269,7 +250,6 @@ aside {
   text-shadow: inherit;
 }
 .caption button:hover,
-#reading button:hover,
 #hud button:hover {
   color: white;
   background: #40231694;
@@ -339,10 +319,6 @@ figure small {
   }
   section {
     padding: 2.6vh 5vw;
-  }
-  #reading {
-    top: 2%;
-    max-width: 76%;
   }
   figure {
     top: 2%;

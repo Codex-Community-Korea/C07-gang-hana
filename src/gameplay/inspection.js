@@ -67,9 +67,12 @@ export function inHand(source, id, carriage) {
       }
       mag = clamp(mag * Math.exp(-d * 0.001), 0.7, paper ? 2.46 : 1.84)
     },
-    tick(dt, reading) {
+    resetZoom() {
+      mag = 1
+    },
+    tick(dt, reading, translatePose) {
       const aspect = innerWidth / innerHeight
-      const side = reading && aspect > 1.2
+      const side = reading && aspect > 0.89
       held.studyAmount = Math.min(1, held.studyAmount + dt * 4.5)
       const t = T.MathUtils.smoothstep(held.studyAmount, 0, 1)
 
@@ -77,9 +80,17 @@ export function inHand(source, id, carriage) {
       pivot.rotation.y = damp(pivot.rotation.y, y, 16, dt)
       zoom = damp(zoom, mag, 16, dt)
       const pan = Math.max(0, zoom - 1)
-      pivot.position.x = damp(pivot.position.x, (side ? aspect * 0.106 : 0) - anchor.x * pan, 14, dt)
-      pivot.position.y = 0.012 - 0.09 * (1 - t) - anchor.y * pan
-      const fit = Math.min(0.44 / size.y, ((side ? 0.34 : 0.49) * aspect) / Math.max(size.x, size.z))
+      const detail = T.MathUtils.smoothstep(zoom, 1, 1.26)
+      pivot.position.x = damp(
+        pivot.position.x,
+        (side ? aspect * 0.325 * 0.399 * (1 - detail) : 0) - anchor.x * pan,
+        12,
+        dt,
+      )
+      pivot.rotation.z = damp(pivot.rotation.z, side ? -0.05 : 0.009, 12, dt)
+      if (paper) translatePose(pivot.rotation.x, pivot.rotation.y, pivot.rotation.z, zoom)
+      pivot.position.y = 0.0338 - 0.09 * (1 - t) - anchor.y * pan
+      const fit = Math.min(0.44 / size.y, ((side ? 0.296 : 0.49) * aspect) / Math.max(size.x, size.z))
       pivot.scale.setScalar(fit * zoom * (0.77 + 0.23 * t))
     },
     get pose() {
@@ -103,7 +114,7 @@ export function handleInspection(modal, drag, wheel, click) {
   const listen = (event, fn) => modal.addEventListener(event, fn, { signal: events.signal })
   let grip
   listen('pointerdown', (e) => {
-    if (e.button || grip || e.target.closest('button,#reading')) return
+    if (e.button || grip || e.target.closest('button')) return
     grip = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
     modal.setPointerCapture(e.pointerId)
   })
@@ -124,7 +135,6 @@ export function handleInspection(modal, drag, wheel, click) {
   })
   listen('lostpointercapture', () => (grip = null))
   listen('wheel', (e) => {
-    if (e.target.closest('#reading')) return
     e.preventDefault()
     wheel(e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1), e.clientX, e.clientY)
   })

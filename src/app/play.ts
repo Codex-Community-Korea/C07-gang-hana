@@ -239,7 +239,36 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   let paused = false
   let rolling = 1,
     reveal = 0
+  let studyItem: {
+    title: string
+    lines?: string[]
+    paper: boolean
+    action: (key: string) => void
+  } | null = null
   const inquiry = field({
+    holdItem(item: typeof studyItem) {
+      studyItem = item
+      handPage = 0
+      lastRead = ''
+      el('game').classList.toggle('study-item', !!item)
+      el('hud').hidden = !item
+      if (item) actions()
+      else {
+        close()
+        el('verso').replaceChildren()
+        el('recto').replaceChildren()
+      }
+    },
+    translating: () => translate,
+    turnPage: more,
+    toggleTranslation: toggle,
+    read: () => book('study'),
+    reading: () => !el('leaf').hidden,
+    closeReading: close,
+    translatePose(rx: number, ry: number, rz: number, size: number) {
+      translations(ry)
+      positionTranslation(rx, ry, rz, held.studyAmount, smooth((size - 1) / 0.26))
+    },
     study: obj.study,
     carriage: box,
     seen: seenEvidence,
@@ -436,7 +465,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     parentNote = fromNote
     el('book').className = what.startsWith('article') ? 'issue' : ''
     if (!fromNote && what === id && cos(ty) < -0.35 && copy[id + 'Back']) what = id + 'Back'
-    const lines = reading[what] || copy[what]
+    const lines = what === 'study' ? studyItem?.lines : reading[what] || copy[what]
     if (!lines) return
     el('leaf').hidden = false
     el('book').innerHTML =
@@ -577,21 +606,24 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (freeLook && !locked()) lock()
   }
   el('enterStudy').onclick = enterStudy
-  function translations() {
+  function translations(angle = y) {
     const l = el('verso'),
       r = el('recto'),
       short = small(),
-      reverse = cos(y) < 0,
-      text = (reverse && copy[id + 'Back']) || copy[id]
+      reverse = cos(angle) < 0,
+      text = studyItem ? studyItem.lines : (reverse && copy[id + 'Back']) || copy[id]
     const ok =
       text &&
       translate &&
-      Math.abs(cos(y)) > 0.35 &&
-      (id === 'ticket' ||
-        (id === 'identity' && cos(y) < -0.52) ||
-        (id === 'letter' && open) ||
-        (id === 'article' && open))
-    const key = [id, !!ok, reverse, handPage, short].join('-')
+      Math.abs(cos(angle)) > 0.35 &&
+      (studyItem
+        ? studyItem.paper && !reverse
+        : id === 'ticket' ||
+          (id === 'identity' && cos(y) < -0.52) ||
+          (id === 'letter' && open) ||
+          (id === 'article' && open))
+    const article = !studyItem && id === 'article'
+    const key = [studyItem?.title || id, !!ok, reverse, handPage, short].join('-')
     if (key === lastRead) return
     lastRead = key
     const page = (part: string[], offset = 0) =>
@@ -601,20 +633,23 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
           return '<' + tag + ' style="--i:' + i + '">' + p + '</' + tag + '>'
         })
         .join('')
-    l.classList.toggle('wide', id !== 'article' || short)
+    l.classList.toggle('wide', !article || short)
     l.innerHTML = ''
     r.innerHTML = ''
     if (ok) {
-      if (id === 'article') {
+      if (article) {
         if (!short || !handPage) l.innerHTML = page(text.slice(0, 3))
         if (short && handPage) l.innerHTML = page(text.slice(3), 3)
         if (!short) r.innerHTML = page(text.slice(3), 3)
       } else
         l.innerHTML =
-          short && id === 'letter' ? page(text.slice(handPage * 3, handPage * 3 + 3), handPage * 3) : page(text)
+          short && (studyItem || id === 'letter')
+            ? page(text.slice(handPage * 3, handPage * 3 + 3), handPage * 3)
+            : page(text)
     }
   }
   function canRead() {
+    if (studyItem) return studyItem.paper
     return (
       id === 'ticket' ||
       (id === 'letter' && open) ||
@@ -625,9 +660,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   function actions() {
     cursor('')
     let a = el('actions')
-    a.hidden = !id || returning
+    a.hidden = !studyItem && (!id || returning)
     if (a.hidden) return
-    let main = {
+    const main = {
       pen: open ? '뚜껑 끼우기' : '뚜껑 빼기',
       bag: open ? '명함 꺼내기' : '잠금쇠 열기',
       watch: open ? '뚜껑 닫기' : '뚜껑 열기',
@@ -645,24 +680,26 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     let btn = (f, k, s) => '<button id="' + f + '"><span>' + s + '</span><kbd>' + k + '</kbd></button>'
     a.innerHTML =
       '<h2>' +
-      ids[id] +
+      (studyItem?.title || ids[id]) +
       '</h2>' +
-      (main ? btn('primary', 'E', main) : '') +
+      (main && !studyItem ? btn('primary', 'E', main) : '') +
       btn('turn', 'F', id === 'tea' ? '반대쪽 보기' : '뒤집기') +
       (canRead()
         ? btn('tr', 'T', translate ? '번역 숨기기' : '번역 보기') +
           btn('read', 'R', '크게 읽기') +
-          (small() && ['article', 'letter'].includes(id)
+          (small() && (studyItem || ['article', 'letter'].includes(id))
             ? btn('next', '→', handPage ? '앞 문단' : '다음 문단')
             : '')
-        : '') +
+        : studyItem?.lines
+          ? btn('read', 'R', '검시서')
+          : '') +
       btn('back', 'Esc', '내려놓기')
     for (let [k, fn] of Object.entries({
       primary: act,
-      turn: flip,
-      back: back,
+      turn: studyItem ? () => studyItem?.action('start') : flip,
+      back: studyItem ? () => studyItem?.action('back') : back,
       tr: toggle,
-      read: () => book(id),
+      read: () => book(studyItem ? 'study' : id),
       next: more,
     }))
       if (el(k)) el(k).onclick = fn
@@ -674,7 +711,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     px = py = -1
     if (id) {
       actions()
-      translations()
+      if (!studyItem) translations()
     }
   })
   function more() {
@@ -682,7 +719,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     actions()
   }
   function toggle() {
-    mag = 1
+    if (studyItem) studyItem.action('resetZoom')
+    else mag = 1
     translate = !translate
     actions()
   }
@@ -1126,6 +1164,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   function contextBack(e: MouseEvent) {
     e.preventDefault()
+    if (studyItem) {
+      inquiry.key('Escape', true, false)
+      return
+    }
     if (
       !inquiry.busy &&
       !meeting &&
@@ -1372,12 +1414,20 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       y + 0.4 * x + 2 * (ty - y) + 0.42 * sin(t * 2.4) + 0.2 * sin(t * 4.9),
     )
     translations()
-    const tilt = spin.rotation.z * -19 + sin(y) * 2.3
+    positionTranslation(
+      x,
+      y,
+      spin.rotation.z,
+      blend,
+      detail,
+      id === 'letter' ? smooth((seal - 0.66) / 0.33) : 1,
+    )
+  }
+  function positionTranslation(x: number, y: number, z: number, amount: number, detail: number, reveal = 1) {
+    const tilt = z * -19 + sin(y) * 2.3
     for (let side of ['verso', 'recto']) {
       let a = el(side)
-      a.style.opacity = String(
-        smooth((blend - 0.64) * 3.3) * (1 - detail) * (id === 'letter' ? smooth((seal - 0.66) / 0.33) : 1),
-      )
+      a.style.opacity = String(smooth((amount - 0.64) * 3.3) * (1 - detail) * reveal)
       a.style.transform =
         'translateY(' +
         (-50 + sin(x) * 4) +
@@ -1463,7 +1513,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       pointerOverlay.classList.toggle('hot', !!widget() || !!activeButton)
     }
     let movedDistance = 0
-    if (id) lift(dt, t)
+    if (id && !walk.active) lift(dt, t)
     if (handoff) obj.cushion.step(dt, true, 1 - blend, true)
     else obj.cushion.step(dt, id === 'bag', blend, returning)
     if (!id && state === 'room' && el('leaf').hidden) {
