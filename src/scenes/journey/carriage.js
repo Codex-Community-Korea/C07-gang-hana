@@ -4,18 +4,22 @@ import {
   box,
   canvas,
   combine,
-  cylinder,
+  leather,
+  piping,
   flat,
   group,
   lathe,
   PI,
   rod,
-  surface,
+  ring,
   tex,
   wire,
 } from '../../engine/geometry/kit'
 import { bloom, glaze, interior } from './interior'
-import { bounceLight } from './bounce'
+import { bounceLight, ownFittings } from './bounce'
+import { casement, marquetry } from '../train/fittings'
+import { curtain, seat } from '../train/textiles'
+import { createLightAtlas } from '../../engine/render/atlas'
 import { estate } from './estate'
 
 const { sin, cos } = Math
@@ -127,9 +131,37 @@ function compartment(room) {
     palette: { wood, burl, dark, trim, gold, old, bright },
   } = room
   const cab = group(scene, 0, 0, -0.64)
+  const upholstery = group(scene, 0, 0, -0.64)
+  const own = ownFittings()
+  const seatModel = seat(createLightAtlas('train'), upholstery, 0, 1, 1.32, 0)
+  seatModel.removeFromParent()
+  own(seatModel)
+  seatModel.traverse((part) => {
+    const m = part.material
+    if (m?.normalMap === leather.normalMap) {
+      m.color.set('#7e3731')
+      m.roughness = 0.78
+    }
+    if (m?.color?.equals(piping.color)) m.color.set('#421712')
+  })
+  const frame = group(cab, 0, 0.275, 0.034)
+  frame.scale.y = 0.713
+  casement(frame, 0, 1.631, false)
+  own(frame)
   const crimson = new T.MeshStandardMaterial({ color: '#5c2024', roughness: 0.86, side: T.DoubleSide })
   const glow = bloom(0xffab57, 0.5)
-  const glass = new T.MeshBasicMaterial({ color: new T.Color('#ffd383').multiplyScalar(4.6) })
+  const glass = new T.MeshBasicMaterial({
+    color: new T.Color().setScalar(3.47),
+    map: canvas(256, 256, (c) => {
+      const gold = c.createLinearGradient(0, 0, 0, 256)
+      for (const [p, tint] of [[0, '#7d4223'], [0.18, '#ffaf51'], [0.48, '#ffedac'],
+        [0.73, '#ffcc82'], [0.94, '#cd7435'], [1, '#6b3416']]) gold.addColorStop(p, tint)
+      c.fillStyle = gold
+      c.fillRect(0, 0, 256, 256)
+      c.fillStyle = '#62301818'
+      for (let x = 0; x < 256; x += 4) c.fillRect(x, 0, 1, 256)
+    }),
+  })
   for (const [y, height] of [
     [0.402, 0.805],
     [2.021, 0.511],
@@ -142,10 +174,14 @@ function compartment(room) {
     box(cab, dark, 0, y, 0.05, 2.6, 0.039, 0.136, 0.008)
     box(cab, old, 0, y + 0.017, 0.121, 2.6, 0.008, 0.012, 0.003)
   }
-  flat(cab, glaze('#a6afa9', 0.37, 1480), 0, 1.289, 0, 1.595, 0.976)
+  const detailing = group(cab, 0, 0, 0.102)
+  marquetry(detailing, 0, 0.381, 1.358, 0.638)
+  marquetry(detailing, 0, 2.019, 1.358, 0.44)
+  own(detailing)
+  flat(cab, glaze('#a6afa9', 0.3, 1480), 0, 1.289, 0, 1.595, 0.976)
   box(cab, burl, 0, 2.19, 0.86, 3, 0.115, 2.28)
   box(cab, wood, 0, -0.04, 0.86, 3, 0.115, 2.28)
-  rod(cab, gold, [-0.91, 1.752, 0.079], [0.91, 1.752, 0.079], 0.012, 14)
+  rod(cab, gold, [-0.91, 1.77, 0.176], [0.91, 1.77, 0.176], 0.012, 14)
   const drops = []
   for (const s of [-1, 1]) {
     box(cab, wood, s * 1.037, 1.27, 0, 0.541, 2.4, 0.135)
@@ -153,103 +189,74 @@ function compartment(room) {
     box(cab, dark, s * 0.811, 1.27, 0.068, 0.084, 1.51, 0.122, 0.012)
     box(cab, gold, s * 0.775, 1.27, 0.128, 0.008, 1.49, 0.012)
     box(cab, crimson, s * 1.25, 1.163, 0.91, 0.14, 2.35, 1.82, 0.035)
-    box(cab, crimson, s * 1.11, 0.75, 0.82, 0.17, 1.02, 1.53, 0.086).rotation.z = s * 0.04
-    box(cab, crimson, s * 0.951, 0.37, 0.88, 0.47, 0.26, 1.75, 0.085)
-    for (let i = 0; i < 5; i++)
-      for (let j = 0; j < 3; j++) {
-        ball(cab, old, s * 1.012, 0.68 + j * 0.208, 0.21 + i * 0.256 + (j % 2) * 0.128, 0.012, 0.017, 0.017, 9)
-      }
+    const bench = seatModel.clone()
+    bench.position.set(0.96 * s, 0, 1.055)
+    bench.scale.z = 0.91
+    bench.rotation.y = -s * PI / 2
+    upholstery.add(bench)
     const lantern = group(cab, s * 0.961, 1.433, 0.242)
-    rod(lantern, old, [0, -0.21, -0.167], [0, -0.21, 0], 0.015)
-    cylinder(lantern, old, 0, -0.157, 0, 0.071, 0.142, 0.036, 8)
-    cylinder(lantern, bright, 0, -0.079, 0, 0.079, 0.014, 0.079, 8)
-    cylinder(lantern, glass, 0, 0.017, 0, 0.068, 0.171, 0.06, 8)
-    cylinder(lantern, gold, 0, 0.12, 0, 0.019, 0.047, 0.091, 8)
-    ball(lantern, old, 0, 0.161, 0, 0.021, 0.03, 0.021, 9)
-    for (let k = 0; k < 4; k++) {
-      const a = (k * PI) / 2 + PI / 4
-      rod(lantern, old, [0.069 * sin(a), -0.087, 0.069 * cos(a)], [0.074 * sin(a), 0.102, 0.074 * cos(a)], 0.005)
+    const bracket = group(lantern, 0, -0.177, -0.152)
+    ball(bracket, old, 0, 0, 0, 0.062, 0.079, 0.014)
+    for (const r of [0.039, 0.053]) ring(bracket, gold, 0, 0, 0.01, r, 0.0027)
+    for (const y of [-0.061, 0.061]) ball(bracket, bright, 0, y, 0.011, 0.005)
+    wire(bracket, old, [[0, 0, 0.01], [0, 0, 0.054], [0, -0.045, 0.102],
+      [0, -0.042, 0.137], [0, -0.016, 0.152], [0, 0.029, 0.152]], 0.011, false, 32, 12)
+    lathe(lantern, old, 0, 0, 0, [
+      [0, -0.192], [0.031, -0.191], [0.032, -0.185], [0.019, -0.175],
+      [0.028, -0.159], [0.045, -0.14], [0.052, -0.129], [0.052, -0.114],
+      [0.066, -0.102], [0.074, -0.098], [0.074, -0.083], [0.062, -0.077], [0, -0.077],
+    ])
+    lathe(lantern, glass, 0, 0, 0, [
+      [0, -0.084], [0.062, -0.084], [0.063, -0.023], [0.07, 0.068], [0.07, 0.095], [0, 0.095],
+    ], 12)
+    lathe(lantern, gold, 0, 0, 0, [
+      [0, 0.09], [0.081, 0.09], [0.081, 0.098], [0.074, 0.103],
+      [0.068, 0.104], [0.052, 0.119], [0.029, 0.129], [0.026, 0.147], [0, 0.147],
+    ])
+    ball(lantern, old, 0, 0.153, 0, 0.015, 0.016, 0.015)
+    ring(lantern, old, 0, 0.186, 0, 0.023, 0.0038)
+    for (const [r, y] of [[0.071, -0.082], [0.075, -0.096], [0.05, -0.126],
+      [0.072, 0.088], [0.081, 0.098], [0.033, 0.14]]) {
+      ring(lantern, bright, 0, y, 0, r, 0.0031).rotation.x = PI / 2
+    }
+    for (let k = 0; k < 6; k++) {
+      const frame = group(lantern)
+      frame.rotation.y = ((k + 0.5) * PI) / 3
+      rod(frame, old, [0, -0.083, 0.063], [0, 0.09, 0.071], 0.0036)
+      for (const side of [-1, 1])
+        wire(frame, gold, [[0, 0.005, 0.068], [0.009 * side, 0.057, 0.069],
+          [0.019 * side, 0.071, 0.067], [0.034 * side, 0.084, 0.059]], 0.0015, false, 13)
     }
     const glowSprite = new T.Sprite(glow)
     glowSprite.scale.setScalar(0.78)
     glowSprite.position.z = 0.066
     lantern.add(glowSprite)
-    const lamp = new T.PointLight('#ffc077', 0.36, 1.92)
-    lamp.position.set(s * 0.79, 1.49, -0.249)
+    const lamp = new T.PointLight('#ffc077', 0.21, 1.92)
+    lamp.position.set(s * 0.885, 1.45, -0.243)
     scene.add(lamp)
-    const drape = (u, v) => {
-      const a = sin(v * PI),
-        tie = 1 - smoothstep(Math.abs(v - 0.33), 0, 0.45)
-      const width = 0.19 + 0.12 * v + 0.08 * a - 0.19 * tie
-      return [
-        s * (0.85 - u * width),
-        0.805 + v * 0.937 - 0.016 * cos(u * 26) * Math.pow(1 - v, 8),
-        0.134 + (0.054 - 0.032 * tie) * cos(u * 27) + 0.05 * a,
-      ]
-    }
-    surface(cab, crimson, 64, 24, drape)
-    wire(
-      cab,
-      old,
-      Array.from({ length: 24 }, (_, i) => drape(1, i / 23)),
-      0.0046,
-    )
-    const point = group(cab, s * 0.777, 1.121, 0.211)
-    wire(
-      point,
-      gold,
-      [
-        [s * 0.105, 0.04, -0.099],
-        [0, 0, 0],
-        [-s * 0.052, -0.014, -0.023],
-        [-s * 0.067, 0.011, -0.12],
-      ],
-      0.017,
-    )
-    const drop = group(point, -s * 0.042, -0.013, 0)
-    wire(
-      drop,
-      old,
-      [
-        [0, 0, 0],
-        [0, -0.067, 0.021],
-        [-s * 0.014, -0.141, 0.036],
-      ],
-      0.005,
-    )
-    lathe(
-      drop,
-      gold,
-      -s * 0.014,
-      -0.143,
-      0.035,
-      [
-        [0.024, -0.079],
-        [0.031, -0.07],
-        [0.019, -0.023],
-        [0.023, -0.011],
-        [0.011, 0],
-        [0.017, 0.012],
-        [0.008, 0.024],
-      ],
-      20,
-    )
-    drops.push({ drop, point })
-    drop.removeFromParent()
+    const cloth = curtain(upholstery, -0.85 * s, -s)
+    cloth.position.set(0.824 * s, 1.77, 0.176)
+    cloth.rotation.y = PI / 2
+    cloth.scale.set(1.16, 0.723, 1.04)
+    own(cloth)
+    cloth.traverse((part) => {
+      if (part.material?.color?.getHex() === 0x852d37) part.material.color.set('#ae4541')
+    })
+    drops.push(cloth)
   }
   box(cab, old, -0.524, 0.67, 0.146, 0.079, 0.118, 0.026, 0.014)
   rod(cab, gold, [-0.524, 0.673, 0.151], [-0.524, 0.673, 0.213], 0.018)
   rod(cab, bright, [-0.524, 0.673, 0.213], [-0.32, 0.673, 0.213], 0.017)
   ball(cab, gold, -0.314, 0.673, 0.213, 0.026, 0.022, 0.024)
   combine(cab)
-  bounceLight(room, [cab], [[-1.22, 0, -0.64], [1.22, 2.14, 1.21]], [9, 8, 7],
+  for (const root of [cab, upholstery]) root.traverse((part) => {
+    part.castShadow = false
+  })
+  bounceLight(room, [cab, upholstery], [[-1.22, 0, -0.64], [1.22, 2.14, 1.21]], [9, 8, 7],
     (axis, side, [x, y]) =>
       axis === 2 && !side && Math.abs(x) < 0.66 && y > 0.8 && y < 1.77 ? [4.6, 5.36, 6.4] : null,
   )
-  return drops.map(({ point, drop }) => {
-    point.add(drop)
-    return drop
-  })
+  return drops
 }
 
 export function carriage() {
@@ -307,7 +314,7 @@ export function carriage() {
     const rise = smoothstep(t, 3.1, 9.2)
     camera.position.set(0.011 * cos(t * 4) * speed, 1.269 + 0.034 * rise + 0.015 * jolt, 0.628 - 0.428 * rise)
     camera.rotation.set(0.066 * rise + 0.009 * jolt + pitch * settle, yaw * settle, 0.005 * sin(t * 5.2) * speed, 'YXZ')
-    for (const drop of tassels) drop.rotation.z = sin(t * 4.9) * speed * 0.079
+    for (const drop of tassels) drop.rotation.x = sin(t * 4.9) * speed * 0.0094
     for (let i = 0; i < pos.count; i++) {
       const p = (i * 0.712 + t * (0.012 + 0.016 * sin(i * 0.65) ** 4)) % 1
       pos.setXYZ(
