@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
 import { decode } from '../src/engine/decode.js'
+import { clockwork } from '../src/presentation/clockwork.js'
 import { progress } from '../src/presentation/boarding.js'
 const mount = process.argv[2] || 'release'
 fs.mkdirSync(mount, { recursive: true })
@@ -25,6 +26,7 @@ const comment =
 const file = 'index.html'
 const result = await build({
   configFile: false,
+  plugins: [clockwork],
   root,
   base: './',
   publicDir: false,
