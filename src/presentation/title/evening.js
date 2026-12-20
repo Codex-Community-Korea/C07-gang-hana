@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
+import { readingLamp } from './lamp'
+import { finishes } from './workshop'
 import { moth } from './moth'
 import { paint, rng, tex } from '../folio/materials'
 
@@ -12,8 +15,8 @@ function halo(scene) {
   const glow = new T.Sprite(new T.SpriteMaterial({
     map: tex(c), blending: T.AdditiveBlending, depthWrite: false,
   }))
-  glow.position.set(-530, 112, 311)
-  glow.scale.set(685, 486, 1)
+  glow.position.set(-561, 119, 282)
+  glow.scale.set(630, 482, 1)
   scene.add(glow)
   return glow
 }
@@ -53,18 +56,26 @@ function motes(scene, clock) {
   scene.add(dust)
 }
 
-export function evening({ scene, lights, tools }) {
+export function evening(desk) {
+  const { scene, lights } = desk
   scene.background = new T.Color(0x0c0e16)
   const { lamp, key, edge } = lights
-  tools.locate(-654, 211, .84, .07)
-  lamp.position.set(-507, 150, 309)
+  lamp.position.set(-561, 174, 283)
   lamp.color.set(0xffd29a)
   key.position.set(-727, 306, 639)
-  key.intensity = 1.07
+  key.intensity = .93
   key.color.set(0xffe8cb)
   edge.position.set(525, 694, 319)
   edge.color.set(0xb0d6ff)
-  edge.intensity = 1.24
+  edge.intensity = 1.1
+  RectAreaLightUniformsLib.init()
+  const bounce = new T.RectAreaLight(0xffd6aa, 1.2, 940, 590)
+  bounce.position.set(-105, 20, -26)
+  bounce.lookAt(-105, 20, 400)
+  const windowLight = new T.RectAreaLight(0xc8dfff, 3.4, 700, 940)
+  windowLight.position.set(1180, 814, 751)
+  windowLight.lookAt(0, 0, 0)
+  scene.add(bounce, windowLight)
   key.shadow.autoUpdate = false
   key.shadow.needsUpdate = true
   const glow = halo(scene)
@@ -85,19 +96,21 @@ export function evening({ scene, lights, tools }) {
           float slit=dot(panes,vec2(.806,-.592))+6.*sin(.34*dusk);
           float rail=dot(panes,vec2(.35,.94));
           float moon=smoothstep(100.,193.,slit)*(1.-smoothstep(502.,640.,slit));
-          moon*=.08+.92*smoothstep(10.,45.,abs(slit-399.));
-          moon*=.22+.78*smoothstep(6.,31.,abs(rail-346.));
+          moon*=.34+.66*smoothstep(4.,72.,abs(slit-399.));
+          moon*=.42+.58*smoothstep(4.,68.,abs(rail-346.));
           float centre=length((bindPosition.xy-vec2(-93.,14.))*vec2(.74,1.12));
           float pool=1.-smoothstep(182.,576.,centre);
           float lit=1.-smoothstep(75.,463.,length(bindPosition.xy-vec2(-532.,168.)));
-          vec3 tint=mix(vec3(.116,.17,.26),vec3(.87,.94,1.02),pool);
-          tint+=moon*vec3(.23,.52,.94)+lit*vec3(.25,.157,.097);
+          vec3 tint=mix(vec3(.25,.29,.37),vec3(.93,.94,1.),pool);
+          tint+=moon*vec3(.2,.4,.74)+lit*vec3(.19,.17,.14);
           outgoingLight*=tint;
           outgoingLight+=vec3(.002,.003,.006);
           #include <opaque_fragment>
         `)
     }
   })
+  const metal = finishes()
+  readingLamp(desk, metal)
   const fly = moth(scene)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let last = -Infinity
@@ -107,7 +120,7 @@ export function evening({ scene, lights, tools }) {
     const t = clock.value = reduced.matches ? 0 : now*.001
     fly(t)
     const flame = 1 + .022*Math.sin(2.1*t) + .013*Math.sin(4.7*t)
-    lamp.intensity = 114000 * flame
+    lamp.intensity = 132000 * flame
     glow.material.opacity = .74 * flame
     return true
   }

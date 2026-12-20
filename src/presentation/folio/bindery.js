@@ -29,7 +29,7 @@ export function mesh(p, g, m, ...pos) {
 export function mat(color, roughness = 0.82, metalness = 0, args = {}) {
   return new T.MeshStandardMaterial({ color, roughness, metalness, ...args })
 }
-function box(p, w, h, d, m, x, y, z, r = 0) {
+export function box(p, w, h, d, m, x, y, z, r = 0) {
   return mesh(p, r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d), m, x, y, z)
 }
 export function plane(p, w, h, m, ...pos) {
@@ -349,7 +349,7 @@ function shadowMat(w, h, blur, opacity, form = 'rect') {
   } else c.fillRect(pad, pad, w, h)
   return new T.MeshBasicMaterial({ map: tex(c), transparent: true, opacity, depthWrite: false })
 }
-function contactShadow(p, x, y, z, w, h, blur, opacity, form) {
+export function contactShadow(p, x, y, z, w, h, blur, opacity, form) {
   const o = plane(p, w + 4 * blur, h + 4 * blur, shadowMat(w, h, blur, opacity, form), x, y, z)
   o.castShadow = o.receiveShadow = false
   return o
@@ -560,7 +560,7 @@ function desk(parent, materials) {
   fitPart('clasp', parent, -639, -303, -54, 0.81)
   return { lampRig, locate, lens: glassTool, letter: magnified, contacts: [roundShadow, handleShadow] }
 }
-function batch(p, skip = []) {
+export function batch(p, skip = []) {
   p.updateWorldMatrix(true, true)
   const inv = p.matrixWorld.clone().invert(),
     plan = new Map()
