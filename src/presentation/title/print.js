@@ -53,10 +53,12 @@ export function device(c, y) {
   }
 }
 
-export function frontispiece(c) {
-  text(c, 'VESPER  RAIL', mid, 99, 17, wine, 'center', 'Caslon', 3)
-  panorama(c, 69, 395, 370)
-  sketch(c, 'watch', mid, 236, 2.45)
+export function frontispiece(c, theatre = false) {
+  if (!theatre) {
+    text(c, 'VESPER  RAIL', mid, 99, 17, wine, 'center', 'Caslon', 3)
+    panorama(c, 69, 395, 370)
+    sketch(c, 'watch', mid, 236, 2.45)
+  }
   text(c, 'E. Hawthorne', mid, 490, 48, ink, 'center', 'Scriptorium')
   text(c, 'PRIVATE  INQUIRIES', mid, 522, 13, gold, 'center', 'Caslon', 3)
 }

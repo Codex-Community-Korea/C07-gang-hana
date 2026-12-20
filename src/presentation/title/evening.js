@@ -54,6 +54,7 @@ function motes(scene, clock) {
 }
 
 export function evening({ scene, lights, tools }) {
+  scene.background = new T.Color(0x0c0e16)
   const { lamp, key, edge } = lights
   tools.locate(-654, 211, .84, .07)
   lamp.position.set(-507, 150, 309)

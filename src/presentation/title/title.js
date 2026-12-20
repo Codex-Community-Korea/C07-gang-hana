@@ -5,6 +5,7 @@ import { folioAudio } from '../folio/sound'
 import { leaf, frontispiece, heading, option } from './print'
 import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
+import { railway } from './railway'
 import './title.css'
 
 export function titleScreen(renderer, img, prefs) {
@@ -15,17 +16,24 @@ export function titleScreen(renderer, img, prefs) {
   full.hidden = true
   const audio = folioAudio(prefs.muted, () => {})
   const left = leaf(img, true), home = leaf(img, false), right = paint(W, H)
-  frontispiece(left)
+  const reverse = leaf(img, true)
+  frontispiece(reverse)
+  const printed = leaf(img, true)
+  frontispiece(printed, true)
+  left.drawImage(printed.canvas,0,0,W,H)
+  let shown = printed
   heading(home)
   const desk = makeScene(renderer, img, left, right)
   const { scene, camera, book, pose, fold, back, dispose } = desk
   const lighting = evening(desk)
+  const unfold = railway(book)
   const events = new AbortController()
   const listen = (node, name, fn, capture = false) =>
     node.addEventListener(name, fn, { signal: events.signal, capture })
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const smooth = T.MathUtils.smoothstep
   let dirty = true, page = 0, target = 0, last = 0, focusAfterTurn = false
+  let opening = reduced.matches ? 1 : 0
 
   function button(label) {
     const el = document.createElement('button')
@@ -60,9 +68,10 @@ export function titleScreen(renderer, img, prefs) {
   }
   function turn(to, keyboard) {
     if (page !== target || target === to) return
+    opening = 1
     focusAfterTurn = keyboard
     for (const { el } of controls) el.hidden = true
-    if (to) fold.use(right.canvas, left.canvas)
+    if (to) fold.use(right.canvas, reverse.canvas)
     target = to
     if (to) print()
     audio.foley('turn')
@@ -131,6 +140,10 @@ export function titleScreen(renderer, img, prefs) {
     if (!lighting(now, dirty || moving)) return
     const dt = Math.min(.064, (now-last)/1000)
     last = now
+    if (opening < 1) {
+      opening = reduced.matches ? 1 : Math.min(1,opening+dt/1.15)
+      dirty = true
+    }
     if (moving) {
       const step = reduced.matches ? 1 : dt / 1.05
       page = target ? Math.min(1, page+step) : Math.max(0, page-step)
@@ -138,12 +151,22 @@ export function titleScreen(renderer, img, prefs) {
     }
     if (dirty || moving) {
       const aspect = innerWidth / innerHeight
-      pose(1, smooth(page,0,.8), aspect)
+      const flip = smooth(page,.04,.84)
+      pose(1, flip, aspect)
+      if (moving) {
+        const side = flip === 1 ? reverse : printed
+        if (side !== shown) {
+          left.drawImage(side.canvas,0,0,W,H)
+          desk.front.redraw()
+          shown = side
+        }
+      }
       desk.lights.key.shadow.needsUpdate = true
       frame(aspect)
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
     }
+    unfold(smooth(opening,0,1)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, shown === printed)
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)
