@@ -23,12 +23,12 @@ export function titleScreen(renderer, img) {
   left.drawImage(printed.canvas,0,0,W,H)
   let shown = printed
   heading(home)
-  const desk = makeScene(renderer, img, left, right)
+  const desk = makeScene(renderer, img, left, right, false)
   const { scene, camera, book, pose, fold, back, dispose } = desk
-  const lighting = evening(desk)
   const folded = paint(W,H)
   folded.drawImage(printed.canvas,0,0,W,H)
   const unfold = railway(book), wind = watch(book, folded)
+  const lighting = evening(desk)
   const events = new AbortController()
   const listen = (node, name, fn, capture = false) =>
     node.addEventListener(name, fn, { signal: events.signal, capture })
@@ -186,7 +186,7 @@ export function titleScreen(renderer, img) {
   }
   function draw(now) {
     const moving = page !== target
-    if (!lighting(now, dirty || moving)) return
+    if (!lighting.draw(now, dirty || moving || (hold <= 0 && approach !== focus))) return
     const dt = Math.min(.064, (now-last)/1000)
     last = now
     if (prefs && hold > 0) hold -= dt
@@ -213,7 +213,6 @@ export function titleScreen(renderer, img) {
           shown = side
         }
       }
-      desk.lights.key.shadow.needsUpdate = true
       frame(aspect)
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
@@ -238,6 +237,7 @@ export function titleScreen(renderer, img) {
       splash.classList.remove('desk')
       start.removeAttribute('style')
       for (const { el } of controls) if (el !== start) el.remove()
+      lighting.dispose()
       dispose()
     },
   }

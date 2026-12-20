@@ -26,12 +26,6 @@ export function finishes() {
           float grit=fract((h.x+h.y)*h.z);
           roughnessFactor=clamp(roughnessFactor+.09*(grit-.3)+.04*brushed,.14,1.);
           diffuseColor.rgb*=.84+.16*grit;
-        `).replace('#include <opaque_fragment>',`
-          float falloff=smoothstep(400.,1310.,length(metalPoint.xy));
-          float bounce=smoothstep(-75.,130.,metalPoint.z);
-          outgoingLight*=mix(vec3(1.),vec3(.55,.61,.72),falloff)*(.53+.47*bounce);
-          outgoingLight+=vec3(.011,.006,.003)*(1.-falloff)*bounce;
-          #include <opaque_fragment>
         `)
     }
   }

@@ -720,7 +720,7 @@ function riffle(book, img) {
     }
   }
 }
-export function makeScene(renderer, img, left, right) {
+export function makeScene(renderer, img, left, right, lightDesk = true) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(22, 1, 10, 5200)
   const studio = new RoomEnvironment()
@@ -819,7 +819,7 @@ export function makeScene(renderer, img, left, right) {
   const ruler = materials.fitPart('rule', book, 186, -11, 18)
   const counter = materials.fitPart('token', book, 0, 0, 23)
   ruler.visible = counter.visible = false
-  const probes = relight(scene)
+  const probes = relight(scene, lightDesk)
   function pose(open, turn, aspect, focus = 0, zoom = 1) {
     const f = ease((open - 0.54) / 0.43),
       t = ease((open - 0.02) / 0.42),
@@ -868,7 +868,7 @@ export function makeScene(renderer, img, left, right) {
       }
     })
     all.forEach((o) => o.dispose())
-    probes.dispose()
+    probes?.dispose()
     env.dispose()
     key.shadow.dispose()
   }

@@ -1,3 +1,4 @@
+import { indirect } from './indirect'
 import * as T from 'three'
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
 import { archive } from './archive'
@@ -64,72 +65,66 @@ export function evening(desk) {
   const { scene, lights } = desk
   scene.background = new T.Color(0x0c0e16)
   const { lamp, key, edge } = lights
-  lamp.position.set(-561, 174, 283)
+  lamp.position.set(-561, 174, 273)
   lamp.color.set(0xffd29a)
-  key.position.set(-727, 306, 639)
-  key.intensity = .93
-  key.color.set(0xffe8cb)
-  edge.position.set(525, 694, 319)
+  key.position.set(-727, 306, 639).multiplyScalar(1.6)
+  key.intensity = .88
+  key.color.set(0xffefe0)
+  edge.position.set(525, 694, 319).multiplyScalar(2)
   edge.color.set(0xb0d6ff)
-  edge.intensity = 1.1
+  edge.intensity = 3.27
   RectAreaLightUniformsLib.init()
-  const bounce = new T.RectAreaLight(0xffd6aa, 1.2, 940, 590)
-  bounce.position.set(-105, 20, -26)
-  bounce.lookAt(-105, 20, 400)
-  const windowLight = new T.RectAreaLight(0xc8dfff, 3.4, 700, 940)
+  const windowLight = new T.RectAreaLight(0xc8dfff, 2.3, 700, 940)
   windowLight.position.set(1180, 814, 751)
   windowLight.lookAt(0, 0, 0)
-  scene.add(bounce, windowLight)
+  scene.add(windowLight)
+  scene.environmentIntensity = .11
+  scene.children.find(light=>light.isHemisphereLight).intensity = .04
+  Object.assign(key.shadow.camera,{left:-1440,right:1440,top:1150,bottom:-1150,far:3500})
+  key.shadow.camera.updateProjectionMatrix()
+  edge.castShadow = lamp.castShadow = true
+  edge.shadow.mapSize.set(1536,1536)
+  Object.assign(edge.shadow.camera,{left:-1520,right:1520,top:1030,bottom:-1030,near:10,far:3650})
+  edge.shadow.camera.updateProjectionMatrix()
+  lamp.shadow.mapSize.set(512,512)
+  lamp.shadow.camera.near = 26
+  for (const light of [edge,lamp]) {
+    light.shadow.autoUpdate = false
+    light.shadow.needsUpdate = true
+    light.shadow.normalBias = 1.75
+    light.shadow.bias = -.00038
+    light.shadow.radius = 3
+  }
   key.shadow.autoUpdate = false
   key.shadow.needsUpdate = true
   const glow = halo(scene)
   const clock = { value: 0 }
   motes(scene, clock)
-  const seen = new Set()
-  scene.traverse(({ material: m }) => {
-    if (!m?.isMeshStandardMaterial || seen.has(m)) return
-    seen.add(m)
-    const compile = m.onBeforeCompile, id = m.customProgramCacheKey()
-    m.customProgramCacheKey = () => id + '-dusk'
-    m.onBeforeCompile = (shader, renderer) => {
-      compile.call(m, shader, renderer)
-      shader.uniforms.dusk = clock
-      shader.fragmentShader = 'uniform float dusk;\n' + shader.fragmentShader.replace(
-        '#include <opaque_fragment>', `
-          vec2 panes=bindPosition.xy-vec2(1.28,1.61)*bindPosition.z;
-          float slit=dot(panes,vec2(.806,-.592))+6.*sin(.34*dusk);
-          float rail=dot(panes,vec2(.35,.94));
-          float moon=smoothstep(100.,193.,slit)*(1.-smoothstep(502.,640.,slit));
-          moon*=.34+.66*smoothstep(4.,72.,abs(slit-399.));
-          moon*=.42+.58*smoothstep(4.,68.,abs(rail-346.));
-          float centre=length((bindPosition.xy-vec2(-93.,14.))*vec2(.74,1.12));
-          float pool=1.-smoothstep(182.,576.,centre);
-          float lit=1.-smoothstep(75.,463.,length(bindPosition.xy-vec2(-532.,168.)));
-          vec3 tint=mix(vec3(.25,.29,.37),vec3(.93,.94,1.),pool);
-          tint+=moon*vec3(.2,.4,.74)+lit*vec3(.19,.17,.14);
-          outgoingLight*=tint;
-          outgoingLight+=vec3(.002,.003,.006);
-          #include <opaque_fragment>
-        `)
-    }
-  })
   const metal = finishes()
   writingDesk(desk, metal)
   readingLamp(desk, metal)
   typewriter(desk, metal)
   telephone(desk, metal)
   archive(desk, metal)
+  const volume = indirect(scene,clock)
   const fly = moth(scene)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let last = -Infinity
-  return (now, dirty) => {
+  function draw(now, dirty) {
     if (!dirty && (reduced.matches || now-last < 1000/30-1)) return false
+    if (dirty) for (const light of [edge,lamp,key]) light.shadow.needsUpdate = true
     last = now
     const t = clock.value = reduced.matches ? 0 : now*.001
     fly(t)
     const flame = 1 + .022*Math.sin(2.1*t) + .013*Math.sin(4.7*t)
-    lamp.intensity = 132000 * flame
+    lamp.intensity = 215000 * flame
     glow.material.opacity = .74 * flame
     return true
   }
+  function dispose() {
+    volume.dispose()
+    edge.shadow.dispose()
+    lamp.shadow.dispose()
+  }
+  return {draw, dispose}
 }
