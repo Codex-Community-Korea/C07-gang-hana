@@ -1535,6 +1535,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     get paused() {
       return paused
     },
+    get onTitle() {
+      return state === 'title'
+    },
     get folioCovered() {
       return !!folio && !folio.inspecting && folio.state.angle > 0.18
     },

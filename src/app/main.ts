@@ -8,6 +8,8 @@ import { play } from './play'
 import { dressJournal } from '../presentation/folio/carried'
 import { interfaceShell } from '../presentation/ui'
 import { loadPrint } from '../presentation/stock'
+import { stock } from '../presentation/folio/materials'
+import { titleScreen } from '../presentation/title/title'
 import { papers } from '../scenes/train/papers'
 import { memory } from '../scenes/study/memory'
 import { baggage } from '../scenes/train/baggage'
@@ -35,7 +37,12 @@ const travel = route()
 travel(0, 0)
 const sun = lightTrain(scene)
 async function begin() {
-  await Promise.all([textures, loadPrint(), lightField(), localVisibility(props)])
+  const params = new URLSearchParams(location.search)
+  const showTitle = !['cam', 'lab', 'timeline'].some((key) => params.has(key)) && params.get('hud') !== '0'
+  const [paperStock] = await Promise.all([
+    showTitle ? stock().catch(() => null) : null,
+    textures, loadPrint(), lightField(), localVisibility(props),
+  ])
   props.lamp.userData.bake = true
   await atlas.apply(room)
   await recall.mount()
@@ -67,6 +74,7 @@ async function begin() {
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
   const step = frameLoop(renderer, camera, world, game, travel, render)
+  let title = paperStock && titleScreen(renderer, paperStock)
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [
@@ -144,6 +152,12 @@ async function begin() {
     }
   }
   function draw(now: number) {
+    if (title) {
+      clock.last = now
+      if (game.onTitle) return title.draw()
+      title.dispose()
+      title = null
+    }
     const dt = clock.tick(now, game.paused || game.folioCovered)
     if (dt === null) return
     if (measure) {
