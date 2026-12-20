@@ -104,22 +104,6 @@ small,
   position: absolute;
   inset: 0;
 }
-#bar {
-  position: absolute;
-  right: 2vw;
-  top: 2.2vh;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-#bar button {
-  font-size: 18px;
-  font-style: italic;
-  text-shadow:
-    0 1px 4px #160e04,
-    0 0 12px #180b00,
-    0 1px 2px #0008;
-}
 kbd {
   font:
     12px Georgia,
@@ -343,9 +327,6 @@ kbd {
   #hint {
     display: none;
   }
-  #bar {
-    top: 1vh;
-  }
 }
 
 @font-face {
@@ -365,7 +346,6 @@ h1 {
 #splash button,
 #book button,
 #hint,
-#bar button,
 #actions button,
 #end button,
 #notice,
@@ -375,13 +355,8 @@ small,
   font-family: inherit;
 }
 #actions button,
-#bar button,
 #hint {
   font-size: clamp(14px, 1.15vw, 22px);
-}
-#bar {
-  padding: 6px 13px;
-  background: radial-gradient(ellipse, #180e0594, transparent 71%);
 }
 #actions h2 {
   font-size: clamp(19px, 1.65vw, 30px);

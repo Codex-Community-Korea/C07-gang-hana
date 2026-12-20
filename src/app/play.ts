@@ -216,10 +216,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   stage.add(rim)
   const small = () => innerWidth < 901 || innerWidth / innerHeight < 1.4 || innerHeight < 601
   const by = (i: string) => obj[i] as T.Object3D
-  const audio = () => {
-    snd.mute()
-    el('audio').innerHTML = (snd.muted ? '소리 꺼짐' : '소리 켜짐') + '<kbd>M</kbd>'
-  }
+  const audio = () => snd.mute()
   const tip = (msg: string) => {
     clearTimeout(timer)
     el('notice').innerText = msg
@@ -227,10 +224,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     timer = setTimeout(() => (el('notice').style.opacity = '0'), 3200)
   }
   const log = (item: string) => {
-    if (notes[item] && !discover.has(item)) {
-      discover.add(item)
-      tip('수첩에 기록함   ·   ' + ids[item])
-    }
+    if (notes[item]) discover.add(item)
   }
   let parentNote = false
   let folio: any = null,
@@ -559,14 +553,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
   }
   el('start').onclick = begin
-  el('notes').onclick = () => book('notes')
-  el('audio').onclick = audio
-  el('help').onclick = () => book('help')
-  const pauseKey = document.createElement('button')
-  pauseKey.id = 'pause'
-  pauseKey.innerHTML = '일시정지<kbd>P</kbd>'
-  pauseKey.onclick = pause
-  el('bar').insertBefore(pauseKey, el('help'))
   el('leaf').onclick = (e) => {
     if (e.target === el('leaf')) close()
   }
@@ -890,7 +876,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     snd.sound(id)
     if (id === 'bag' && open) {
       takeCard()
-      tip('명함을 뒤집어 보자.')
       return
     }
     if (id === 'journal') {

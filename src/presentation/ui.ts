@@ -88,13 +88,12 @@ export function interfaceShell() {
   overlay.innerHTML = `
  <section id="splash"><small>프롤로그 &nbsp; / &nbsp; 종착역까지</small><h1>VESTIGE</h1><div><button id="start" disabled>객실 준비 중</button><button id="fullStart" hidden>전체 화면으로 시작</button></div></section>
  <section id="hud" hidden>
- <header id="bar"><button id="notes">수첩<kbd>N</kbd></button><button id="audio">소리 켜짐<kbd>M</kbd></button><button id="help" aria-label="조작 안내">?</button></header>
- <p id="hint">마우스로 둘러보기 &nbsp; · &nbsp; 우클릭 또는 Esc로 돌아가기 &nbsp; · &nbsp; 클릭으로 조사 &nbsp; · &nbsp; W A S D로 일어서기</p>
+ <p id="hint">클릭으로 조사　·　N 수첩　·　P 일시정지</p>
  <i id="aim" hidden></i><span id="resume" hidden>클릭해서 둘러보기</span><span id="tag" hidden></span><section id="actions" hidden></section><p id="notice"></p>
  <div id="verso" class="translation"></div><div id="recto" class="translation"></div>
  </section>
  <section id="leaf" hidden><article id="book"></article></section>
- <section id="end" hidden><small>9월 14일 &nbsp; · &nbsp; 블레이크 저택</small><h2>문이 열린 동안</h2><div><button id="enterStudy">현장 조사 시작</button>　<button id="return">객실로 돌아가기</button></div><small>E 조사　·　Q 시간 조사　·　Tab 현장 목록　·　N 수첩　·　I 면담　·　V 결론</small></section>
+ <section id="end" hidden><small>9월 14일 &nbsp; · &nbsp; 블레이크 저택</small><h2>문이 열린 동안</h2><div><button id="enterStudy">현장 조사 시작</button>　<button id="return">객실로 돌아가기</button></div></section>
  <div id="veil" hidden></div>`
   document.body.append(overlay)
   if (new URLSearchParams(location.search).get('hud') === '0') overlay.hidden = true

@@ -385,22 +385,19 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     wind.draw(v, dt, !on)
     const key = id || pick(),
       name = exhibits.find((a) => a[0] === key)?.[1] || ''
-    write(title, id ? name + (observed ? '　·　기록함' : '') : '시간 조사')
+    write(title, id ? name : '시간 조사')
     write(focus, id ? '' : key ? 'E　' + name : '')
     write(
       help,
       id
         ? '휠　시계 돌리기　　 R　' +
-            (run ? '멈추기' : v === 0 ? '정방향 재생' : '자동 되감기') +
-            '　　 Z　' +
-            (assist ? '자유 시점' : '물건 보기') +
-            '　　 우클릭　놓기'
-        : 'E　붉은 물건 선택　　 1 ~ 4　물건 찾기　　 Q　시계 넣기',
+            (run ? '멈추기' : v === 0 ? '정방향 재생' : '자동 되감기')
+        : key ? '' : 'Q　시계 넣기',
     )
     if (id) {
       still += dt
-      title.style.opacity = observed ? '1' : String(1 - step(lifetime, 1.26, 2.06))
-      help.style.opacity = String(1 - 0.83 * step(still, 2.5, 3.45))
+      title.style.opacity = String(1 - step(lifetime, 1.26, 2.06))
+      help.style.opacity = String(1 - step(still, 2.5, 3.45))
     } else {
       title.style.opacity = '1'
       help.style.opacity = '1'

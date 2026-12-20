@@ -20,13 +20,6 @@
 #hud {
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #100701a3, transparent 14%);
-}
-#hud small {
-  position: absolute;
-  top: 4%;
-  left: 4%;
-  letter-spacing: 0.1em;
 }
 footer {
   position: absolute;

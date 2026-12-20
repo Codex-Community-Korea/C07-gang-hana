@@ -21,15 +21,13 @@ export function field(ctx) {
   root.innerHTML =
     '<style>' +
     css +
-    '</style><div id="hud" hidden><small></small><i id="sight"></i><div id="hit"></div><div id="objective"></div><footer></footer></div><div id="time" hidden><figure></figure><strong></strong><output></output><footer></footer></div><div id="modal"></div>'
+    '</style><div id="hud" hidden><i id="sight"></i><div id="hit"></div><div id="objective"></div></div><div id="time" hidden><figure></figure><strong></strong><output></output><footer></footer></div><div id="modal"></div>'
   document.body.append(host)
   const get = (id) => root.getElementById(id),
     hud = get('hud'),
     modal = get('modal')
   const hit = get('hit'),
-    objective = get('objective'),
-    label = hud.querySelector('small'),
-    foot = hud.querySelector('footer')
+    objective = get('objective')
   const fx = folioAudio(snd.muted, () => {})
   let mode = '',
     resume = false,
@@ -44,7 +42,6 @@ export function field(ctx) {
     arrived = false,
     finishCount = 0,
     phase = '',
-    message = '',
     life = 0,
     verifying = false
   const reportSheet = createReport(questions),
@@ -56,10 +53,6 @@ export function field(ctx) {
   const title = (s, t) => '<em>' + s + '</em><h2>' + t + '</h2>'
   const pages = (l, r) => '<div class="pages"><section>' + l + '</section><section>' + r + '</section></div>'
   const closeBtn = () => btn('back', '우클릭 / Esc　현장으로')
-  const tell = (t) => {
-    message = t
-    life = 3.45
-  }
   const speaker = () => fx.mute(snd.muted)
   const note = (id) => exhibits.find((x) => x[0] === id)
   function change(m) {
@@ -85,7 +78,7 @@ export function field(ctx) {
     else if (relock) ctx.lock()
   }
   function record(id) {
-    if (!seen.has(id)) tell('기록함　·　' + note(id)[1] + '　　V로 물증 검토')
+    if (seen.has(id)) return
     seen.add(id)
     fx.foley('write')
   }
@@ -536,7 +529,6 @@ export function field(ctx) {
     if (mode) return
     const item = target(x, y)
     if (item) inspect(item[0])
-    else tell('방 안 물건에 시선을 맞추거나 Tab으로 현장 목록을 열자.')
   }
   function key(k, active, room) {
     if (active && time.key(k)) return true
@@ -603,24 +595,10 @@ export function field(ctx) {
     get('sight').hidden = !active
     if (active) {
       const item = target()
-      show(
-        label,
-        '블레이크 저택　 /　 물증 ' +
-          exhibits.filter((q) => seen.has(q[0])).length +
-          ' / 6　　진술 ' +
-          heard.size +
-          ' / 6',
-      )
-      show(hit, item ? 'E　' + item[1] + (seen.has(item[0]) ? '　✓' : '') : '')
-      show(objective, life > 0 ? message : '')
-      show(
-        foot,
-        'WASD　이동　　E　조사　　Tab　현장 목록　　I　면담　　N　수첩　　T　진술록　　V　결론　　P　일시정지',
-      )
+      show(hit, item ? item[1] : '')
+      show(objective, '')
     } else {
-      show(label, '사건 종결　 /　 블레이크 사건')
       show(hit, '')
-      show(foot, '')
       show(
         objective,
         !ctx.letterRead()
