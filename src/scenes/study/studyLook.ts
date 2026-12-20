@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-export function studyLook(lens: T.PerspectiveCamera, door: T.Group) {
+export function studyLook(lens: T.PerspectiveCamera, door: T.Group, blocked: (x: number, z: number) => boolean) {
   const turn = new T.Euler(0, 0, 0, 'YXZ')
   const step = new T.Vector3(),
     up = new T.Vector3(0, 1, 0)
@@ -27,6 +27,7 @@ export function studyLook(lens: T.PerspectiveCamera, door: T.Group) {
     z < 2.64 &&
     Math.hypot(x - 1.892, z + 0.996) > 0.426 &&
     clear(x, z, door.rotation.y) &&
+    !blocked(x, z) &&
     !fixtures.some(([a, b, c, d]) => x > a - 0.157 && x < b + 0.157 && z > c - 0.157 && z < d + 0.157)
   let active = false,
     zoom = 1

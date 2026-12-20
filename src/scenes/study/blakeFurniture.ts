@@ -464,6 +464,7 @@ export function furnish(shell: Obj, kit) {
   ring(end, aged, 0, 0.711, 0, 0.331, 0.003).rotation.x = PI / 2
   light(end, 0.022, 0.714, -0.04)
   const desk = group(shell, -2.239, 0, -0.552)
+  desk.name = 'writingDesk'
   desk.rotation.y = PI / 2
   for (const s of [-1, 1]) {
     const x = s * 0.739

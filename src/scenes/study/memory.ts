@@ -15,6 +15,7 @@ import {
 } from '../../engine/geometry/kit'
 import { engraving } from '../../presentation/engraving'
 import { studyLook } from './studyLook'
+import { keepsakes } from './keepsakes'
 import { evidence } from './evidence'
 import { finishLettering } from '../train/writingSet'
 import { blakeHouse } from './blakeHouse'
@@ -73,6 +74,7 @@ export function memory() {
     study.add(light)
   }
   const props = evidence(study)
+  const personal = keepsakes(study, shell.getObjectByName('writingDesk'))
   for (const [x, z, w, d, angle, y] of [
     [-1.069, -1.667, 1.37, 1.11, 0.609, 0.0166],
     [1.214, -1.716, 1.38, 1.21, -0.834, 0.0166],
@@ -132,6 +134,7 @@ export function memory() {
   varying vec3 studyP;
   uniform sampler2D studyGrain;
   vec3 roomDirection(vec3 d){
+   if(NUM_RECT_AREA_LIGHTS==0) return d;
    vec3 boundary=mix(vec3(-3.6,.0,-3.),vec3(3.6,3.36,3.),step(vec3(0.),d));
    vec3 hit=(boundary-studyP)/(d+vec3(.000001));
    return normalize(studyP+d*max(.0,min(hit.x,min(hit.y,hit.z)))-vec3(.01,1.17,.172));
@@ -164,7 +167,7 @@ export function memory() {
           T.ShaderChunk.lights_fragment_begin
             .replace(
               'getDirectionalLightInfo( directionalLight, directLight );',
-              'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=westSun(studyP);',
+              'getDirectionalLightInfo( directionalLight, directLight ); if(NUM_RECT_AREA_LIGHTS>0) directLight.color*=westSun(studyP);',
             )
             .replace(
               'RE_Direct_RectArea( rectAreaLight,',
@@ -191,7 +194,7 @@ export function memory() {
   }
   const daylight = { value: 1.83 },
     reflected = { value: 11.8 }
-  const walk = studyLook(lens, props.door)
+  const walk = studyLook(lens, props.door, personal.blocks)
   const update = (aspect: number, time: number) => {
     if (walk.active) return
     lens.aspect = aspect
@@ -203,6 +206,7 @@ export function memory() {
   }
   async function mount() {
     finishLettering()
+    await personal.finish()
     const mats = new Map<T.Material, T.Material>()
     shell.traverse((o: any) => {
       if (!o.isMesh) return
@@ -330,5 +334,5 @@ export function memory() {
     c.putImageData(data, 0, 0)
     return a
   }
-  return { study, lens, print, mount, update, key, props, walk, daylight, reflected, ambient, lights }
+  return { study, lens, print, mount, update, key, props, personal, walk, daylight, reflected, ambient, lights }
 }
