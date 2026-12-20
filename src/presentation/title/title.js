@@ -33,7 +33,7 @@ export function titleScreen(renderer, img) {
   const smooth = T.MathUtils.smoothstep
   let dirty = true, page = 0, target = 0, last = 0, focusAfterTurn = false
   let approach = reduced.matches ? 1 : 0, departing = false
-  let focus = 1, hold = 1.45
+  let focus = 1, hold = 1.1
 
   function button(label) {
     const el = document.createElement('button')
@@ -168,7 +168,7 @@ export function titleScreen(renderer, img) {
     const close = departing ? Math.max(380,390/aspect) : Math.max(706,596/aspect)
     const height = T.MathUtils.lerp(far, close, f) + 105*lift
     const wide = 1-smooth(approach,0,1)
-    const span = Math.max(1710, 3300/Math.max(aspect,.6))
+    const span = portrait ? Math.max(1030,1030/aspect) : Math.max(1320, 2120/aspect)
     const d = T.MathUtils.lerp(height,span,wide) / (2*Math.tan(31*Math.PI/360))
     const x = T.MathUtils.lerp(portrait ? 251 : 0, 254, f)
     camera.fov = 31
@@ -178,7 +178,7 @@ export function titleScreen(renderer, img) {
       -d*(.53-.32*f+.14*lift+.151*wide),
       d*(.848+.115*f-.206*wide),
     )
-    camera.lookAt(x*(1-wide)+33*wide, 67-49*f+67*lift+87*wide, -14+68*wide)
+    camera.lookAt(x*(1-wide)+15*wide, 67-49*f+67*lift+153*wide, -14+68*wide)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -189,7 +189,7 @@ export function titleScreen(renderer, img) {
     last = now
     if (prefs && hold > 0) hold -= dt
     if (hold <= 0 && approach !== focus) {
-      const stride = reduced.matches ? 1 : dt / (target ? .68 : focus ? 3.05 : 1.65)
+      const stride = reduced.matches ? 1 : dt / (target ? .68 : focus ? 2.6 : 1.65)
       approach = focus ? Math.min(1,approach+stride) : Math.max(0,approach-stride)
       dirty = true
     }
