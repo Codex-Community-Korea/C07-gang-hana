@@ -9,6 +9,7 @@ import {
   wire,
   PI,
 } from '../engine/geometry/kit'
+import { collapse } from '../cases/blake/motion'
 import { fall, bladeAt } from './trace'
 const V = T.Vector3,
   e = T.MathUtils.smoothstep
@@ -180,7 +181,7 @@ export function reconstruction(study, snd, outcome, drop) {
     knife && [1.26, 'zip'],
     [4.4, 'watch'],
     [5.59, 'door'],
-    withdrawal && [12.7, 'zip'],
+    withdrawal && [13.64, 'zip'],
     witness && [end, 'rise'],
   ].filter(Boolean)
   snd.sound('memory')
@@ -189,7 +190,7 @@ export function reconstruction(study, snd, outcome, drop) {
     const fallTime = Math.min(0.659, t * 0.117),
       slide = e(t, 6.3, 9.7)
     const q = slide > 0 ? 0.68 + slide * 0.32 : fallTime
-    const turn = e(fallTime, 0.22, 0.56),
+    const turn = collapse(fallTime),
       exit = e(t, 4.86, 8.31),
       bend = e(t, 10.6, 12.25),
       draw = e(t, 12.38, 14.48)
@@ -210,7 +211,7 @@ export function reconstruction(study, snd, outcome, drop) {
     }
     props.knife.visible = knife || (heardRose && t > 11.98) || (witness && t >= 15)
     props.poseDoor(props.firstContact * e(t, 5.44, 6.3) + (1 - props.firstContact) * slide)
-    bladeAt(props.knife, Math.min(fallTime, 0.6) + 0.4 * draw)
+    bladeAt(props.knife, Math.min(fallTime, 0.659) + 0.301 * draw)
     props.knife.updateMatrixWorld()
     handle.set(0, 0.065, 0).applyMatrix4(props.knife.matrixWorld)
     blake.body.position.set(1.751, 0.017 + 0.132 * turn, 0.563)

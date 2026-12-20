@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { ink } from './ink'
 import writing from './assets/Notes.woff2?inline'
+import { doorAt, events, slide } from '../../cases/blake/motion'
 import { bladeAt } from '../../gameplay/trace'
 const V = T.Vector3,
   { smoothstep: step, clamp } = T.MathUtils
@@ -165,15 +166,15 @@ function impression(scene, src) {
 }
 export const passages = {
   G: [
-    0.387,
+    events.impact,
     ['피 묻은 안경이 떨어졌다.', '잠시 뒤 옆으로 밀렸다.'],
     [2.474, 0.001, 0.648],
     1.041,
     [-Math.PI / 2, -Math.PI / 2, 0],
   ],
-  D: [0.72, ['서재 문이 안쪽으로 열렸다.'], [-0.022, 0.594, 0.561], 0.914, [0, -Math.PI / 2, 0]],
+  D: [events.contact, ['서재 문이 안쪽으로 열렸다.'], [-0.022, 0.594, 0.561], 0.914, [0, -Math.PI / 2, 0]],
   F: [
-    0.153,
+    events.stain,
     ['바닥에 떨어지기 전부터', '안경테에 피가 묻어 있었다.'],
     [2.474, 0.001, 0.648],
     1.073,
@@ -213,14 +214,14 @@ export function marginalia(study) {
       k = id === 'K'
     const other = ink.marked.has('G') && (!id || d),
       otherD = ink.marked.has('D') && (!id || g)
-    const gCut = g ? step(v, 0.68, 1) : f ? step(step(v, 0.4, 1), 0, 1) : 0
+    const gCut = g || f ? slide(v) : 0
     glasses(gCut, amt * (g || f ? 0.936 : other ? 0.56 : 0))
-    sweep(d ? v : 0, amt * (d ? 0.886 : otherD ? 0.624 : 0))
+    sweep(d ? doorAt(v, props.firstContact) : 0, amt * (d ? 0.886 : otherD ? 0.624 : 0))
     ghost(k ? amt * 0.59 * (1 - step(v, 0.3, 0.51)) : 0, (obj) => bladeAt(obj, 0.595))
-    air(g || f ? amt * 0.55 * (1 - step(v, f ? 0.182 : 0.38, f ? 0.371 : 0.52)) : 0, (obj) => {
+    air(g || f ? amt * 0.55 * (1 - step(v, 0.38, events.impact)) : 0, (obj) => {
       obj.position.copy(start)
       obj.rotation.set(0, -0.344, 0)
     })
-    stain(f ? amt * 0.447 * (1 - step(v, 0.032, 0.133)) : 0, (obj) => bladeAt(obj, 0.211))
+    stain(f ? amt * 0.447 * (1 - step(v, events.strike, events.stain)) : 0, (obj) => bladeAt(obj, 0.211))
   }
 }

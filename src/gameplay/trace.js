@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { collapse, events, flight, slide } from '../cases/blake/motion'
 import { group, box, surface, canvas, ball, wire, combine, wear, dark, old, PI } from '../engine/geometry/kit'
 const V = T.Vector3,
   mix = T.MathUtils.lerp,
@@ -6,38 +7,35 @@ const V = T.Vector3,
 const ink = new T.MeshStandardMaterial({ color: 0x4d100e, roughness: 0.37 })
 export const chest = new V(0.445, 0.271, 0.563)
 export function bladeAt(knife, t) {
-  const a = (ease(t, 0.22, 0.56) * PI) / 2
-  const lift = (1 - ease(t, 0.08, 0.204)) * 0.316 + ease(t, 0.68, 0.85) * 0.36
-  const h = 1.306,
-    offset = 0.254 + lift
+  const a = collapse(t) * PI / 2
+  const thrust = ease(t, 0.075, events.strike + 0.024)
+  const resistance = ease(t, events.strike, 0.208)
+  const pull = ease(t, 0.81, events.withdraw)
+  const retreat = ease(t, events.withdraw, 0.96)
+  const h = 1.306
+  const reach = 0.254 + 0.316 * (1 - thrust) - 0.015 * (thrust - resistance) + 0.29 * pull
+  const wrist = 0.09 * (1 - thrust) + 0.08 * (ease(t, 0.79, 0.832) - pull)
   knife.position.set(
-    0.445 + h - h * Math.sin(a) + offset * Math.cos(a),
-    h * Math.cos(a) + offset * Math.sin(a) + 0.017,
-    0.563,
+    1.751 - h * Math.sin(a) + reach * Math.cos(a) - 0.21 * retreat,
+    0.017 + h * Math.cos(a) + reach * Math.sin(a) + 0.09 * (1 - thrust) + 0.08 * Math.sin(PI * retreat),
+    0.563 + 0.052 * (1 - thrust) + 0.017 * pull + 0.23 * retreat,
   )
-  knife.rotation.set(0, 0, a - PI / 2)
-  knife.rotateY(PI * 0.419)
-  if (t > 0.84) {
-    const u = ease(t, 0.84, 1)
-    knife.position.x -= 0.2 * u
-    knife.position.z += 0.26 * u
-    knife.rotation.x = u * 0.79
-  }
+  knife.rotation.set(0.79 * retreat, 0, a - PI / 2 + wrist, 'XYZ')
+  knife.rotateY(PI * 0.419 + 0.18 * (pull - retreat))
 }
 export function fall(props, t) {
+  props.poseGlasses(slide(t))
+  const g = props.glasses
   if (t >= 0.68) {
-    props.poseGlasses(ease(t, 0.68, 1))
+    g.rotation.z = 0
     return
   }
-  props.poseGlasses(0)
-  const g = props.glasses,
-    p = g.position
-  const f = ease(t, 0.24, 0.52)
-  p.x = mix(2.39, p.x, f)
-  p.z = mix(0.55, p.z, f)
-  p.y = 1.611 * (1 - f * f) + (t > 0.52 && t < 0.6 ? 0.041 * Math.sin((PI * (t - 0.52)) / 0.08) : 0)
-  g.rotation.y = mix(-0.06, -0.344, f)
-  g.rotation.z = -0.314 * (1 - f)
+  const { travel, height, roll, yaw } = flight(t)
+  g.position.x = mix(2.39, g.position.x, travel)
+  g.position.z = mix(0.55, g.position.z, travel)
+  g.position.y = height
+  g.rotation.y = yaw
+  g.rotation.z = roll
 }
 export function knifeStand(study) {
   const { props, study: scene } = study,

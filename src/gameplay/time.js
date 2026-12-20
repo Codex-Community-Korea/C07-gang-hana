@@ -3,6 +3,7 @@ import * as T from 'three'
 import { ink } from '../presentation/folio/ink'
 import { chronometer } from '../presentation/folio/chronometer'
 import { marginalia, passages } from '../presentation/folio/marginalia'
+import { doorAt, events } from '../cases/blake/motion'
 import { bladeAt, fall } from './trace'
 import { exhibits } from '../cases/blake/proof'
 const { clamp, smoothstep: step, lerp } = T.MathUtils,
@@ -200,16 +201,16 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     p.glasses.visible = !d
     pin.intensity = 0
     if (g || f) {
-      const t = g ? v : v < 0.4 ? 0.248 + (v / 0.4) * 0.3 : 0.68 + 0.32 * step(v, 0.4, 1)
+      const t = v
       fall(p, t)
-      for (const shadow of shadows) shadow.visible = t >= 0.514
+      for (const shadow of shadows) shadow.visible = t >= events.impact
       const a = p.glasses.position
       if (f) {
         const contact = p.glasses.localToWorld(new V(0.0001, 0.001, -0.031))
-        drop.visible = true
+        drop.visible = v >= events.strike
         drop.scale.setScalar(0.0072)
-        drop.position.copy(contact).lerp(world.set(1.965, 1.314, 0.56), 1 - step(v, 0.01, 0.122))
-        p.stains.visible = v > 0.402
+        drop.position.copy(contact).lerp(world.set(1.965, 1.314, 0.56), 1 - step(v, events.strike, events.stain))
+        p.stains.visible = v >= events.impact
       }
       const air = 1 - step(t, 0.368, 0.623)
       eye.set(1.764, 1.013, -0.562).lerp(world.set(0.918, 1.695, -0.459), air)
@@ -219,14 +220,14 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       if (assist) frame(eye, aim, 44 + air * 13)
     }
     if (d) {
-      p.poseDoor(v)
+      p.poseDoor(doorAt(v, p.firstContact))
       eye.set(1.502, 1.092, -0.75)
       aim.set(2.899, 0.34, 0.137)
       if (assist) frame(eye, aim, 47)
     }
     if (k) {
       const blade = p.knife
-      const pull = 1 - step(v, 0.921, 1)
+      const pull = 1 - step(v, 0.951, 1)
       bladeAt(blade, v)
       blade.position.lerp(homeKnife.position, 1 - pull)
       blade.quaternion.slerp(homeKnife.quaternion, 1 - pull)
@@ -391,7 +392,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
         discovery.hidden = false
       }
       pose(dt)
-      const beats = { K: [0.68, 0.22], G: [0.68, 0.52], D: [p.firstContact], F: [0.4, 0.122] }[id]
+      const beats = { K: [events.withdraw, events.strike], G: [events.contact, events.impact], D: [events.contact], F: [events.impact, events.stain] }[id]
       if (beats.some((b) => last >= b && v < b)) {
         fx.foley('pin')
         snd.note(id === 'K' ? 169 : 1194, 0.24, 0.084, 0, 0.32, 'triangle', 83)
