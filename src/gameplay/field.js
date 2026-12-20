@@ -10,6 +10,7 @@ import { evidenceMarkers } from '../scenes/study/markers'
 import { knifeStand } from './trace'
 import { handleInspection, inHand } from './inspection'
 import { temporal } from './time'
+import { studySound } from './studySound'
 import { folioAudio } from '../presentation/folio/sound'
 import { text, exhibits } from '../cases/blake/proof'
 import { reconstruction } from './resolution'
@@ -50,7 +51,9 @@ export function field(ctx) {
     objective = get('objective'),
     tools = get('tools'),
     timeLabel = get('time').querySelector('output')
+  const sounds = studySound(snd)
   const fx = folioAudio(snd.muted, () => {})
+  let muted = snd.muted
   let mode = '',
     resume = false,
     cleanup,
@@ -71,7 +74,6 @@ export function field(ctx) {
   }
   const title = (s, t) => '<em>' + s + '</em><h2>' + t + '</h2>'
   const pages = (l, r) => '<div class="pages"><section>' + l + '</section><section>' + r + '</section></div>'
-  const speaker = () => fx.mute(snd.muted)
   const medical = ['medical', '검시서']
   const note = (id) => (id === 'medical' ? medical : exhibits.find((x) => x[0] === id))
   function change(m) {
@@ -87,7 +89,6 @@ export function field(ctx) {
     host.dataset.inquiry = m
     modal.replaceChildren()
     modal.scrollTop = 0
-    speaker()
   }
   function leave() {
     const relock = resume
@@ -120,11 +121,18 @@ export function field(ctx) {
   const lamp = new T.PointLight(0xffecca, 0, 2.12)
   study.study.add(lamp)
   const time = temporal(ctx, root, tray, timepiece, record, fx, target, lamp)
+  let hingeMoving = false
+  const doorPan = () => clamp(props.door.localToWorld(v.set(0, 1.085, 1.05)).project(lens).x, -0.72, 0.72)
   function swing(dt) {
     if (opening === destination) return
     const next = T.MathUtils.damp(opening, destination, 5, Math.min(dt, 0.045))
     const amount = Math.abs(next - destination) < 0.002 ? destination : next
     if (!study.walk.clearDoor(amount)) return
+    if (!hingeMoving && amount !== opening) {
+      hingeMoving = true
+      sounds.play('open', !destination, doorPan())
+    }
+    if (opening > 0.027 && amount <= 0.027) sounds.play('latch', false, doorPan())
     opening = amount
     props.poseDoor(opening)
     props.door.updateMatrixWorld()
@@ -134,13 +142,14 @@ export function field(ctx) {
     if ((!keepsake && !note(id)) || solved) return
     lesson.inspect(id)
     change(id)
-    fx.foley('rustle')
     const saved = lens.clone()
     const bank = id === 'A'
     const exam = id === 'medical'
     const paper = bank || id === 'L' || exam || !!keepsake?.lines
     const lines = keepsake?.lines ?? (exam ? text.K : text[id])?.slice(1)
     const fixed = id === 'D' || id === 'F'
+    if (paper) fx.foley('rustle')
+    else if (!fixed) sounds.play(id)
     const source = marks[id]
     const closeUp = saved.clone()
     let approach = 0
@@ -187,7 +196,8 @@ export function field(ctx) {
       else if (k === 'start' || k === 'save') {
         if (hand) {
           hand.flip()
-          fx.foley('turn')
+          if (paper) fx.foley('turn')
+          else sounds.play(id, false, 0, true)
         } else if (bank && !pulling) {
           pulling = true
           start.hidden = true
@@ -295,7 +305,6 @@ export function field(ctx) {
   }
   function replay(relock) {
     if (!reportSheet.sealed || solved) return
-    snd.sound('memory')
     solved = true
     finishCount++
     change('replay')
@@ -398,7 +407,7 @@ export function field(ctx) {
   }
   function revealGlasses() {
     destination = 0
-    snd.sound('door')
+    hingeMoving = false
     lesson.reveal()
   }
   function pick(x, y) {
@@ -418,10 +427,10 @@ export function field(ctx) {
     if (lesson.guided && item?.[0] !== 'G') return
     if (item === personal.drawer) {
       personal.toggle()
-      snd.sound('drawer')
+      if (!snd.muted) snd.sound('drawer')
     } else if (item === handle) {
       destination = 1 - destination
-      snd.sound('door')
+      hingeMoving = false
     } else if (item) inspect(item[0])
   }
   function key(k, active, room) {
@@ -496,6 +505,10 @@ export function field(ctx) {
     return false
   }
   function tick(dt, visible, active, room) {
+    if (muted !== snd.muted) {
+      muted = snd.muted
+      fx.mute(muted)
+    }
     if (route) {
       route.step(dt, visible)
       sceneTime = route.elapsed

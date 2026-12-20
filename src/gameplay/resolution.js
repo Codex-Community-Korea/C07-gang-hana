@@ -9,7 +9,8 @@ import {
   wire,
   PI,
 } from '../engine/geometry/kit'
-import { collapse } from '../cases/blake/motion'
+import { collapse, events } from '../cases/blake/motion'
+import { studySound } from './studySound'
 import { fall, bladeAt } from './trace'
 const V = T.Vector3,
   e = T.MathUtils.smoothstep
@@ -176,15 +177,21 @@ export function reconstruction(study, snd, outcome, drop) {
   props.glasses.traverse((o) => {
     if (o.material?.isMeshBasicMaterial && o.material.polygonOffset) shadows.push(o)
   })
+  const sounds = studySound(snd)
   let beat = 0
   const cues = [
-    knife && [1.26, 'zip'],
-    [4.4, 'watch'],
-    [5.59, 'door'],
-    withdrawal && [13.64, 'zip'],
-    witness && [end, 'rise'],
+    knife && [events.strike / 0.117, 'strike', 0.08],
+    blood && [1.94, 'stain', 0.13],
+    [events.impact / 0.117, 'impact', 0.07],
+    [5.44, 'open', 0.24],
+    [6.3, 'contact', 0.08],
+    [8.84, 'step', 0.21],
+    [9.69, 'step', 0.1],
+    [10.53, 'step', -0.05],
+    withdrawal && [13.85, 'withdraw', -0.08],
+    witness && [15, 'step', 0.29],
   ].filter(Boolean)
-  snd.sound('memory')
+  if (!snd.muted) snd.sound('memory')
   function step(time) {
     const t = !withdrawal && witness && time >= end ? time + 3 : time
     const fallTime = Math.min(0.659, t * 0.117),
@@ -194,7 +201,10 @@ export function reconstruction(study, snd, outcome, drop) {
       exit = e(t, 4.86, 8.31),
       bend = e(t, 10.6, 12.25),
       draw = e(t, 12.38, 14.48)
-    if (beat < cues.length && t >= cues[beat][0]) snd.sound(cues[beat++][1])
+    while (beat < cues.length && t >= cues[beat][0]) {
+      const [at, action, pan] = cues[beat++]
+      if (t - at < 0.25) sounds.play(action, false, pan)
+    }
     if (slide > 0) props.poseGlasses(slide)
     else fall(props, fallTime)
     shadows.forEach((o) => (o.visible = q >= 0.52))

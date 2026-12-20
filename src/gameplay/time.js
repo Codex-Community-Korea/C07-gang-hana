@@ -5,6 +5,7 @@ import { chronometer } from '../presentation/folio/chronometer'
 import { marginalia, passages } from '../presentation/folio/marginalia'
 import { doorAt, events } from '../cases/blake/motion'
 import { bladeAt, fall } from './trace'
+import { studySound } from './studySound'
 import { exhibits } from '../cases/blake/proof'
 const { clamp, smoothstep: step, lerp } = T.MathUtils,
   V = T.Vector3
@@ -107,10 +108,13 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     tock = 0,
     last = 1
   let doorAngle = 0
+  const sounds = studySound(snd)
   const drop = tray.drop
+  let nextTick = 0
   ink.objects = { ...point, drop }
   ink.marked = traced
   function hear() {
+    if (snd.muted) return
     snd.sound('watch')
     snd.note(270, 0.23, 0.155, 0.118, -0.62, 'sine', 73)
     snd.note(710, 0.49, 0.12, 0.167, -0.46, 'noise', 115)
@@ -128,7 +132,13 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       (n) => {
         if (id) adjust(n)
       },
-      fx,
+      {
+        foley(type) {
+          if (snd.muted || !id || ctx.narrator.active || age < nextTick) return
+          nextTick = age + 0.105
+          fx.foley(type)
+        },
+      },
     )
   }
   async function warmup() {
@@ -141,7 +151,6 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     on = true
     age = 0
     gripped = false
-    fx.mute(snd.muted)
     snd.fade(0.002)
     hear()
     prepare()
@@ -149,12 +158,12 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     wind.raise()
     area.hidden = false
     dial.style.opacity = '1'
-    tock = 0
+    nextTick = tock = 0
   }
   function lower(immediate = false) {
     if (id) release()
     bookmark = 1
-    if (on && !immediate) snd.sound('watch')
+    if (on && !immediate && !snd.muted) snd.sound('watch')
     if (on) snd.fade(0.02)
     on = false
     if (immediate) {
@@ -404,7 +413,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       return
     }
     area.style.opacity = String(step(ink.amount, 0.015, 0.48))
-    if (on && age > tock) {
+    if (on && !snd.muted && !ctx.narrator.active && age > tock && (!id || (v === target && !run))) {
       tock = age + 1
       snd.note(1751, 0.037, 0.032, 0, -0.57, 'noise', 412)
     }
@@ -430,15 +439,11 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
           if (event.source !== id || !event.dot.hidden) continue
           if (event.at < Math.min(last, v) || event.at > Math.max(last, v)) continue
           event.dot.hidden = false
-          fx.foley('write')
+          nextTick = age + 0.125
         }
       }
       pose(dt)
-      const beats = { K: [events.withdraw, events.strike], G: [events.contact, events.impact], D: [events.contact], F: [events.impact, events.stain] }[id]
-      if (beats.some((b) => last >= b && v < b)) {
-        fx.foley('pin')
-        snd.note(id === 'K' ? 169 : 1194, 0.24, 0.084, 0, 0.32, 'triangle', 83)
-      }
+      sounds.scrub(id, last, v, Math.abs(v - last) > dt * 0.52)
       if (v === 0 && !target && run <= 0) {
         run = 0
         direction = 1
