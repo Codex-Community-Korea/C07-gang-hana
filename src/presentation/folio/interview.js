@@ -110,6 +110,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       sound.pause()
       sound = null
     }
+    fx.speech(false)
     voice.hidden = true
   }
   function label(id, t) {
@@ -126,7 +127,10 @@ export function visit(study, initial, heard, seen, muted, complete) {
       if (clip !== sound) return
       sound = null
       if (next) next()
-      else label('speak', '다시 듣기')
+      else {
+        fx.speech(false)
+        label('speak', '다시 듣기')
+      }
     }
     play()
   }
@@ -135,9 +139,11 @@ export function visit(study, initial, heard, seen, muted, complete) {
     if (!sound) return say(active < 0 ? greetingCues[who.id] : answers[who.id + active])
     if (!sound.paused) {
       sound.pause()
+      fx.speech(false)
       label('speak', '계속 듣기')
       return
     }
+    fx.speech(true)
     voice.hidden = false
     label('pause', '잠시 멈춤')
     const clip = sound
@@ -199,7 +205,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       last = who.id
     }
     stamp(i)
-    if (fresh) fx.foley('write')
+    fx.foley(fresh ? 'write' : 'rustle')
     select(i)
     if (muted) return subtitle()
     subtitle(true)
@@ -212,6 +218,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     stop()
     active = -1
     who = witnesses.find((w) => w.id === id)
+    fx.foley(who ? 'lift' : 'rustle')
     panel.dataset.vestigeInterview = who?.id || 'hall'
     q('section').hidden = !!who
     q('#stage').hidden = q('#list').hidden = !who
@@ -252,16 +259,12 @@ export function visit(study, initial, heard, seen, muted, complete) {
       }
       b.onclick = () => {
         if (who) ask(i)
-        else {
-          fx.foley('turn')
-          present(w.id)
-        }
+        else present(w.id)
       }
-      b.onpointerenter = () => {
+      b.onpointerenter = b.onfocus = () => {
         if (point !== i) fx.foley('tick')
         select(i)
       }
-      b.onfocus = () => select(i)
       entrance(b, who ? '1.85em 0' : '0 2.8em', who ? 270 : 470, 65 * i)
     })
     position()

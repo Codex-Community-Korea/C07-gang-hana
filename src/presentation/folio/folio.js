@@ -484,6 +484,7 @@ function build(frame, img, options, shared = false) {
     s.cancel()
     s.view = id
     if (s.page) turn(0)
+    else audio.foley('lift')
     pageFocus = 1
     dirty = true
     wake()
@@ -492,7 +493,7 @@ function build(frame, img, options, shared = false) {
     const owner = s.identifying
     if (s.conclude()) {
       audio.stop()
-      audio.foley('write')
+      if (!owner) audio.foley('write')
       dropAt = t
       hover = keyboard = ''
       if (owner) {
@@ -521,6 +522,7 @@ function build(frame, img, options, shared = false) {
     frame.lift(true)
     visit(options.study, id, s.heard, s.seen, s.muted, (last) => {
       if (!s.selected && last) s.view = last
+      audio.foley('place')
       inspecting = false
       frame.lift(false)
       dirty = true
@@ -548,6 +550,7 @@ function build(frame, img, options, shared = false) {
       options.study,
       id,
       (seen) => {
+        audio.foley('place')
         if (seen) s.seen.add(id)
         if (!s.selected && seen) s.view = id
         else if (!seen && s.missing(s.view)) s.view = ['G', 'D', 'M', 'B'].find((id) => !s.missing(id)) || 'G'
@@ -564,6 +567,8 @@ function build(frame, img, options, shared = false) {
     if (id === 'conclusion') return toReport()
     if (s.page === 3 && !['corner', 'board', 'ledger', 'statements'].includes(id)) {
       audio.stop()
+      const selected = report.selected
+      const category = report.category
       report.choose(id)
       if (id === 'seal' && report.error) {
         const cue = reportVoice(report.snapshot(), report.cards)
@@ -574,10 +579,15 @@ function build(frame, img, options, shared = false) {
       }
       if (report.sealed) {
         stamped = t
-        audio.foley('land')
+        audio.foley('seal')
         bar.hidden = true
       } else {
-        audio.foley(report.error ? 'snap' : id.startsWith('slot:') ? 'pin' : 'rustle')
+        if (id === 'seal' || id === 'review') audio.foley(report.error ? 'snap' : 'place')
+        else if (id === 'revise' || category !== report.category) audio.foley('rustle')
+        else if (selected !== report.selected) {
+          if (report.selected || id === 'remove') audio.foley('lift')
+          else audio.foley('place')
+        }
         if (narrow) {
           if (id.startsWith('card:') && report.selected) pageFocus = 1
           if ((id.startsWith('slot:') && !report.selected) || id === 'remove') pageFocus = 0
@@ -662,12 +672,14 @@ function build(frame, img, options, shared = false) {
       s.pick(s.view)
       pageFocus = 0
       audio.foley('pin')
-    } else if (id === 'undo' || id === 'keep') s.retract = id === 'undo'
-    else if (id === 'delete') {
+    } else if (id === 'undo' || id === 'keep') {
+      s.retract = id === 'undo'
+      audio.foley(s.retract ? 'lift' : 'place')
+    } else if (id === 'delete') {
       s.undo()
       s.retract = false
       options.onChange?.(s.count)
-      audio.foley('snap')
+      audio.foley('erase')
     } else if (id.startsWith('inspect')) goto(id.slice(7))
     else if (id.startsWith('read')) {
       willRead = id.slice(4)
@@ -704,7 +716,7 @@ function build(frame, img, options, shared = false) {
     closing = true
     drag = null
     audio.stop()
-    audio.foley('cover')
+    audio.foley(reduced ? 'land' : 'cover')
     bar.hidden = true
     signal.hidden = true
     options.onDismiss?.()
@@ -727,6 +739,7 @@ function build(frame, img, options, shared = false) {
       audio.stop()
       releaseTurn()
       report.refresh()
+      audio.foley('place')
       dirty = true
       wake()
       return
@@ -764,7 +777,6 @@ function build(frame, img, options, shared = false) {
     if (grip) {
       s.note = ''
       canvas.style.cursor = 'grabbing'
-      audio.foley('pin')
     }
     if (id === 'sweep') {
       auto = 0
@@ -776,10 +788,8 @@ function build(frame, img, options, shared = false) {
         paintDrag(floating, img, report.cards[item], item)
         carried.material.map.needsUpdate = true
         drag.item = item
-        audio.foley('rustle')
       }
     }
-    if (cards[id]) audio.foley('rustle')
   }
   function move(e) {
     if (loupe.held) {
@@ -799,7 +809,11 @@ function build(frame, img, options, shared = false) {
     if (inspecting || angle < 1 || moving || closing || stamped) return
     const id = cast(e)
     if (drag) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) {
+        drag.moved = true
+        if (drag.item || cards[drag.id] || drag.grip) audio.foley('lift')
+        else if (drag.id === 'sweep') audio.foley('rustle')
+      }
       if (drag.item && drag.moved) {
         if (!carried.visible) dirty = true
         carried.position.copy(point)
@@ -875,7 +889,7 @@ function build(frame, img, options, shared = false) {
       canvas.style.cursor = 'default'
       const to = id.startsWith('slot:') && point.x < 0 ? 'remove' : dest
       const placed = report.move(id, to)
-      audio.foley(placed ? 'pin' : 'snap')
+      audio.foley(placed ? 'place' : 'snap')
       dirty = true
       wake()
       return
@@ -1157,6 +1171,7 @@ function build(frame, img, options, shared = false) {
       }
       if (!manual && (flip === 0 || flip === 1)) {
         moving = false
+        if (!closing) audio.foley('place')
         dirty = true
       }
     }
