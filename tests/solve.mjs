@@ -384,6 +384,10 @@ try {
   await reportReady()
   await shot('report')
   const dragCard = async (id, slot) => {
+    await test(
+      ([id, slot]) => !!window.folioPoint('card:' + id) && !!window.folioPoint('slot:' + slot),
+      [id, slot],
+    )
     const [from, to] = await p.evaluate(
       ([id, slot]) => [window.folioPoint('card:' + id), window.folioPoint('slot:' + slot)],
       [id, slot],
@@ -406,8 +410,9 @@ try {
     await dragCard('L', 'motiveB')
   }
   await fol('review')
-  assert((await read()).folio.reviewing)
+  await test(() => window.audit().folio?.reviewing)
   await fol('seal')
+  await test(() => !!window.audit().folio?.error)
   a = await read()
   assert(!a.inquiry.solved && a.folio.error)
   await shot('retry')

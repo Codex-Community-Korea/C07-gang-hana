@@ -72,12 +72,12 @@ function build(frame, img, options) {
     wake()
   }
   const report = options.report
-  const floating = report ? paint(210, 72, 2) : null
+  const floating = report ? paint(236, 182, 2) : null
   const carried = report
     ? plane(
         front,
-        210,
-        72,
+        236,
+        182,
         new T.MeshBasicMaterial({
           map: tex(floating),
           transparent: true,
@@ -198,7 +198,8 @@ function build(frame, img, options) {
     const pageStock = isLeft ? left : right
     if (page === 3) {
       c.drawImage(pageStock, 0, 0, W, H)
-      verdictPage(c, img, report, hot, apply, isLeft, stamped ? Math.max(0.001, t - stamped) : 0)
+      const item = drag?.moved ? drag.item : null
+      verdictPage(c, img, report, hot, apply, isLeft, stamped ? Math.max(0.001, t - stamped) : 0, item)
     } else if (page === 2) transcript(c, img, pageStock, s, hot, apply, isLeft)
     else if (page === 1) ledger(c, img, pageStock, s, hot, apply, isLeft)
     else if (isLeft) index(c, pageStock, s)
@@ -268,7 +269,7 @@ function build(frame, img, options) {
     }
     controls = [...(!trip && !s.page ? s.available : []), ...actionRects.map((a) => a.id)]
     dirty = false
-    frame.status(trip ? null : s, hot, narrow, pageFocus, zoom, drag?.moved ? drag.id : '')
+    frame.status(trip ? null : s, narrow, pageFocus, zoom)
   }
   function cast(e) {
     lastEvent = e
@@ -302,7 +303,7 @@ function build(frame, img, options) {
       hover = id
       keyboard = ''
       if ((before && !cards[before]) || (id && !cards[id])) dirty = true
-      else frame.status(trip ? null : s, id, narrow, pageFocus, zoom, drag?.moved ? drag.id : '')
+      else frame.status(trip ? null : s, narrow, pageFocus, zoom)
       canvas.style.cursor =
         id === 'sweep' ||
         id === 'corner' ||
@@ -724,12 +725,13 @@ function build(frame, img, options) {
     if (drag) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true
       if (drag.item && drag.moved) {
+        if (!carried.visible) dirty = true
         carried.position.copy(point)
         carried.position.z = 23
         carried.visible = true
         if (narrow && e.clientX > innerWidth * 0.87) pageFocus = 1
         if (narrow && e.clientX < innerWidth * 0.13) pageFocus = 0
-        cue(id)
+        cue(id.startsWith('slot:') ? id : '')
         canvas.style.cursor = 'grabbing'
         return
       }
@@ -766,7 +768,11 @@ function build(frame, img, options) {
     cue(id)
   }
   function releaseTurn() {
-    if (carried) carried.visible = false
+    if (carried?.visible) {
+      carried.visible = false
+      canvas.style.cursor = 'default'
+      dirty = true
+    }
     if (s.mark) {
       s.mark = null
       dirty = true
@@ -1083,7 +1089,7 @@ function build(frame, img, options) {
     }
     if (angle === 1 && prior !== 1) {
       frame.show()
-      frame.status(trip ? null : s, hover, narrow, pageFocus)
+      frame.status(trip ? null : s, narrow, pageFocus)
     }
     if (closing) frame.fade(angle)
     if (angle < 1 || optical || closing || changing || (moving && !manual) || auto || adjusting) wake()

@@ -84,10 +84,11 @@ export function mount(options) {
     signal,
     shade,
     help,
-    status(s, _id, narrow, focus, zoom) {
+    status(s, narrow, focus, zoom) {
       if (zoom !== undefined) magnified = zoom > 1
       const busy = s?.selected
-      signal.textContent = s?.page === 3 ? options.report.error : s?.note || ''
+      const feedback = s?.page === 3 ? options.report.error : s?.note || ''
+      if (signal.textContent !== feedback) signal.textContent = feedback
       get('#back').hidden = !busy && !s?.page
       get('#flip').hidden = !s
       get('#transcript').hidden = !s?.heard || s.page === 2

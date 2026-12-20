@@ -150,8 +150,9 @@ function slip(c, img, id, entry, x, y, w, h, active, photo = false, pinned = fal
 }
 
 export function paintDrag(c, img, entry, id) {
-  c.clearRect(0, 0, 210, 72)
-  if (entry) slip(c, img, id, entry, 6, 8, 198, 58, true)
+  c.clearRect(0, 0, 236, 182)
+  if (entry.kind === '인물') slip(c, img, id, entry, 51, 21, 134, 142, true, true)
+  else slip(c, img, id, entry, 19, 64, 198, 58, true)
 }
 
 function socket(c, x, y, w, h, on, portrait) {
@@ -210,11 +211,11 @@ function circle(c, x, y, w, h) {
   c.restore()
 }
 
-export function verdictPage(c, img, sheet, hot, action, left, stamp) {
+export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
   const cards = sheet.cards,
     placed = sheet.snapshot()
-  const selected = sheet.card(sheet.selected)
-  const focused = cards[sheet.card(hot) || selected]
+  const selected = held || sheet.card(sheet.selected)
+  const focused = cards[held || sheet.card(hot) || selected]
   const used = Object.values(placed)
   text(c, left ? '사건 기록' : '최종 보고서', 254, 66, 29, ink, 'center', 'FolioKR', 2)
   flourish(c, 254, 82, 192)
@@ -225,8 +226,9 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp) {
         source = 'card:' + id
       const active = hot === source || selected === id
       if (!sheet.reviewing) action(source, x, y, 134, 142)
-      slip(c, img, id, cards[id], x, y, 134, 142, active, true, true)
-      if (used.includes(id)) circle(c, x + 67, y + 126, 61, 20)
+      if (held === id) socket(c, x, y, 134, 142, false, true)
+      else slip(c, img, id, cards[id], x, y, 134, 142, active, true, true)
+      if (held !== id && used.includes(id)) circle(c, x + 67, y + 126, 61, 20)
     }
     for (const [i, kind] of categories.entries()) {
       const x = 45 + i * 139,
@@ -252,7 +254,8 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp) {
       c.save()
       c.translate(x, y - (active ? 5 : 0))
       c.rotate([-0.1, 0.06, -0.07, 0.08, -0.03, 0.095][i])
-      if (used.includes(id) && !active) c.globalAlpha = 0.76
+      if (held === id) c.globalAlpha = 0.38
+      else if (used.includes(id) && !active) c.globalAlpha = 0.76
       const entry = cards[id]
       if (entry.kind === '추론') c.scale(1.24, 1.24)
       c.scale(1.45, 1.4)
@@ -304,7 +307,7 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp) {
       active = hot === key || sheet.selected === key
     const [x, y, w, h] = rects[i]
     if (!sheet.reviewing) action(key, x, y, w, h)
-    if (id) {
+    if (id && id !== held) {
       const person = i === 0 && cards[id].kind === '인물'
       if (i === 0 && !person) {
         socket(c, x, y, w, h, active, false)
@@ -328,7 +331,10 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp) {
     wax(c, 418, 553 - (hot === 'seal' ? 4 : 0), hot === 'seal')
     text(c, '인장 찍기', 366, 561, 18, rust, 'right')
   } else {
-    if (selected && used.includes(selected)) button('remove', '빼기', 48, 96)
+    if (selected && !held) {
+      if (used.includes(selected)) button('remove', '빼기', 48, 96)
+      else if (!sheet.error) slip(c, img, selected, cards[selected], 44, 537, 199, 56, true)
+    }
     if (sheet.ready) button('review', '결론 검토', 296, 154, true)
     else button('ledger', '추론 기록', 296, 154, true)
   }
