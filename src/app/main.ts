@@ -1,6 +1,7 @@
 import { interiors } from '../engine/render/interiors'
 import { Clock } from './clock'
 import { frameLoop } from './frame'
+import { firstFrames } from './firstFrames'
 import { fitCushion } from '../scenes/train/cushion'
 import { localVisibility } from '../engine/render/cavity'
 import { grading, defaults } from '../engine/render/grade'
@@ -56,7 +57,7 @@ async function begin() {
   const [lighting] = await Promise.all([lightingData, texturesReady(), lightField(), localVisibility(props), carpet])
   props.lamp.userData.bake = true
   await checkpoint(74)
-  await Promise.all([atlas.apply(room), recall.mount()])
+  const [, returnMap] = await Promise.all([atlas.apply(room), recall.mount()])
   await checkpoint(83)
   const setView = configureLens(camera)
   setView(cameras.hero)
@@ -93,20 +94,13 @@ async function begin() {
   const grade = grading(renderer, sun)
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
-  const step = frameLoop(renderer, camera, world, game, travel, render)
   if (title) {
     title.ready(game.preferences)
     title.draw(performance.now())
-    requestAnimationFrame(async () => {
-      try {
-        await render.prepare()
-        await render.prepare(recall)
-      } catch (error) {
-        console.warn('Shader warmup failed', error)
-      }
-    })
   }
   reveal()
+  const first = showTitle ? firstFrames(renderer, render, recall, returnMap, failed) : null
+  const step = frameLoop(renderer, camera, world, game, travel, first?.present ?? render)
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [
@@ -184,6 +178,10 @@ async function begin() {
     }
   }
   function draw(now: number) {
+    if (first?.waiting) {
+      clock.last = now
+      return
+    }
     if (title) {
       clock.last = now
       if (game.onTitle || title.departing) return title.draw(now)
@@ -223,8 +221,9 @@ async function begin() {
     }
   } else renderer.setAnimationLoop(draw)
 }
-begin().catch((error) => {
+function failed(error: unknown) {
   renderer.setAnimationLoop(null)
   console.error(error)
   unavailable('객실을 불러오지 못했습니다. 게임 파일이 온전히 저장됐는지 확인해 주세요.')
-})
+}
+begin().catch(failed)

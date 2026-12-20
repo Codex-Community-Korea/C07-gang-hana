@@ -74,3 +74,24 @@
   #boarding.reveal, #boarding .evidence, #boarding .evidence::before, #boarding .glint, #boarding .balance { animation: none }
   #boarding .minute, #boarding .elapsed { transition: none }
 }
+
+#boarding.transfer {
+  inset: auto 3vmin 3vmin auto;
+  width: clamp(82px, 12vmin, 176px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 3px 16px #080503a6;
+  pointer-events: none;
+}
+#boarding.transfer .evidence {
+  width: 244%;
+  left: 51%;
+  top: 49.8%;
+  animation: none;
+}
+#boarding.transfer .elapsed {
+  stroke-width: 15px;
+}
+#boarding.transfer.reveal {
+  animation-duration: .45s;
+}

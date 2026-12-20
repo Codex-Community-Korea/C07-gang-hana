@@ -18,6 +18,14 @@ export function reveal() {
   progress(100)
   dial.classList.add('reveal')
   const fade = dial.getAnimations()[0]
-  if (fade) fade.finished.then(() => { dial.hidden = true }, () => {})
+  if (fade) fade.finished.then(() => { if (dial.classList.contains('reveal')) dial.hidden = true }, () => {})
   else dial.hidden = true
+}
+
+export function transfer(value) {
+  const dial = document.getElementById('boarding')
+  if (!dial) return
+  dial.className = 'transfer'
+  progress(value)
+  dial.hidden = false
 }
