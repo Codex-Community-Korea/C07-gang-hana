@@ -88,29 +88,51 @@ function lines(c, phrase, x, y, w, size, spacing) {
   c.restore()
 }
 
+const pairs = {
+  a: ['G', 'D'],
+  b: ['D', 'B'],
+  c: ['G', 'M'],
+}
+
+function linkedClues(c, img, id, scale) {
+  const [left, right] = pairs[id]
+  c.save()
+  c.scale(scale, scale)
+  exhibit(c, img, left, -40, 5, left === 'G' ? 87 : 38, -0.2)
+  if (right === 'D') exhibit(c, img, right, 47, -4, 42, 0.07)
+  else {
+    c.save()
+    c.translate(42, -3)
+    c.scale(1.54, 1.54)
+    portrait(c, img, right, 0, 0)
+    c.restore()
+  }
+  const pinY = right === 'D' ? -28 : -38
+  cord(c, -23, -7, 29, pinY)
+  tack(c, -23, -7, true, 4.7)
+  tack(c, 29, pinY, false, 4.7)
+  c.restore()
+}
+
+function portrait(c, img, person, x, y) {
+  c.save()
+  c.beginPath()
+  c.ellipse(x, y, 20, 23, 0, 0, 2 * Math.PI)
+  c.clip()
+  cameo(c, img, person, x - 22, y - 23, 44, 47)
+  c.restore()
+  ellipse(c, x, y, 20, 23, ink, 0.85)
+  ellipse(c, x, y, 22, 25, brown, 0.6)
+}
+
 function emblem(c, img, id, entry, x, y) {
   const person = entry.who || (entry.kind === '인물' && id)
-  if (person) {
-    c.save()
-    c.beginPath()
-    c.ellipse(x, y, 20, 23, 0, 0, 2 * Math.PI)
-    c.clip()
-    cameo(c, img, person, x - 22, y - 23, 44, 47)
-    c.restore()
-    ellipse(c, x, y, 20, 23, ink, 0.85)
-    ellipse(c, x, y, 22, 25, brown, 0.6)
-    return
-  }
+  if (person) return portrait(c, img, person, x, y)
   c.save()
   c.translate(x, y)
   c.rotate(-0.09)
-  if (objects[id]) {
-    exhibit(c, img, id, 0, 0, id === 'D' ? 25 : id === 'L' ? 35 : 50)
-  } else {
-    ellipse(c, 0, 0, 17, 17, rust, 1.5)
-    ellipse(c, 1, -0.3, 19, 19, rust, 0.7)
-    text(c, id.toUpperCase(), 0, 8, 24, rust, 'center', 'Caslon')
-  }
+  if (objects[id]) exhibit(c, img, id, 0, 0, id === 'D' ? 25 : id === 'L' ? 35 : 50)
+  else linkedClues(c, img, id, 0.37)
   c.restore()
 }
 function slip(c, img, id, entry, x, y, w, h, active, photo = false, pinned = false) {
@@ -125,37 +147,28 @@ function slip(c, img, id, entry, x, y, w, h, active, photo = false, pinned = fal
         : 0.033 * Math.sin(seed * 21 + x),
   )
   c.translate(-w / 2, -h / 2)
-  if (active && !objects[id]) {
+  if (active && photo) {
     c.shadowColor = '#ffbf46'
     c.shadowBlur = 23
     c.fillStyle = '#fdd47e'
     c.fillRect(-2, -2, w + 4, h + 4)
     c.shadowColor = 'transparent'
   }
-  if (!objects[id])
-    scrap(
-      c,
-      img,
-      w,
-      h,
-      seed,
-      active,
-      photo ? '#fff1d0' : entry.kind === '추론' ? '#d8d4ae' : entry.who ? '#eed1a6' : '#ffedc8',
-    )
   if (photo) {
+    scrap(c, img, w, h, seed, active, '#fff1d0')
     cameo(c, img, id, 6, 6, w - 12, h - 36)
     text(c, entry.title, w / 2, h - 9, 16, ink, 'center')
   } else {
     emblem(c, img, id, entry, 32, h / 2)
     c.save()
     c.font = '17px FolioKR,serif'
-    c.fillStyle = ink
+    c.fillStyle = active ? rust : ink
     c.fillText(entry.title, 63, h / 2 + 6, w - 69)
     c.restore()
   }
-  if (objects[id]) {
+  if (!photo) {
     line(c, 59, h - 10, w - 9, h - 12, active ? rust : '#60261572', active ? 1.7 : 0.85)
-  } else if (pinned) tack(c, photo ? w * 0.8 : w - 10, 5, true)
+  } else if (pinned) tack(c, w * 0.8, 5, true)
   c.restore()
 }
 
@@ -163,7 +176,27 @@ export function paintDrag(c, img, entry, id) {
   c.clearRect(0, 0, 236, 182)
   if (objects[id]) exhibit(c, img, id, 118, 90, spread[id][2], spread[id][3], true)
   else if (entry.kind === '인물') slip(c, img, id, entry, 51, 21, 134, 142, true, true)
-  else slip(c, img, id, entry, 19, 64, 198, 58, true)
+  else if (pairs[id]) {
+    c.save()
+    c.translate(118, 91)
+    linkedClues(c, img, id, 1.25)
+    c.restore()
+  } else {
+    c.save()
+    c.translate(118, 72)
+    c.scale(2.45, 2.45)
+    emblem(c, img, id, entry, 0, 0)
+    c.restore()
+    c.save()
+    c.textAlign = 'center'
+    c.font = '21px FolioKR,serif'
+    c.strokeStyle = '#fff1d0'
+    c.lineWidth = 4
+    c.strokeText(entry.title, 118, 164)
+    c.fillStyle = ink
+    c.fillText(entry.title, 118, 164)
+    c.restore()
+  }
 }
 
 function socket(c, x, y, w, h, on, portrait) {
@@ -276,23 +309,31 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
           sheet.reviewing ? null : action,
         )
       const source = 'card:' + id,
-        x = 110 + (i % 3) * 144,
-        y = sheet.category === '추론' ? [365, 406, 354][i] : [320, 338, 316, 453, 463, 449][i]
-      const active = hot === source || selected === id
-      if (!sheet.reviewing) action(source, x - 68, y - 44, 136, sheet.category === '추론' ? 118 : 104)
+        active = hot === source || selected === id,
+        inference = !!pairs[id]
+      const [x, y] = inference
+        ? [
+            [142, 330],
+            [360, 381],
+            [191, 469],
+          ][i]
+        : [110 + (i % 3) * 144, [320, 338, 316, 453, 463, 449][i]]
+      const half = inference ? 90 : 68
+      if (!sheet.reviewing) action(source, x - half, y - 49, 2 * half, 118)
       c.save()
       c.translate(x, y - (active ? 5 : 0))
       c.rotate([-0.1, 0.06, -0.07, 0.08, -0.03, 0.095][i])
       if (held === id) c.globalAlpha = 0.38
       else if (used.includes(id) && !active) c.globalAlpha = 0.76
       const entry = cards[id]
-      if (entry.kind === '추론') c.scale(1.39, 1.39)
-      c.scale(1.45, 1.4)
-      c.translate(-28, -25)
-      emblem(c, img, id, entry, 28, 25)
+      if (inference) linkedClues(c, img, id, 1)
+      else {
+        c.scale(1.45, 1.4)
+        emblem(c, img, id, entry, 0, 0)
+      }
       c.restore()
-      if (active || used.includes(id)) circle(c, x, y - 2, 55, entry.kind === '추론' ? 46 : 39)
-      text(c, entry.title, x, y + (entry.kind === '추론' ? 70 : 57), 16.5, active ? rust : ink, 'center')
+      if (active || used.includes(id)) circle(c, x, y + 51, 61, 16)
+      text(c, entry.title, x, y + 57, 16.5, active ? rust : ink, 'center')
     })
     if (!ids.length) flourish(c, 254, 399, 61)
     if (focused) lines(c, focused.detail, 42, 558, 429, 15.5, 20)
@@ -330,7 +371,13 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
     const [x, y, w, h] = rects[a],
       [u, v, , j] = rects[b]
     if (placed[slots[a]] && placed[slots[b]] && placed[slots[a]] !== held && placed[slots[b]] !== held) {
-      cord(c, x + w - 9, y + h * 0.38, u + 8, v + j * 0.42)
+      const sx = x + w - 9,
+        sy = y + h * 0.38,
+        ex = u + 8,
+        ey = v + j * 0.42
+      cord(c, sx, sy, ex, ey)
+      if (a !== 0 || cards[placed.suspect].kind !== '인물') tack(c, sx, sy, true, 4)
+      tack(c, ex, ey, false, 4)
     }
   }
   slots.forEach((slot, i) => {
