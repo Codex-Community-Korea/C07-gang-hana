@@ -1,13 +1,43 @@
+import { tex as texture } from '../../engine/geometry/kit'
 import * as T from 'three'
 import { batch, box, group, mat } from '../folio/bindery'
 import { tex } from '../folio/materials'
+
+export function dressSurfaces({scene,materials,tools}) {
+  const walnut = tools.desk.material
+  walnut.roughnessMap = texture('walnut_veneer_rough_1k.jpg',false)
+  walnut.roughness = .79
+  walnut.normalScale.setScalar(1.18)
+  for (const map of [walnut.map,walnut.normalMap,walnut.roughnessMap]) {
+    map.wrapS=map.wrapT=T.RepeatWrapping
+    map.repeat.set(1.6,1.09)
+  }
+  const leather = tex(materials.img.leatherR)
+  leather.colorSpace = T.NoColorSpace
+  const paper = texture('Paper001_2K-JPG_Roughness.jpg',false)
+  const fibre = texture('Paper001_2K-JPG_NormalGL.jpg',false)
+  const seen = new Set()
+  scene.traverse(({material:m})=>{
+    if (!m?.isMeshStandardMaterial || seen.has(m) || m.roughnessMap) return
+    seen.add(m)
+    if (m.normalMap===materials.leather.normalMap) {
+      m.roughnessMap = leather
+      m.roughness = .87
+    } else if (m.map && m.roughness>=.88) {
+      m.roughnessMap = paper
+      m.roughness = 1
+      m.normalMap ??= fibre
+      m.normalScale.setScalar(m.emissiveMap ? .47 : .35)
+    }
+  })
+}
 
 export function writingDesk({scene, tools, materials}, {bronze, black}) {
   const surface = tools.desk
   surface.rotation.z = 0
   surface.position.y = 254
   surface.scale.set(2570/3600, 1720/2550, 1)
-  surface.material.color.set(0xbd8861)
+  surface.material.color.set(0x986f5b)
   const edge = group(scene,0,254,-74)
   const walnut = mat('#744937',.46,0,{map:tex(materials.img.wood)})
   box(edge,2588,1738,48,walnut,0,0,-24,11)

@@ -4,7 +4,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 import { archive } from './archive'
 import { telephone } from './telephone'
 import { typewriter } from './typewriter'
-import { writingDesk } from './table'
+import { writingDesk, dressSurfaces } from './table'
 import { readingLamp } from './lamp'
 import { finishes } from './workshop'
 import { moth } from './moth'
@@ -106,6 +106,7 @@ export function evening(desk) {
   typewriter(desk, metal)
   telephone(desk, metal)
   archive(desk, metal)
+  dressSurfaces(desk)
   const volume = indirect(scene,clock)
   const fly = moth(scene)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')

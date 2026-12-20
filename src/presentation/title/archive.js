@@ -40,7 +40,7 @@ function library({scene,materials}, {bronze}) {
     text(label,title.toUpperCase(),113,h*.56,16,'#d3a96d','center','Caslon',1.4)
     for (const y of [10,h-10]) line(label,14,y,212,y,'#b38c62')
     plane(volume,226,h,mat('#d9bd94',.74,0,{map:tex(label)}),0,-d/2-5.3,h/2).rotation.x=Math.PI/2
-    plane(volume,w-8,d-8,mat('#e6c29b',.65,0,{map:tex(cover)}),0,0,h-.4)
+    plane(volume,w-8,d-8,mat('#e6c29b',.65,0,{map:tex(cover),normalMap:leather.normalMap}),0,0,h-.4)
     bottom+=h
   }
   batch(stack)
