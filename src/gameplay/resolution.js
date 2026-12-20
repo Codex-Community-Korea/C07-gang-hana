@@ -22,14 +22,15 @@ function actor(parent, role, tone) {
     chest = group(body, 0, 0.853, 0)
   const coat = new T.ShaderMaterial({
     transparent: true,
-    depthWrite: true,
+    depthWrite: false,
+    depthFunc: T.EqualDepth,
     uniforms: { tint: { value: new T.Color(tone) } },
     vertexShader: `varying vec3 n,v;
   void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}`,
     fragmentShader: `varying vec3 n,v;uniform vec3 tint;
-  void main(){vec3 N=normalize(n);float rim=pow(1.-abs(dot(normalize(v),N)),2.);
-   float sky=.4+.21*dot(N,vec3(-.4,.7,.2))+.96*rim;
-   gl_FragColor=vec4(tint*sky*1.31,.43+.47*rim);
+  void main(){vec3 N=normalize(n);float rim=pow(1.-clamp(abs(dot(normalize(v),N)),0.,1.),3.);
+   float sky=.49+.22*dot(N,vec3(-.4,.7,.2))+.64*rim;
+   gl_FragColor=vec4(tint*sky*1.31,.51+.25*rim);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`,
@@ -161,6 +162,17 @@ export function reconstruction(study, snd, outcome, drop) {
     martin = actor(stage, 'martin', '#dd9270')
   const rose = actor(stage, 'rose', '#a5e9e4'),
     butler = actor(stage, 'butler', '#e3deca')
+  const depth = new T.MeshBasicMaterial({ transparent: true, colorWrite: false, blending: T.NoBlending })
+  const parts = []
+  stage.traverse((object) => {
+    if (object.isMesh) parts.push(object)
+  })
+  for (const part of parts) {
+    const surface = new T.Mesh(part.geometry, depth)
+    surface.renderOrder = 20
+    part.renderOrder = 21
+    part.add(surface)
+  }
   const point = new V(),
     handle = new V()
   const brassLight = new T.PointLight(0xffe1bf, 0, 0.87)
@@ -327,7 +339,7 @@ export function reconstruction(study, snd, outcome, drop) {
       stage.removeFromParent()
       const materials = new Set()
       stage.traverse((o) => {
-        o.geometry?.dispose()
+        if (o.material !== depth) o.geometry?.dispose()
         if (o.material) materials.add(o.material)
       })
       materials.forEach((m) => m.dispose())
