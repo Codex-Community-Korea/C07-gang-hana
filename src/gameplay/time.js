@@ -458,6 +458,9 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       gripped = false
     },
     wheel,
+    get selected() {
+      return id
+    },
     get active() {
       return on
     },

@@ -46,6 +46,9 @@ export function studyLook(lens: T.PerspectiveCamera, door: T.Group, blocked: (x:
       active = true
       zoom = 1
     },
+    align() {
+      turn.setFromQuaternion(lens.quaternion, 'YXZ')
+    },
     stop() {
       active = false
     },

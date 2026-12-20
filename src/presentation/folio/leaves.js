@@ -194,7 +194,7 @@ export function detail(c, img, template, s, hot, action) {
       para(c, [witness.profile], 368, 17)
       const notes = witness.notes.filter((_, i) => s.heard.has(a + i))
       para(c, notes, 410, 16.5)
-      button('call' + a, '면담', 51, 500, 109, false)
+      if (!s.lesson?.guided || s.lesson.owner) button('call' + a, '심문', 51, 500, 109, false)
       if (notes.length) button('jump' + a + (s.heard.has(a + '0') ? '0' : '1'), '진술록', 181, 500, 122, false)
       if ((s.identifying || !s.needsStatement(a)) && !s.selected) button('pick', '연결', 338, 500, 116)
       return
@@ -231,7 +231,7 @@ export function detail(c, img, template, s, hot, action) {
         if (s.identifying && a === 'G') {
           if (!s.selected) button('pick', '연결', 336, 502, 118)
           else text(c, '각인과 일치하는 이름은?', 53, 507, 18, red)
-        } else if (!s.lesson || s.lesson.allowTime) button('trace', '↶   시간 조사', 316, 502, 138)
+        } else if (!s.lesson || s.lesson.introducedTime) button('trace', '↶   시간 조사', 316, 502, 138)
         return
       }
       para(c, o.lines, 375, 18)
@@ -517,6 +517,10 @@ function proof(c, img, s, hot, action) {
     tack(c, x, y, true)
     tack(c, 111, y + 1)
     action(key, 99, y - 21, 368, 114)
+  }
+  if (owner && s.lesson.guided) {
+    strokeAction(c, '심문　I', 314, 566, 138, hot === 'callM')
+    action('callM', 314, 566, 138, 38)
   }
   text(c, '‹   단서로', 44, 593, 16, red)
   action('board', 34, 570, 110, 36)

@@ -22,6 +22,7 @@ export function field(ctx) {
   const { study, seen, heard, snd } = ctx,
     { lens, props, personal } = study
   const tray = knifeStand(study)
+  const { lesson } = ctx
   const markers = evidenceMarkers(study.study)
   markers.stand.visible = false
   const host = document.createElement('div'),
@@ -35,7 +36,7 @@ export function field(ctx) {
     legend([
       ['mouse', 'E', '조사'],
       ['clock', 'Q', '시간 조사'],
-      ['witness', 'I', '면담'],
+      ['witness', 'I', '심문'],
       ['notes', 'N', '수첩'],
       ['pause', 'P', '일시정지'],
     ]) +
@@ -130,6 +131,7 @@ export function field(ctx) {
   function inspect(id) {
     const keepsake = personal.items[id]
     if ((!keepsake && !note(id)) || solved) return
+    lesson.inspect(id)
     change(id)
     fx.foley('rustle')
     const saved = lens.clone()
@@ -175,7 +177,7 @@ export function field(ctx) {
       if (k === 'back' || (k === 'save' && (hand || fixed))) {
         if (paper && hand && !exam && !keepsake) record(id)
         leave()
-      } else if (k === 'watch') {
+      } else if (k === 'watch' && lesson.allowTime) {
         leave()
         time.select(id)
       } else if (k === 'read' && hand && lines) ctx.read()
@@ -390,7 +392,10 @@ export function field(ctx) {
       return
     }
     if (mode) return
+    if (lesson.opening) return lesson.next()
+    if (lesson.turning) return
     const item = target(x, y)
+    if (lesson.guided && item?.[0] !== 'G') return
     if (item === personal.drawer) {
       personal.toggle()
       snd.sound('drawer')
@@ -400,6 +405,23 @@ export function field(ctx) {
     } else if (item) inspect(item[0])
   }
   function key(k, active, room) {
+    if (active && lesson.guided && k !== 'KeyP') {
+      if (lesson.opening || lesson.turning) {
+        if (['KeyE', 'Enter', 'Space'].includes(k)) lesson.next()
+        return true
+      }
+      if (k === 'KeyQ' || /^Digit[2-6]$/.test(k)) return true
+      if (k === 'KeyI' && !lesson.owner) return true
+      if (k === 'KeyN') {
+        if (!lesson.inscribed) return true
+        if (mode === 'G') leave()
+        return false
+      }
+      if (!mode && k === 'KeyE' && lesson.seeking) {
+        inspect('G')
+        return true
+      }
+    }
     if (hand && ctx.reading()) {
       if (k === 'Escape' || k === 'KeyR') ctx.closeReading()
       return true
@@ -466,15 +488,18 @@ export function field(ctx) {
       if (time.active) get('time').hidden = false
       time.tick(dt)
     }
+    if (active && !solved) lesson.tick(dt, visible, mode, hand, time)
     markers.stand.visible = active && !mode && !time.active
-    hud.hidden = time.active || !(visible && !mode && (active || (room && solved)))
+    hud.hidden = (active && (lesson.opening || lesson.turning)) || time.active || !(visible && !mode && (active || (room && solved)))
     update?.(dt)
     if (hud.hidden) return
-    tools.hidden = !active
+    tools.hidden = !active || lesson.guided
+    tools.children[1].hidden = !lesson.introducedTime
     life -= dt
     get('sight').hidden = !active || !ctx.freeLook()
     if (active) {
-      const item = target()
+      const pointed = target()
+      const item = lesson.guided && pointed?.[0] !== 'G' ? null : pointed
       focusObject.current = item ? marks[item[0]] : null
       pointLabel(hit, item ? item[1] : '', ...ctx.aim())
       show(objective, '')

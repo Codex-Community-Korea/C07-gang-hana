@@ -264,7 +264,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       entrance(b, who ? '1.85em 0' : '0 2.8em', who ? 270 : 470, 65 * i)
     })
     position()
-    select(who && heard.has(id + '0') && !heard.has(id + '1') && !locked(1) ? 1 : 0)
+    select(who && (id === 'M' || heard.has(id + '0')) && !heard.has(id + '1') && !locked(1) ? 1 : 0)
   }
   function leave(open = false) {
     if (ended) return

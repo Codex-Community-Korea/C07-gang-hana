@@ -32,6 +32,7 @@ import { openFolio, prepareFolio } from '../presentation/folio/folio'
 import { visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
+import { chapter } from '../presentation/chapter'
 import { narration } from '../presentation/voice'
 import { carriageThoughts, studyThoughts, thoughts } from '../cases/blake/dialogue'
 import '../presentation/thought.css'
@@ -146,6 +147,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (walk.active) {
       if (
         !inquiry.busy &&
+        !lesson.guided &&
         !folio &&
         !meeting &&
         !paused &&
@@ -266,6 +268,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     traced = new Set<string>(),
     folioCache = {}
   const interviews = new Set<string>()
+  const lesson = chapter(el('end'), obj.study, narrator, snd, interviews, traced)
   let meeting = false,
     lastStatement = ''
   let paused = false
@@ -300,12 +303,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   const inquiry = field({
     narrator,
+    lesson,
     inspectTrace: (name: string) => reflect(studyThoughts[name]),
     holdItem(item: typeof studyItem) {
       narrator.stop()
       studyItem = item
       if (item?.id === 'L') readLetter(2, 380)
-      else if (item) reflect(studyThoughts[item.id])
+      else if (item && !(item.id === 'G' && lesson.guided)) reflect(studyThoughts[item.id])
       handPage = 0
       lastRead = ''
       el('game').classList.toggle('study-item', !!item)
@@ -419,7 +423,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         keys.clear()
         drag = false
         rail?.resume().catch(() => {})
-        if (book) {
+        if (book && !(inStudy && lesson.guided && !lesson.inscribed)) {
           inquiry.time.lower(true)
           void showFolio(inStudy, resume)
         } else if (resume) resumeLook()
@@ -471,6 +475,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         cache: folioCache,
         muted: snd.muted,
         study: inStudy ? obj.study : null,
+        lesson: inStudy ? lesson : null,
         seen: inStudy ? seenEvidence : null,
         traced: inStudy ? traced : null,
         watch: inStudy ? { watch: obj.watch, cover: obj.cover, needle: obj.needle } : null,
@@ -600,6 +605,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       hover,
       returning,
       inquiry: inquiry.audit,
+      introduction: walk.active ? lesson.phase : '',
       folio: folio?.state,
       seenEvidence: [...seenEvidence],
       traced: [...traced],
@@ -672,15 +678,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     el('veil').hidden = true
     snd.fade(1)
   }
-  el('return').onclick = reset
   function enterStudy() {
-    if (state !== 'memory' || elapsed < 4.86) return
+    if (state !== 'memory' || elapsed < 3.72 || walk.active) return
     el('end').hidden = true
     walk.start()
+    lesson.enter()
     drag = false
     if (freeLook && !locked()) lock()
   }
-  el('enterStudy').onclick = enterStudy
   function translations(angle = y) {
     const l = el('verso'),
       r = el('recto'),
@@ -768,7 +773,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         : studyItem?.lines
           ? command('read', 'R', '검시서')
           : '') +
-      (studyItem && ['G', 'K'].includes(studyItem.id) ? command('rewind', 'Q', '시간 조사', 'clock') : '') +
+      (studyItem && lesson.introducedTime && ['G', 'K'].includes(studyItem.id) ? command('rewind', 'Q', '시간 조사', 'clock') : '') +
       command('back', '우클릭', '내려놓기')
     el('tr')?.setAttribute('aria-pressed', String(translate))
     const cue = letterCue()
@@ -1064,6 +1069,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     if (state === 'memory') {
+      if (walk.active && lesson.guided) return
       if (inquiry.time.active) {
         inquiry.time.key('Escape')
         return
@@ -1228,7 +1234,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     px = a
     py = b
     if (walk.active || state === 'station') {
-      if (drag) {
+      if (drag && (state === 'station' || !lesson.guided)) {
         if (Math.hypot(px - sx, py - sy) > 4) moved = true
         const stage = state === 'station' ? inquiry.platform : walk
         stage.look(dx * preferences.sensitivity, dy * preferences.sensitivity)
@@ -1337,7 +1343,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     pause,
     canBack: () => state === 'memory' || !!id || !el('leaf').hidden,
     back,
-    studyReady: () => elapsed > 4.86,
+    studyReady: () => walk.active,
     walking: () => walk.active,
     leaveLook() {
       if (!freeLook || locked() || requesting) return false
@@ -1346,7 +1352,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       windowLook = false
       return true
     },
-    interview: () => corridor(),
+    interview: () => corridor(false, lesson.guided ? 'M' : ''),
     journal: () => void showFolio(true),
     enterStudy,
     pressed: keys,
@@ -1593,13 +1599,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         inquiry.reveal,
       )
       el('veil').hidden = true
+      if (!walk.active && elapsed >= 3.72) enterStudy()
       if (walk.active) {
         const { position } = obj.study.lens
         const { x, z } = position
-        if (!folio && !openingFolio && !meeting && !inquiry.busy && !inquiry.time.assist)
+        if (!lesson.guided && !folio && !openingFolio && !meeting && !inquiry.busy && !inquiry.time.assist)
           walk.move(keys, dt, cam.aspect)
         snd.journey('study', dt, position.x !== x || position.z !== z)
-      } else if (elapsed > 4.86) el('end').hidden = false
+      }
     }
     if (state === 'room' || state === 'wake') {
       if (dt > 0) {

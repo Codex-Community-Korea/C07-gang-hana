@@ -248,7 +248,7 @@ function build(frame, img, options, shared = false) {
   }
   function version(page, side, hot) {
     if (trip) return ['train', hot, ...trip.entries].join('|')
-    const evidence = [s.lesson?.owner, s.identifying, s.count, s.heard?.size, s.seen?.size, s.traced?.size]
+    const evidence = [s.lesson?.owner, s.lesson?.introducedTime, s.identifying, s.count, s.heard?.size, s.seen?.size, s.traced?.size]
     if (page === 0 && side === 0) return 'index'
     if (page === 0) return JSON.stringify([hot, evidence, s.view, s.selected, s.target, s.review,
       s.sweep, s.decision, s.mark, s.note, s.muted, s.speaking])
@@ -498,6 +498,7 @@ function build(frame, img, options, shared = false) {
       if (owner) {
         pageFocus = 0
         turn(1)
+        s.lesson.ask()
       }
       options.onChange?.(s.count)
     } else {
@@ -506,6 +507,10 @@ function build(frame, img, options, shared = false) {
     }
   }
   function interview(id = '') {
+    if (s.lesson?.guided) {
+      if (!s.lesson.owner) return
+      id = 'M'
+    }
     if (!options.study || inspecting || closing || moving || angle < 1 || stamped) return
     if (loupe.held) magnifier(false)
     auto = 0
@@ -523,6 +528,7 @@ function build(frame, img, options, shared = false) {
     })
   }
   function inspect(id) {
+    if (s.lesson?.guided) return goto(id)
     if (!options.study || inspecting) return
     if (['R', 'M', 'B'].includes(id)) return goto(id)
     if (options.time) {
