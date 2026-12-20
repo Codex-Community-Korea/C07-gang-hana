@@ -18,7 +18,7 @@ const btn = (id, label, cls = '') =>
   '<button data-act="' + id + '" class="' + cls + '">' + label + '</button>'
 export function field(ctx) {
   const { study, seen, heard, snd } = ctx,
-    { lens, props } = study
+    { lens, props, personal } = study
   const tray = knifeStand(study)
   const markers = evidenceMarkers(study.study)
   markers.stand.visible = false
@@ -107,6 +107,7 @@ export function field(ctx) {
   }
   let opening = 1, destination = 1
   const marks = {
+    ...personal.marks,
     G: props.glasses, D: props.plate, handle: props.handle, K: props.knife, F: props.stains,
     medical: tray.report, A: study.study.getObjectByName('transfer'), L: study.study.getObjectByName('letterToPolice'),
   }
@@ -125,22 +126,17 @@ export function field(ctx) {
     props.door.updateMatrixWorld()
   }
   function inspect(id) {
-    if (!note(id) || solved) return
+    const keepsake = personal.items[id]
+    if ((!keepsake && !note(id)) || solved) return
     change(id)
     fx.foley('rustle')
     const saved = lens.clone()
     const bank = id === 'A'
     const exam = id === 'medical'
-    const paper = bank || id === 'L' || exam
-    const lines = exam ? text.K : text[id]
+    const paper = bank || id === 'L' || exam || !!keepsake?.lines
+    const lines = keepsake?.lines ?? (exam ? text.K : text[id])?.slice(1)
     const fixed = id === 'D' || id === 'F'
-    const source = exam
-      ? tray.report
-      : paper
-        ? study.study.getObjectByName(bank ? 'transfer' : 'letterToPolice')
-        : id === 'G'
-          ? props.glasses
-          : props.knife
+    const source = marks[id]
     const closeUp = saved.clone()
     let approach = 0
     const origin = bank && source.position.clone()
@@ -164,18 +160,18 @@ export function field(ctx) {
       }
       hand = inHand(source, id, ctx.carriage, paper)
       modal.querySelector('.caption').hidden = true
-      const label = bank ? '은행 이체 전표' : id === 'K' ? '단검' : note(id)[1]
+      const label = keepsake?.title ?? (bank ? '은행 이체 전표' : id === 'K' ? '단검' : note(id)[1])
       ctx.holdItem({
         id,
         title: label,
-        lines: lines && [id === 'K' ? '검시서' : label, ...lines.slice(1)],
+        lines: lines && [id === 'K' ? '검시서' : label, ...lines],
         paper,
         action: view,
       })
     }
     view = (k) => {
       if (k === 'back' || (k === 'save' && (hand || fixed))) {
-        if (paper && hand && !exam) record(id)
+        if (paper && hand && !exam && !keepsake) record(id)
         leave()
       } else if (k === 'watch') {
         leave()
@@ -374,6 +370,10 @@ export function field(ctx) {
         return handle
       return null
     }
+    if (!temporalOnly) {
+      const object = personal.pick(ray)
+      if (object) return object
+    }
     let found = null
     let best = Infinity
     const scale = innerHeight / (2 * Math.tan((lens.fov * Math.PI) / 360))
@@ -402,7 +402,10 @@ export function field(ctx) {
     }
     if (mode) return
     const item = target(x, y)
-    if (item === handle) {
+    if (item === personal.drawer) {
+      personal.toggle()
+      snd.sound('drawer')
+    } else if (item === handle) {
       destination = 1 - destination
       snd.sound('door')
     } else if (item) inspect(item[0])
@@ -427,7 +430,8 @@ export function field(ctx) {
       if (k === 'Escape') act('back')
       if (k === 'KeyT') view('translate')
       if (k === 'KeyR') view('read')
-      if (hand && ['A', 'L', 'medical'].includes(mode) && ['ArrowRight', 'ArrowLeft'].includes(k))
+      const paper = personal.items[mode]?.lines || ['A', 'L', 'medical'].includes(mode)
+      if (hand && paper && ['ArrowRight', 'ArrowLeft'].includes(k))
         ctx.turnPage()
       if (['KeyE', 'Space'].includes(k) || (hand && k === 'KeyF')) view('start')
       if (k === 'Enter') view('save')
@@ -456,7 +460,10 @@ export function field(ctx) {
   }
   function tick(dt, visible, active, room) {
     if (active && visible && !mode) {
-      if (!time.active) swing(dt)
+      if (!time.active) {
+        swing(dt)
+        personal.step(dt, lens)
+      }
       if (time.active) get('time').hidden = false
       time.tick(dt)
     }
