@@ -15,6 +15,7 @@ import {
   wire,
 } from '../../engine/geometry/kit'
 import { bloom, glaze, interior } from './interior'
+import { bounceLight } from './bounce'
 import { estate } from './estate'
 
 const { sin, cos } = Math
@@ -127,7 +128,7 @@ function compartment(room) {
   } = room
   const cab = group(scene, 0, 0, -0.64)
   const crimson = new T.MeshStandardMaterial({ color: '#5c2024', roughness: 0.86, side: T.DoubleSide })
-  const glow = bloom(0xffab57, 0.66)
+  const glow = bloom(0xffab57, 0.5)
   const glass = new T.MeshBasicMaterial({ color: new T.Color('#ffd383').multiplyScalar(4.6) })
   for (const [y, height] of [
     [0.402, 0.805],
@@ -173,7 +174,7 @@ function compartment(room) {
     glowSprite.scale.setScalar(0.78)
     glowSprite.position.z = 0.066
     lantern.add(glowSprite)
-    const lamp = new T.PointLight('#ff9a49', 0.55, 1.92)
+    const lamp = new T.PointLight('#ffc077', 0.36, 1.92)
     lamp.position.set(s * 0.79, 1.49, -0.249)
     scene.add(lamp)
     const drape = (u, v) => {
@@ -241,6 +242,10 @@ function compartment(room) {
   rod(cab, bright, [-0.524, 0.673, 0.213], [-0.32, 0.673, 0.213], 0.017)
   ball(cab, gold, -0.314, 0.673, 0.213, 0.026, 0.022, 0.024)
   combine(cab)
+  bounceLight(room, [cab], [[-1.22, 0, -0.64], [1.22, 2.14, 1.21]], [9, 8, 7],
+    (axis, side, [x, y]) =>
+      axis === 2 && !side && Math.abs(x) < 0.66 && y > 0.8 && y < 1.77 ? [4.6, 5.36, 6.4] : null,
+  )
   return drops.map(({ point, drop }) => {
     point.add(drop)
     return drop

@@ -1,3 +1,4 @@
+import { bounceLight } from './bounce'
 import { stoneFloor } from '../station/weather'
 import * as T from 'three'
 import {
@@ -29,7 +30,7 @@ export function corridor(hall) {
   const shell = group(scene)
   scene.background = new T.Color(0xd3dfe7)
   scene.fog = new T.FogExp2(0xcbd5dd, 0.054)
-  const mist = glaze('#c6d4d9', 0.44)
+  const mist = glaze('#edf3ed', 0.29)
   const lamp = new T.MeshStandardMaterial({ color: 0xffe3bf, emissive: 0xffb766, emissiveIntensity: 3.8 })
   const halo = bloom(0xffb371, 0.58)
   const runner = runnerPattern()
@@ -180,19 +181,27 @@ export function corridor(hall) {
   key.target.position.z = -2
   key.castShadow = true
   Object.assign(key.shadow.camera, { left: -3.9, right: 3.9, top: 3, bottom: -3, near: 0.1, far: 12 })
-  key.shadow.mapSize.set(1024, 1024)
+  key.shadow.mapSize.set(2048, 2048)
   key.shadow.bias = -0.0003
-  key.shadow.normalBias = 0.011
+  key.shadow.normalBias = 0.0026
+  key.shadow.radius = 5
   key.shadow.autoUpdate = false
   key.shadow.needsUpdate = true
   scene.add(key, key.target, sky)
-  for (const z of [-0.3, -2.93, -5.19]) {
-    const light = new T.PointLight(0xffc68d, z < -5 ? 0.38 : 1.13, 2.9)
-    light.position.set(0, 2.05, z)
+  for (const z of [-0.37, -1.71, -3.05, -4.39]) {
+    const light = new T.PointLight(0xffd3a2, 0.27, 2.41)
+    light.position.set(0, 2.073, z)
     scene.add(light)
   }
   combine(shell)
   combine(door)
+  bounceLight(room, [shell, door], [[-0.49, 0, -6.56], [0.47, 2.31, 1]], [3, 8, 24],
+    (axis, side, [, y, z]) => {
+      if (axis !== 0 || side) return null
+      if (z < end) return [5.5, 5.8, 6.1]
+      const pane = Math.abs(z - Math.round(z / 1.34) * 1.34)
+      return pane < 0.57 && y > 0.79 && y < 1.81 ? [5.2, 5.7, 6.3] : null
+    })
   let yaw = 0,
     pitch = -0.071,
     x = 0,
