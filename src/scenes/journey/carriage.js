@@ -11,6 +11,7 @@ import {
   flat,
   group,
   lathe,
+  mesh,
   PI,
   rod,
   ring,
@@ -19,7 +20,7 @@ import {
 } from '../../engine/geometry/kit'
 import { bloom, glaze, interior } from './interior'
 import { bounceLight, gardenLight, ownFittings } from './bounce'
-import { casement, marquetry } from '../train/fittings'
+import { marquetry } from '../train/fittings'
 import { curtain, seat } from '../train/textiles'
 import { createLightAtlas } from '../../engine/render/atlas'
 import { estate } from './estate'
@@ -224,6 +225,69 @@ function avenue(world) {
   return { gravel, dispose: () => maps.forEach((map) => map.dispose()) }
 }
 
+function coachDoor(cab, palette) {
+  const { wood, burl, dark, trim, old, gold, bright } = palette
+  function arch(inset) {
+    const w = 0.812 - inset, top = 1.86 - inset, sill = 0.735 + inset
+    const contour = new T.Path()
+    contour.moveTo(0, sill)
+    contour.lineTo(w - 0.165, sill)
+    contour.bezierCurveTo(w - 0.051, sill, w, sill + 0.065, w, sill + 0.187)
+    contour.lineTo(w, top - 0.278)
+    contour.bezierCurveTo(w, top - 0.051, 0.39, top, 0, top)
+    contour.bezierCurveTo(-0.39, top, -w, top - 0.051, -w, top - 0.278)
+    contour.lineTo(-w, sill + 0.187)
+    contour.bezierCurveTo(-w, sill + 0.065, -w + 0.051, sill, -w + 0.165, sill)
+    contour.lineTo(0, sill)
+    return contour
+  }
+  function mould(material, inset, width, offset, depth, bevel) {
+    const rim = new T.Shape()
+    if (inset < 0) {
+      rim.moveTo(-0.953, 0.038)
+      rim.lineTo(-0.953, 1.989)
+      rim.lineTo(0.953, 1.989)
+      rim.lineTo(0.953, 0.038)
+      rim.closePath()
+    } else rim.setFromPoints(arch(inset).getPoints(21))
+    rim.holes.push(arch(inset + width))
+    const geo = new T.ExtrudeGeometry(rim, {
+      depth, curveSegments: 21, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4,
+    })
+    mesh(cab, geo, material, 0, 0, offset)
+  }
+  mould(wood, -0.1, 0.113, -0.038, 0.104, 0.009)
+  mould(burl, 0, 0.048, 0.044, 0.054, 0.008)
+  mould(gold, 0.052, 0.007, 0.054, 0.051, 0.0025)
+  mould(trim, 0.063, 0.034, 0.027, 0.051, 0.006)
+  mould(old, 0.096, 0.006, 0, 0.063, 0.002)
+  mould(dark, 0.102, 0.011, -0.008, 0.052, 0.002)
+  for (const [inset, r, z, material] of [[0.009, 0.011, 0.108, dark], [0.024, 0.002, 0.108, bright],
+    [0.041, 0.007, 0.105, trim], [0.076, 0.006, 0.079, old]]) {
+    const points = arch(inset).getSpacedPoints(128).slice(1).map(({x, y}) => [x, y, z])
+    wire(cab, material, points, r, true, 152, 9)
+  }
+  const sill = group(cab, 0, 0.716, 0.111)
+  box(sill, wood, 0, 0, 0, 1.599, 0.077, 0.188, 0.028, 5)
+  box(sill, trim, 0, -0.044, 0.015, 1.56, 0.051, 0.134, 0.018, 4)
+  box(sill, old, 0, 0.008, 0.093, 1.515, 0.009, 0.011, 0.004)
+  const corners = []
+  for (const s of [-1, 1]) {
+    const elbow = group(cab, 0.939 * s, 0, 0.128)
+    corners.push(elbow)
+    elbow.rotation.y = -s * PI * 0.226
+    box(elbow, wood, 0.056 * s, 1.066, 0, 0.394, 2.14, 0.191, 0.051, 5)
+    box(elbow, burl, 0.033 * s, 1.168, 0.091, 0.284, 1.476, 0.049, 0.024, 5)
+    for (const x of [-0.104, 0.159]) {
+      rod(elbow, trim, [x * s, 0.325, 0.11], [x * s, 1.882, 0.11], 0.022)
+      rod(elbow, gold, [x * s, 0.351, 0.132], [x * s, 1.854, 0.132], 0.0035)
+      for (const h of [0.593, 0.621, 1.29, 1.827, 1.853])
+        ring(elbow, old, x * s, h, 0.11, 0.024, 0.003, 14).rotation.x = PI / 2
+    }
+  }
+  return corners
+}
+
 function compartment(room) {
   const {
     scene,
@@ -243,10 +307,7 @@ function compartment(room) {
     }
     if (m?.color?.equals(piping.color)) m.color.set('#421712')
   })
-  const frame = group(cab, 0, 0.275, 0.034)
-  frame.scale.y = 0.713
-  casement(frame, 0, 1.631, false)
-  own(frame)
+  const [left, right] = coachDoor(cab, room.palette)
   const crimson = new T.MeshStandardMaterial({ color: '#5c2024', roughness: 0.86, side: T.DoubleSide })
   const glow = bloom(0xffab57, 0.5)
   const glass = new T.MeshBasicMaterial({
@@ -261,39 +322,18 @@ function compartment(room) {
       for (let x = 0; x < 256; x += 4) c.fillRect(x, 0, 1, 256)
     }),
   })
-  for (const [y, height] of [
-    [0.402, 0.805],
-    [2.021, 0.511],
-  ]) {
-    box(cab, wood, 0, y, 0, 2.86, height, 0.084)
-    box(cab, trim, 0, y, 0.045, 1.41, height * 0.78, 0.096, 0.028)
-    box(cab, burl, 0, y, 0.098, 1.338, height * 0.67, 0.03, 0.025)
-  }
-  for (const y of [0.665, 0.706, 0.779, 1.797, 1.843]) {
-    box(cab, dark, 0, y, 0.05, 2.6, 0.039, 0.136, 0.008)
-    box(cab, old, 0, y + 0.017, 0.121, 2.6, 0.008, 0.012, 0.003)
-  }
-  const detailing = group(cab, 0, 0, 0.102)
-  marquetry(detailing, 0, 0.381, 1.358, 0.638)
-  marquetry(detailing, 0, 2.019, 1.358, 0.44)
+  box(cab, trim, 0, 0.35, 0.073, 1.434, 0.602, 0.096, 0.028)
+  box(cab, burl, 0, 0.351, 0.119, 1.369, 0.549, 0.031, 0.025)
+  const detailing = group(cab, 0, 0, 0.135)
+  marquetry(detailing, 0, 0.351, 1.353, 0.536)
+  box(cab, wood, 0, 2.082, 0, 2.64, 0.225, 0.146)
   own(detailing)
   flat(cab, glaze('#a6afa9', 0.3, 1480), 0, 1.289, 0, 1.595, 0.976)
   box(cab, burl, 0, 2.19, 0.86, 3, 0.115, 2.28)
   box(cab, wood, 0, -0.04, 0.86, 3, 0.115, 2.28)
-  rod(cab, gold, [-0.91, 1.77, 0.176], [0.91, 1.77, 0.176], 0.012, 14)
-  const drops = []
-  for (const s of [-1, 1]) {
-    box(cab, wood, s * 1.037, 1.27, 0, 0.541, 2.4, 0.135)
-    box(cab, burl, s * 0.975, 1.27, 0.055, 0.29, 1.61, 0.065, 0.017)
-    box(cab, dark, s * 0.811, 1.27, 0.068, 0.084, 1.51, 0.122, 0.012)
-    box(cab, gold, s * 0.775, 1.27, 0.128, 0.008, 1.49, 0.012)
-    box(cab, crimson, s * 1.25, 1.163, 0.91, 0.14, 2.35, 1.82, 0.035)
-    const bench = seatModel.clone()
-    bench.position.set(0.96 * s, 0, 1.055)
-    bench.scale.z = 0.91
-    bench.rotation.y = -s * PI / 2
-    upholstery.add(bench)
-    const lantern = group(cab, s * 0.961, 1.433, 0.242)
+  rod(cab, gold, [-0.879, 1.882, 0.192], [0.879, 1.882, 0.192], 0.012, 14)
+  function light(elbow) {
+    const lantern = group(elbow, 0.051, 1.527, 0.275)
     const bracket = group(lantern, 0, -0.177, -0.152)
     ball(bracket, old, 0, 0, 0, 0.062, 0.079, 0.014)
     for (const r of [0.039, 0.053]) ring(bracket, gold, 0, 0, 0.01, r, 0.0027)
@@ -330,23 +370,48 @@ function compartment(room) {
     glowSprite.scale.setScalar(0.78)
     glowSprite.position.z = 0.066
     lantern.add(glowSprite)
-    const lamp = new T.PointLight('#ffc077', 0.21, 1.92)
-    lamp.position.set(s * 0.885, 1.45, -0.243)
+    const lamp = new T.PointLight('#ffc077', 0.194, 1.74)
+    lamp.position.set(0.74, 1.547, -0.138)
     scene.add(lamp)
+  }
+  light(right)
+  const grip = group(left, -0.052, 1.641, 0.137)
+  ball(grip, old, 0, 0, 0, 0.056, 0.076, 0.018)
+  ring(grip, bright, 0, 0, 0.016, 0.043, 0.0028)
+  for (const y of [-0.057, 0.057]) ball(grip, gold, 0, y, 0.014, 0.006)
+  rod(grip, gold, [0, 0, 0], [0, 0, 0.068], 0.015)
+  ball(grip, gold, 0, 0, 0.079, 0.023)
+  const strap = new T.MeshStandardMaterial({ color: '#592b19', roughness: 0.64, map: leather.map })
+  for (const [material, radius, dz] of [[strap, 0.016, 0.049], [old, 0.0012, 0.065]]) {
+    wire(grip, material, [[0, 0.022, dz], [-0.032, 0, dz], [-0.025, -0.072, dz],
+      [-0.084, -0.238, dz], [0, -0.327, dz], [0.084, -0.238, dz],
+      [0.025, -0.072, dz], [0.032, 0, dz]], radius, true, 72, 12)
+  }
+  box(grip, gold, 0, -0.084, 0.049, 0.096, 0.029, 0.042, 0.012)
+  const drops = []
+  for (const s of [-1, 1]) {
+    box(cab, crimson, s * 1.25, 1.163, 0.91, 0.14, 2.35, 1.82, 0.035)
+    ball(cab, gold, s * 0.864, 1.882, 0.192, 0.036, 0.029, 0.029)
+    rod(cab, old, [s * 0.841, 1.882, 0.07], [s * 0.841, 1.882, 0.192], 0.016)
+    const bench = seatModel.clone()
+    bench.position.set(0.891 * s, 0, 1.169)
+    bench.scale.set(1.021, 1.067, 0.86)
+    bench.rotation.y = -s * PI / 2
+    upholstery.add(bench)
     const cloth = curtain(upholstery, -0.85 * s, -s)
-    cloth.position.set(0.824 * s, 1.77, 0.176)
+    cloth.position.set(0.751 * s, 1.882, 0.192)
     cloth.rotation.y = PI / 2
-    cloth.scale.set(1.16, 0.723, 1.04)
+    cloth.scale.set(1.19, s > 0 ? 0.951 : 0.839, s > 0 ? 0.848 : 1.071)
     own(cloth)
     cloth.traverse((part) => {
       if (part.material?.color?.getHex() === 0x852d37) part.material.color.set('#ae4541')
     })
     drops.push(cloth)
   }
-  box(cab, old, -0.524, 0.67, 0.146, 0.079, 0.118, 0.026, 0.014)
-  rod(cab, gold, [-0.524, 0.673, 0.151], [-0.524, 0.673, 0.213], 0.018)
-  rod(cab, bright, [-0.524, 0.673, 0.213], [-0.32, 0.673, 0.213], 0.017)
-  ball(cab, gold, -0.314, 0.673, 0.213, 0.026, 0.022, 0.024)
+  box(cab, old, -0.524, 0.574, 0.146, 0.079, 0.118, 0.026, 0.014)
+  rod(cab, gold, [-0.524, 0.574, 0.151], [-0.524, 0.574, 0.213], 0.018)
+  rod(cab, bright, [-0.524, 0.574, 0.213], [-0.32, 0.574, 0.213], 0.017)
+  ball(cab, gold, -0.314, 0.574, 0.213, 0.026, 0.022, 0.024)
   combine(cab)
   for (const root of [cab, upholstery]) root.traverse((part) => {
     part.castShadow = false
@@ -423,10 +488,14 @@ export function carriage() {
     const rise = smoothstep(t, 3.1, 9.2)
     const focus = smoothstep(t, 6.39, 10.81)
     camera.fov = 63 - focus * 6
-    camera.position.set(0.011 * cos(t * 4) * speed, 1.269 + 0.034 * rise + 0.015 * jolt, 0.628 - 0.428 * rise)
+    camera.position.set(
+      -0.297 * (1 - rise) + 0.011 * cos(t * 4) * speed,
+      1.149 + 0.154 * rise + 0.015 * jolt,
+      0.847 - 0.647 * rise,
+    )
     camera.rotation.set(
-      0.066 * rise + 0.009 * jolt + 0.018 * focus + pitch * settle,
-      yaw * settle,
+      0.126 * rise - 0.06 + 0.009 * jolt + 0.018 * focus + pitch * settle,
+      yaw * settle - 0.337 * (1 - rise),
       0.005 * sin(t * 5.2) * speed,
       'YXZ',
     )
