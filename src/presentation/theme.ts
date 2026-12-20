@@ -1,6 +1,7 @@
 type Bar = [bass: number, strings: number[], piano: [beat: number, key: number][]]
+export type Score = { beat: number; bars: Bar[]; rests: number }
 
-const bars: Bar[] = [
+export const stationBars: Bar[] = [
   [38, [50, 57], [[0, 69], [1, 53], [2, 62], [3.5, 76], [4.5, 74]]],
   [34, [50, 53], [[1, 57], [2, 62], [3, 69], [5, 65]]],
   [31, [46, 55], [[0, 67], [1, 50], [2, 58], [3.5, 74], [4.5, 73]]],
@@ -20,8 +21,7 @@ const bars: Bar[] = [
   [38, [], [[1, 57], [2, 62]]],
 ]
 
-const beat = 0.37
-const bar = beat * 6
+const stationScore = { beat: 0.37, bars: stationBars, rests: 3 }
 
 export class VestigeTheme {
   private readonly input: GainNode
@@ -31,7 +31,13 @@ export class VestigeTheme {
   private readonly bow: PeriodicWave
   private next = 0
 
-  constructor(private ctx: BaseAudioContext, destination: GainNode, private start: number, private air: AudioBuffer) {
+  constructor(
+    private ctx: BaseAudioContext,
+    destination: GainNode,
+    private start: number,
+    private air: AudioBuffer,
+    private score: Score = stationScore,
+  ) {
     const wave = (values: number[]) => ctx.createPeriodicWave(new Float32Array(values.length), values)
     this.felt = wave([0, 1, 0.21, 0.055, 0.013])
     this.hammer = wave([0, 0, 0.43, 0.61, 0.25, 0.48, 0.08, 0.15, 0.1, 0.03, 0.07, 0.05])
@@ -62,6 +68,7 @@ export class VestigeTheme {
 
   private play(t: number, key: number, gain: number, pan: number, held = false) {
     const c = this.ctx
+    const bar = this.score.beat * 6
     const pitch = 440 * 2 ** ((key - 69) / 12)
     const duration = held ? bar * 1.52 : key < 50 ? 4.7 : 3.8
     const panner = c.createStereoPanner()
@@ -119,10 +126,12 @@ export class VestigeTheme {
 
   update(now: number) {
     if (now < this.start - 0.25) return
+    const { beat, bars, rests } = this.score
+    const bar = beat * 6
     this.next = Math.max(this.next, Math.floor((now - this.start) / bar))
     const t = this.start + this.next * bar
     if (t > now + 0.25) return
-    const index = this.next++ % (bars.length + 3)
+    const index = this.next++ % (bars.length + rests)
     if (index >= bars.length) return
     const [bass, strings, piano] = bars[index]
     const swell = index >= 8 && index < 12 ? 1.15 : 1

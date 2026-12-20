@@ -3,6 +3,7 @@ import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
 import { folioAudio } from '../folio/sound'
+import { titleMusic } from './music'
 import { leaf, frontispiece, heading, option, westbound } from './print'
 import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
@@ -17,7 +18,7 @@ export function titleScreen(renderer, img) {
   const start = document.getElementById('start')
   const full = document.getElementById('fullStart')
   const veil = document.getElementById('veil')
-  let base, prefs, audio
+  let base, prefs, audio, music
   const left = paint(W, H), home = leaf(img, false), right = paint(W, H)
   const printed = leaf(img, true)
   frontispiece(printed)
@@ -91,10 +92,12 @@ export function titleScreen(renderer, img) {
   function change(row, direction) {
     row.change(direction)
     audio.mute(prefs.muted)
+    music.mute(prefs.muted)
     audio.foley('tick')
     print()
   }
   listen(start, 'click', () => {
+    music?.depart()
     if (!splash.classList.contains('desk') || reduced.matches) return
     departing = true
     veil.style.opacity = '0'
@@ -114,6 +117,7 @@ export function titleScreen(renderer, img) {
     base = pageStock.base
     full.hidden = true
     audio = folioAudio(prefs.muted, () => {})
+    music = titleMusic(prefs.muted)
     start.textContent = '게임 시작'
     options.push(...pageStock.settings.map(row => ({ ...row, el: button(row.label) })))
     options.push({ el: button('돌아가기'), y: 503 })
@@ -140,6 +144,7 @@ export function titleScreen(renderer, img) {
   }, events.signal)
   listen(window, 'keydown', e => {
     if (!prefs || e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
+    music.unlock()
     const key = e.code === 'Backspace' ? 'Escape' : e.code
     if (!['Enter','Space','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(key)) return
     e.stopImmediatePropagation()
@@ -245,6 +250,7 @@ export function titleScreen(renderer, img) {
     },
     dispose() {
       events.abort()
+      music?.depart()
       audio.dispose()
       splash.classList.remove('desk')
       start.removeAttribute('style')
