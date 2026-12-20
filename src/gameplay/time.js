@@ -7,7 +7,7 @@ import { exhibits } from '../cases/blake/proof'
 const { clamp, smoothstep: step, lerp } = T.MathUtils,
   V = T.Vector3
 const ids = 'GDFK'
-export function temporal(ctx, root, tray, timepiece, record, fx, findTarget) {
+export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin) {
   const { study, seen, snd } = ctx,
     { props: p, lens } = study
   const area = root.getElementById('time'),
@@ -53,8 +53,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget) {
     dragged = false,
     tock = 0,
     last = 1
-  const pin = new T.PointLight(0xffecca, 0, 2.12)
-  study.study.add(pin)
+  let doorAngle = 0
   const drop = tray.drop
   ink.objects = { ...point, drop }
   ink.marked = seen
@@ -120,12 +119,15 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget) {
     v = target = 1
     run = 0
     tray.reset()
+    p.door.rotation.y = doorAngle
+    p.door.updateMatrixWorld()
     pin.intensity = 0
   }
   function select(key) {
     if (!ids.includes(key) || !key) return
     if (id) release()
     lift()
+    doorAngle = p.door.rotation.y
     saved.copy(lens)
     id = ink.selected = key
     pan.x = pan.y = 0

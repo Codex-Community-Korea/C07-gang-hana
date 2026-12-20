@@ -181,13 +181,15 @@ export function printPass(r) {
   function prepare() {
     for (const [key, src] of Object.entries(ink.objects)) {
       const pigment = { value: new T.Vector3() }
+      const stain = key === 'F' ? src.children[0].material.map : null
       const mat = new T.ShaderMaterial({
         side: T.DoubleSide,
-        uniforms: { depth: ink.depth, size: ink.size, pigment, door: { value: key === 'D' ? 1 : 0 } },
+        uniforms: { trace: { value: stain }, depth: ink.depth, size: ink.size, pigment, door: { value: key === 'D' ? 1 : 0 } },
         vertexShader:
-          'varying float y;varying vec2 jamb;void main(){vec3 at=(modelMatrix*vec4(position,1.)).xyz;y=at.y;jamb=at.xz-vec2(3.452,-.27);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: `uniform vec2 size;uniform sampler2D depth;uniform vec3 pigment;varying float y;varying vec2 jamb;uniform float door;
+          'varying vec2 tex;varying float y;varying vec2 jamb;void main(){tex=uv;vec3 at=(modelMatrix*vec4(position,1.)).xyz;y=at.y;jamb=at.xz-vec2(3.452,-.27);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec2 tex;uniform sampler2D trace;uniform vec2 size;uniform sampler2D depth;uniform vec3 pigment;varying float y;varying vec2 jamb;uniform float door;
      void main(){
+      ${stain ? 'if(texture2D(trace,tex).a < .13) discard;' : ''}
       float z=texture2D(depth,gl_FragCoord.xy/size).x;
       if(gl_FragCoord.z>z+.000009)discard;
       float radius=length(jamb);
@@ -201,7 +203,7 @@ export function printPass(r) {
         if (
           !o.isMesh ||
           (o.material.transparent && o.material.opacity < 0.5) ||
-          o.material.depthWrite === false
+          (!stain && o.material.depthWrite === false)
         )
           return
         const copy = new T.Mesh(o.geometry, mat)

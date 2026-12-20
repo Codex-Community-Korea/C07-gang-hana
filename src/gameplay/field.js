@@ -88,7 +88,21 @@ export function field(ctx) {
     }
     return clock
   }
-  const time = temporal(ctx, root, tray, timepiece, record, fx, target)
+  let opening = 1, destination = 1
+  const handle = ['handle', '문손잡이']
+  const plate = ['D', '황동판']
+  const lamp = new T.PointLight(0xffecca, 0, 2.12)
+  study.study.add(lamp)
+  const time = temporal(ctx, root, tray, timepiece, record, fx, target, lamp)
+  function swing(dt) {
+    if (opening === destination) return
+    const next = T.MathUtils.damp(opening, destination, 5, Math.min(dt, 0.045))
+    const amount = Math.abs(next - destination) < 0.002 ? destination : next
+    if (!study.walk.clearDoor(amount)) return
+    opening = amount
+    props.poseDoor(opening)
+    props.door.updateMatrixWorld()
+  }
   function inspect(id) {
     if (!note(id) || solved) return
     change(id)
@@ -106,10 +120,8 @@ export function field(ctx) {
         : id === 'G'
           ? props.glasses
           : props.knife
-    const lamp = fixed ? new T.PointLight(0xffe1bc, id === 'F' ? 0.467 : 0.084, 0.92) : null
-    if (lamp) study.study.add(lamp)
-    const glassesVisible = props.glasses.visible
-    if (id === 'D') props.glasses.visible = false
+    const closeUp = saved.clone()
+    let approach = 0
     const origin = bank && source.position.clone()
     const edges = bank ? source.parent.children.filter((o) => o.name === 'transferEdge') : []
     let pulling = false,
@@ -186,11 +198,7 @@ export function field(ctx) {
         source.position.copy(origin)
         edges.forEach((o) => (o.visible = true))
       }
-      if (id === 'D') props.glasses.visible = glassesVisible
-      if (lamp) {
-        lamp.removeFromParent()
-        lamp.dispose()
-      }
+      if (fixed) lamp.intensity = 0
       lens.copy(saved)
       lens.updateMatrixWorld()
       view = null
@@ -214,19 +222,25 @@ export function field(ctx) {
         lens.lookAt(centre.x + 0.028, centre.y, centre.z)
         lens.fov = lens.aspect > 1.2 ? 43 : 59
       } else {
+        approach += dt
+        const t = smoothstep(approach, 0, 0.62)
         if (id === 'D') {
-          lens.position.set(2.472, 0.096, -0.505)
-          lens.lookAt(2.573, 0.054, -0.3)
+          const local = (x, y, z) => props.door.localToWorld(v.set(x, y, z))
+          closeUp.position.copy(local(-0.308, 0.148, 0.706))
+          closeUp.lookAt(local(-0.062, 0.049, 0.868))
         } else {
-          const a = props.trace(0.2)
-          lens.position.set(a.x - 0.113, 0.173, a.z - 0.165)
-          lens.lookAt(a.x + 0.013, 0, a.z + 0.038)
+          const a = props.trace(0.074)
+          closeUp.position.set(a.x - 0.113, 0.218, a.z - 0.165)
+          closeUp.lookAt(a.x, 0, a.z)
         }
-        lamp.position.copy(lens.position)
+        lamp.position.copy(closeUp.position)
         lamp.position.y += 0.085
-        lens.rotateY(yaw)
-        lens.rotateX(pitch)
-        lens.fov = (id === 'D' ? 42 : 36) / zoom
+        lamp.intensity = (id === 'F' ? 0.53 : 0.18) * t
+        closeUp.rotateY(yaw)
+        closeUp.rotateX(pitch)
+        lens.position.lerpVectors(saved.position, closeUp.position, t)
+        lens.quaternion.slerpQuaternions(saved.quaternion, closeUp.quaternion, t)
+        lens.fov = T.MathUtils.lerp(saved.fov, (id === 'D' ? 41 : 36) / zoom, t)
       }
       lens.updateProjectionMatrix()
       lens.updateMatrixWorld()
@@ -324,7 +338,16 @@ export function field(ctx) {
       const page = ray.intersectObject(tray.report, false)[0]
       if (page && (!door || page.distance < door.distance)) return medical
     }
-    let found = door ? note('D') : null
+    if (door) {
+      const glasses = ray.intersectObject(props.glasses, true)[0]
+      if (glasses && glasses.distance < door.distance) return note('G')
+      const local = props.door.worldToLocal(v.copy(door.point))
+      if (local.y <= 0.192 && local.z > 0.015 && local.z < 1.106) return plate
+      if (!temporalOnly && local.y >= 0.907 && local.y <= 1.18 && Math.abs(local.z - 1.05) < 0.074)
+        return handle
+      return null
+    }
+    let found = null
     let best = Infinity
     const scale = innerHeight / (2 * Math.tan((lens.fov * Math.PI) / 360))
     for (const item of exhibits) {
@@ -334,7 +357,6 @@ export function field(ctx) {
       if (id === 'K') v.copy(props.knife.position)
       if (id === 'G') v.copy(props.glasses.position)
       const distance = v.distanceTo(lens.position)
-      if (door && distance > door.distance + 0.05) continue
       v.project(lens)
       if (v.z > 1 || v.z < 0) continue
       const diff = Math.hypot((v.x - screen.x) * innerWidth, (v.y - screen.y) * innerHeight) / 2
@@ -353,7 +375,10 @@ export function field(ctx) {
     }
     if (mode) return
     const item = target(x, y)
-    if (item) inspect(item[0])
+    if (item === handle) {
+      destination = 1 - destination
+      snd.sound('door')
+    } else if (item) inspect(item[0])
   }
   function key(k, active, room) {
     if (hand && ctx.reading()) {
@@ -404,6 +429,7 @@ export function field(ctx) {
   }
   function tick(dt, visible, active, room) {
     if (active && visible && !mode) {
+      if (!time.active) swing(dt)
       const label = time.active ? timeLabel : hit
       if (!ctx.freeLook()) {
         const [x, y] = ctx.aim()
@@ -471,16 +497,19 @@ export function field(ctx) {
     },
     get audit() {
       return {
+        door: opening,
         time: time.state,
         hover: !mode && !time.active && study.walk.active ? target()?.[0] : '',
         targets:
           study.walk.active && !mode
             ? Object.fromEntries(
-                [...exhibits, medical].map(([id, , , position]) => {
+                [...exhibits, medical, handle].map(([id, , , position]) => {
                   const p =
                     id === 'medical'
                       ? tray.report.getWorldPosition(new T.Vector3())
-                      : new T.Vector3().fromArray(position)
+                      : id === 'handle' || id === 'D'
+                        ? props.door.localToWorld(id === 'D' ? new T.Vector3(-0.029, 0.084, 0.76) : new T.Vector3(-0.11, 1.085, 1.05))
+                        : new T.Vector3().fromArray(position)
                   if (id === 'K') p.copy(props.knife.position)
                   if (id === 'G') p.copy(props.glasses.position)
                   p.project(lens)

@@ -71,16 +71,20 @@ export function evidence(study: T.Scene) {
     }
   }
   const brass = bronze.clone()
+  brass.color.set('#c39953')
   brass.roughness = 0.397
   brass.metalness = 0.749
   brass.bumpMap = wear
   brass.bumpScale = 0.00048
+  combine(door)
+  const plate = group(door)
+  const handle = group(door)
   for (const s of [-1, 1]) {
-    box(door, brass, s * 0.027, 0.097, span / 2, 0.004, 0.176, span - 0.038, 0.002)
+    box(plate, brass, s * 0.027, 0.097, span / 2, 0.004, 0.176, span - 0.038, 0.002)
     for (const z of [0.038, 0.335, 0.665, span - 0.038])
-      for (const y of [0.021, 0.169]) ball(door, gold, s * 0.029, y, z, 0.002, 0.004, 0.004, 10)
-    box(door, bronze, s * 0.028, 1.036, 1.049, 0.012, 0.243, 0.077, 0.006)
-    const mount = group(door, s * 0.034, 1.085, 1.05)
+      for (const y of [0.021, 0.169]) ball(plate, gold, s * 0.029, y, z, 0.002, 0.004, 0.004, 10)
+    box(handle, bronze, s * 0.028, 1.036, 1.049, 0.012, 0.243, 0.077, 0.006)
+    const mount = group(handle, s * 0.034, 1.085, 1.05)
     mount.rotation.z = (-s * PI) / 2
     lathe(
       mount,
@@ -139,26 +143,29 @@ export function evidence(study: T.Scene) {
       cylinder(mount, brass, s * x, 0.001, 0, 0.004, 0.003)
       box(mount, dark, s * x, 0.0027, 0, 0.006, 0.00043, 0.00083).rotation.y = x * 6
     }
-    const lock = group(door, s * 0.034, 0.984, 1.05)
+    const lock = group(handle, s * 0.034, 0.984, 1.05)
     lock.rotation.y = (s * PI) / 2
     ring(lock, gold, 0, 0, 0, 0.023, 0.002)
     ball(lock, brass, 0, 0, 0, 0.022, 0.022, 0.002)
     ball(lock, black.clone(), 0, 0.005, 0.002, 0.0063, 0.0063, 0.001)
     box(lock, black.clone(), 0, -0.006, 0.002, 0.006, 0.015, 0.0012)
-    for (const y of [0.017, 0.178]) box(door, gold, s * 0.029, y, span / 2, 0.0007, 0.0012, span - 0.055)
+    for (const y of [0.017, 0.178]) box(plate, gold, s * 0.029, y, span / 2, 0.0007, 0.0012, span - 0.055)
   }
   for (const y of [0.263, 1.201, 2.11]) rod(door, bronze, [0, y, 0], [0, y + 0.148, 0], 0.012)
-  for (let k = 0; k < 3; k++)
-    wire(
-      door,
-      gold,
-      [
-        [-0.0291, 0.0379 + k * 0.00064, r - 0.039 + k * 0.001],
-        [-0.0292, 0.038 + k * 0.00064, r - 0.034],
-        [-0.0292, 0.039 + k * 0.0004, r - 0.031],
-      ],
-      0.00017,
-    )
+  for (let k = 0; k < 4; k++) {
+    const y = 0.038 + k * 0.00074
+    const edge = r - 0.047 + k * 0.003
+    for (const lip of [0, 1]) {
+      const x = -0.02912 - lip * 0.00008
+      const h = y + lip * 0.00039
+      wire(plate, lip ? gold : black, [
+        [x, h - 0.0012, edge],
+        [x, h, r - 0.036],
+        [x, h + 0.0009, r - 0.031],
+        [x, h + 0.0014, r - 0.029 + k * 0.00085],
+      ], lip ? 0.00014 : 0.00033)
+    }
+  }
   const rims = group(glasses)
   rims.scale.setScalar(0.001)
   rims.rotation.z = -0.606
@@ -446,20 +453,73 @@ export function evidence(study: T.Scene) {
   const point = (a: number, t = r + traceOrigin.z, dx = offset + traceOrigin.x) =>
     new V(pivot.x + dx * Math.cos(a) - t * Math.sin(a), 0.00048, pivot.z + dx * Math.sin(a) + t * Math.cos(a))
   const stains = group(study)
-  for (const [i, j, w] of [
-    [0, 0.066, 0.0017],
-    [0.069, 0.113, 0.0011],
-    [0.116, 0.131, 0.0008],
-    [0.143, 0.149, 0.00072],
-    [0.279, 0.293, 0.00064],
-    [0.876, 0.909, 0.00084],
-    [0.916, 1, 0.0012],
-  ]) {
-    const path = Array.from({ length: 17 }, (_, k) =>
-      point(start + (stop - start) * (i + ((j - i) * k) / 16)).toArray(),
-    )
-    wire(stains, blood, path, w, false, 20)
-  }
+  const smear = canvas(4096, 192, (c) => {
+    let seed = 971
+    const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296
+    const dab = (x: number, y: number, w: number, h: number, alpha: number) => {
+      c.globalAlpha = alpha
+      c.beginPath()
+      c.ellipse(x, y, w, h, rand() * 0.18 - 0.09, 0, 2 * PI)
+      c.fill()
+    }
+    for (const [x, y, radius] of [[86, 90, 21], [274, 99, 9], [3810, 95, 13], [3988, 90, 15]]) {
+      c.fillStyle = '#511109'
+      for (let i = 0; i < 200; i++) {
+        const angle = rand() * 2 * PI
+        const size = Math.sqrt(rand()) * radius
+        dab(x + Math.sin(angle) * size * 1.42, y + Math.cos(angle) * size,
+          2 + rand() * 7, 1 + rand() * 4, 0.2 + rand() * 0.49)
+      }
+      for (let i = 0; i < 13; i++) {
+        const scale = 1 + rand() ** 2 * 6
+        dab(x + (rand() - 0.5) * 127, y + (rand() - 0.5) * 129, scale, scale, 0.87)
+      }
+    }
+    for (const [a, b, width] of [
+      [0, 0.08, 16], [0.075, 0.145, 7], [0.152, 0.166, 4],
+      [0.28, 0.29, 3], [0.861, 0.893, 4], [0.903, 1, 12],
+    ]) {
+      for (let i = 0; i < 29; i++) {
+        const side = (rand() - 0.5) * width * 2
+        const length = 0.21 + rand() * 0.79
+        const offset = rand() * (1 - length)
+        c.fillStyle = i % 3 ? '#671c10' : '#39120c'
+        for (let x = 0; x < (b - a) * 4096 * length; x += 1 + rand() * 3) {
+          const f = x / ((b - a) * 4096) + offset
+          if (rand() < 0.16 + f * 0.35) continue
+          dab(80 + (a + (b - a) * f) * 3936, 96 + side * (1 - f * 0.48) + rand() * 2,
+            1 + rand() * 7, 0.4 + rand() * 1.9, 0.08 + rand() * 0.38)
+        }
+      }
+    }
+    for (const x of [83, 214, 3759, 4014]) {
+      c.fillStyle = '#4c0c08'
+      for (let i = 0; i < 67; i++) {
+        const size = 0.6 + rand() ** 5 * 6
+        dab(x + (rand() - 0.5) * 48, 96 + (rand() - 0.5) * 37, size, size, 0.42)
+      }
+      for (let i = 0; i < 28; i++) {
+        const size = rand() ** 3 * 4
+        dab(x + (rand() - 0.5) * 120, 96 + (rand() - 0.5) * 144, size, size * 0.95, 0.69)
+      }
+    }
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 900; i++) {
+      c.globalAlpha = 0.15 + rand() * 0.75
+      c.fillRect((rand() < 0.5 ? 0 : 3456) + rand() * 640, 56 + rand() * 79, 2 + rand() * 9, 1.4 + rand() * 2)
+    }
+    for (let i = 0; i < 420; i++) {
+      c.globalAlpha = rand() * 0.42
+      c.fillRect(rand() * 4096, 0, 0.7 + rand() * 1.2, 192)
+    }
+  })
+  const trail = surface(stains, new T.MeshStandardMaterial({
+    map: smear, transparent: true, depthWrite: false, roughness: 0.91, color: '#c4af95',
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }), 96, 1, (u, v) => point(
+    T.MathUtils.lerp(start, stop, (u * 4096 - 80) / 3936), r + traceOrigin.z + (v - 0.5) * 0.054,
+  ).toArray())
+  trail.castShadow = false
   const transfer = canvas(512, 512, (c) => {
     let state = 788
     const rand = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -492,7 +552,7 @@ export function evidence(study: T.Scene) {
   )
   mark.rotation.x = -PI / 2
   dressDagger(knife)
-  for (const q of [door, glasses, knife, stains]) combine(q)
+  for (const q of [plate, handle, glasses, knife, stains]) combine(q)
   knife.visible = false
   function poseDoor(t: number) {
     door.rotation.y = -stop * T.MathUtils.clamp(t, 0, 1)
@@ -561,6 +621,8 @@ export function evidence(study: T.Scene) {
   }
   return {
     door,
+    plate,
+    handle,
     glasses,
     knife,
     poseDoor,

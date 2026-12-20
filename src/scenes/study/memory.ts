@@ -191,7 +191,7 @@ export function memory() {
   }
   const daylight = { value: 1.83 },
     reflected = { value: 11.8 }
-  const walk = studyLook(lens)
+  const walk = studyLook(lens, props.door)
   const update = (aspect: number, time: number) => {
     if (walk.active) return
     lens.aspect = aspect

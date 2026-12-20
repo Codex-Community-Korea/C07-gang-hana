@@ -1,6 +1,6 @@
 import * as T from 'three'
 
-export function studyLook(lens: T.PerspectiveCamera) {
+export function studyLook(lens: T.PerspectiveCamera, door: T.Group) {
   const turn = new T.Euler(0, 0, 0, 'YXZ')
   const step = new T.Vector3(),
     up = new T.Vector3(0, 1, 0)
@@ -14,18 +14,26 @@ export function studyLook(lens: T.PerspectiveCamera) {
     [1.536, 2.29, 1.809, 2.52],
     [1.94, 3.389, 2.249, 3],
     [-3.6, 3.6, -3, -2.187],
-    [2.331, 3.6, -0.308, -0.232],
   ]
+  const clear = (x: number, z: number, angle: number) => {
+    const dx = x - door.position.x, dz = z - door.position.z
+    const along = T.MathUtils.clamp(dx * Math.sin(angle) + dz * Math.cos(angle), 0, 1.121)
+    return Math.hypot(dx - along * Math.sin(angle), dz - along * Math.cos(angle)) > 0.19
+  }
   const can = (x, z) =>
     x > -3.144 &&
     x < 3.246 &&
     z > -2.412 &&
     z < 2.64 &&
     Math.hypot(x - 1.892, z + 0.996) > 0.426 &&
+    clear(x, z, door.rotation.y) &&
     !fixtures.some(([a, b, c, d]) => x > a - 0.157 && x < b + 0.157 && z > c - 0.157 && z < d + 0.157)
   let active = false,
     zoom = 1
   return {
+    clearDoor(amount: number) {
+      return clear(lens.position.x, lens.position.z, -Math.PI * amount / 2)
+    },
     get active() {
       return active
     },
