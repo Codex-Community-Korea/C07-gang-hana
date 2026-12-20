@@ -11,7 +11,7 @@ export function frameLoop(
   world: World,
   game: ReturnType<typeof play>,
   travel: ReturnType<typeof route>,
-  render: ReturnType<typeof film>,
+  render: (...args: Parameters<ReturnType<typeof film>>) => void,
 ) {
   const { study: recall } = world
   return (dt: number, t: number) => {

@@ -172,10 +172,26 @@ export function combine(p: Obj, indexedMaterials: Mat[] = []) {
   }
 }
 export const resource = (name: string) => (window as any).__vestige?.[name] || './' + name
-export const texLoad = new T.TextureLoader()
+const images = new Map<string, T.Texture>()
+const loader = new T.ImageLoader()
+const pending: Promise<void>[] = []
+let failed = false
+
+export async function texturesReady() {
+  await Promise.all(pending)
+  if (failed) throw Error('An environment texture could not be loaded')
+}
+
 export function tex(name: string, color = true) {
-  const t = texLoad.load(resource(name))
-  return tune(t, color)
+  const cached = images.get(name)
+  if (cached) return tune(cached.clone(), color)
+  const source = new T.Texture()
+  images.set(name, source)
+  pending.push(loader.loadAsync(resource(name)).then(
+    (image) => { source.image = image },
+    () => { failed = true },
+  ))
+  return tune(source.clone(), color)
 }
 export function tune(t: T.Texture, color = true) {
   t.wrapS = t.wrapT = T.RepeatWrapping

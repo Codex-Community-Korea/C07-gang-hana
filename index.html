@@ -1,2 +1,17 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vestige · 종착역까지</title><link rel="icon" href="data:,"></head><body style="margin:0;background:#100e0b"><canvas id="scene"></canvas><script type="module" src="/src/app/main.ts"></script></body></html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vestige · 종착역까지</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/presentation/boarding.css">
+</head>
+<body style="margin:0;background:#100e0b">
+  <div id="boarding" role="progressbar" aria-label="사건 기록 준비" aria-valuenow="0">
+    <!-- escapement -->
+  </div>
+  <canvas id="scene"></canvas>
+  <script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>

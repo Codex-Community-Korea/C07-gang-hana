@@ -52,15 +52,16 @@ export const weave = canvas(512, 512, (c) => {
 })
 weave.repeat.set(3, 4)
 export const wool = paint('#303235', 0.92, 0, weave, { bumpMap: weave, bumpScale: 0.0008 })
-let pile: T.Texture
+let pile: ReturnType<typeof runner>
 export function rug(p: Obj) {
-  let t = pile ?? (pile = runner()),
-    m = paint('#fff7eb', 0.95, 0, t, { bumpMap: t, bumpScale: 0.00075 })
+  const { texture: t, ready } = (pile ??= runner())
+  const m = paint('#fff7eb', 0.95, 0, t, { bumpMap: t, bumpScale: 0.00075 })
   box(p, m, 0, 0.009, 0.09, 1.19, 0.014, 2.08, 0.006)
   const fringe = paint('#cfb189')
   for (let s of [-1, 1])
     for (let i = 0; i < 134; i++)
       box(p, fringe, (i - 67) * 0.0087, 0.008, 0.09 + s * 1.059, 0.006, 0.004, 0.026 + rand() * 0.025)
+  return ready
 }
 const plaid = canvas(1024, 1024, (c) => {
   c.fillStyle = '#baa780'

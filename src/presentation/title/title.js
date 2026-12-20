@@ -53,7 +53,6 @@ export function titleScreen(renderer, img) {
   const controls = [...menu]
   const current = () => target ? options : menu
   right.drawImage(home.canvas, 0, 0, W, H)
-  option(right, start.textContent, 430, false, 24)
 
   function print() {
     if (departing) {

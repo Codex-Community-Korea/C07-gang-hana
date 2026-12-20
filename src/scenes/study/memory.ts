@@ -279,6 +279,7 @@ export function memory() {
             )
         }
       })
+      return returnMap
     }
   }
   const w = 1920,

@@ -466,7 +466,7 @@ export function cabin() {
     let x = -1.125 + 0.15 * i
     box(ground, i % 3 ? wood : dark, x, -0.038, 0, 0.1495, 0.077, 3.42, 0.002, 1)
   }
-  rug(shell)
+  const carpet = rug(shell)
   for (let s of [-1, 1]) {
     let p = group(shell, 0, 0, -s * 1.7)
     p.rotation.y = s === 1 ? 0 : PI
@@ -570,5 +570,5 @@ export function cabin() {
     hit.castShadow = hit.receiveShadow = false
   }
   travellingKit()
-  return { atlas, bench, plaid: blanket(room) }
+  return { atlas, bench, carpet, plaid: blanket(room) }
 }

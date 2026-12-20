@@ -1,6 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
+import { decode } from '../src/engine/decode.js'
+import { clockwork } from '../src/presentation/clockwork.js'
+import { progress } from '../src/presentation/boarding.js'
 const mount = process.argv[2] || 'release'
 fs.mkdirSync(mount, { recursive: true })
 const root = process.cwd()
@@ -23,6 +26,7 @@ const comment =
 const file = 'index.html'
 const result = await build({
   configFile: false,
+  plugins: [clockwork],
   root,
   base: './',
   publicDir: false,
@@ -70,10 +74,12 @@ for (const name of fs.readdirSync('public')) {
   )
 }
 const loader = `<script>window.__vestige=Object.create(null)
+ ${decode}
+ ${progress}
+ let loaded=0
  function blobFor(n,t,data){
- const a=atob(data),v=new Uint8Array(a.length)
- for(let i=0;i<v.length;i++)v[i]=a.charCodeAt(i)
- window.__vestige[n]=URL.createObjectURL(new Blob([v],{type:t}))+'#'+n
+ window.__vestige[n]=URL.createObjectURL(new Blob([decode(data)],{type:t}))+'#'+n
+ progress(Math.round(12 * ++loaded / ${assets.length}))
  document.currentScript.remove()
  }</script>`
 const packed = html.replace(
