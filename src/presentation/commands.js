@@ -25,14 +25,14 @@ export function glyph(id) {
   )
 }
 
-export function command(id, key, label) {
+export function command(id, key, label, mark = id) {
   return (
     '<button id="' +
     id +
     '" aria-keyshortcuts="' +
     (key === 'Esc' ? 'Escape' : key === '→' ? 'ArrowRight' : key) +
     '">' +
-    glyph(id) +
+    glyph(mark) +
     '<span>' +
     label +
     '</span><kbd>' +

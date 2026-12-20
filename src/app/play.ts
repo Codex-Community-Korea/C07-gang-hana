@@ -299,9 +299,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     read: () => book('study'),
     reading: () => !el('leaf').hidden,
     closeReading: close,
-    translatePose(rx: number, ry: number, rz: number, size: number) {
+    translatePose(_rx: number, ry: number, _rz: number, size: number) {
       translations(ry)
-      positionTranslation(rx, ry, rz, held.studyAmount, smooth((size - 1) / 0.26))
+      positionTranslation(held.studyAmount, smooth((size - 1) / 0.26))
     },
     study: obj.study,
     carriage: box,
@@ -497,7 +497,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     parentNote = fromNote
-    el('book').className = what.startsWith('article') ? 'issue' : ''
     if (!fromNote && what === id && cos(ty) < -0.35 && copy[id + 'Back']) what = id + 'Back'
     const lines = what === 'study' ? studyItem?.lines : reading[what] || copy[what]
     if (!lines) return
@@ -505,33 +504,23 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (!cue) narrator.stop()
     else if (fromNote && !snd.muted) narrator.say(cue)
     el('leaf').hidden = false
-    el('book').innerHTML =
-      '<div class="cap">V E S T I G E &nbsp; · &nbsp; 1894</div><h2>' +
-      lines[0] +
-      '</h2><hr>' +
-      lines
-        .slice(1)
-        .map((p) => '<p>' + p + '</p>')
-        .join('') +
-      '<footer>' +
-      (cue ? '<button data-narrate="' + cue + '"><span></span>　V</button>' : '') +
-      '<button id="close">닫기 &nbsp; Esc</button></footer>'
+    const issue = what.startsWith('article')
+    const sheet = el('book')
+    sheet.className = issue ? 'issue' : cue ? 'correspondence' : ''
+    sheet.innerHTML =
+      (issue ? '<div class="masthead">The Vesper Gazette</div>' : '') +
+      '<div class="reader" tabindex="0"><h2>' + lines[0] + '</h2>' +
+      lines.slice(1).map((p) => '<p>' + p + '</p>').join('') +
+      '</div><footer>' +
+      (cue ? command('readingVoice', 'V', '편지 듣기', 'narrate') : '') +
+      command('close', 'Esc', '닫기', 'back') + '</footer>'
     if (cue) {
-      el('book').querySelector<HTMLButtonElement>('[data-narrate]')!.onclick = () => toggleReading(cue)
+      el('readingVoice').dataset.narrate = String(cue)
+      el('readingVoice').onclick = () => toggleReading(cue)
       updateReading()
     }
-    el('book').scrollTop = 0
     el('close').onclick = close
-    if (what.startsWith('article')) {
-      const article = document.createElement('div')
-      article.className = 'reader'
-      article.tabIndex = 0
-      const b = el('book')
-      b.querySelector('.cap')!.textContent = 'THE VESPER GAZETTE'
-      b.querySelectorAll('p').forEach((p) => article.appendChild(p))
-      b.insertBefore(article, b.querySelector('footer'))
-      article.focus({ preventScroll: true })
-    }
+    sheet.querySelector<HTMLElement>('.reader')!.focus({ preventScroll: true })
   }
   if (over.has('audit')) {
     ;(window as any).folioPoint = (id: string) => folio?.project(id)
@@ -1500,27 +1489,15 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     )
     translations()
     positionTranslation(
-      x,
-      y,
-      spin.rotation.z,
       blend,
       detail,
       id === 'letter' ? smooth((seal - 0.66) / 0.33) : 1,
     )
   }
-  function positionTranslation(x: number, y: number, z: number, amount: number, detail: number, reveal = 1) {
-    const tilt = z * -19 + sin(y) * 2.3
+  function positionTranslation(amount: number, detail: number, reveal = 1) {
     for (let side of ['verso', 'recto']) {
       let a = el(side)
       a.style.opacity = String(smooth((amount - 0.64) * 3.3) * (1 - detail) * reveal)
-      a.style.transform =
-        'translateY(' +
-        (-50 + sin(x) * 4) +
-        '%) perspective(950px) rotateY(' +
-        sin(y) * 7 +
-        'deg) rotate(' +
-        tilt +
-        'deg)'
     }
   }
   const step = new V(),

@@ -197,79 +197,143 @@ kbd {
   text-shadow: none;
 }
 #book {
+  --wine: #862d1f;
   position: relative;
-  width: min(535px, 81vw);
-  padding: clamp(26px, 5vh, 62px) min(4vw, 68px);
-  max-height: 75vh;
-  overflow: auto;
-  background: linear-gradient(115deg, #b69e72aa, #f4ead0a8 20%, #c7ae8699), #e0d6b6;
-  color: #2c2016;
-  outline: 1px solid #563e245c;
-  outline-offset: -14px;
-  box-shadow: 4px 14px 65px #060200a1;
-  user-select: text;
-}
-#book .cap {
-  color: #6a4d2c;
-  text-align: center;
-}
-#book h2 {
-  font-size: clamp(29px, 4vh, 46px);
-  text-align: center;
-  line-height: 1;
-  margin: 22px 0;
-}
-#book hr {
-  border: 0;
-  border-top: 1px solid #816941;
-  margin: 19px 0;
-}
-#book p {
-  line-height: 1.33;
-  font-size: clamp(18px, 2.15vh, 27px);
-  margin: 13px 0;
-}
-#book button {
-  font-style: italic;
-  color: #60351c;
-  text-decoration: underline;
-  text-underline-offset: 6px;
-}
-#book button:hover {
-  color: #ab4a20;
-}
-#book footer {
-  text-align: center;
-  margin-top: 21px;
-}
-#book.issue {
-  width: min(680px, 75vw);
+  box-sizing: border-box;
+  width: min(92vw, 36em);
+  max-height: 90vh;
+  padding: min(5vh, 3em) min(6vw, 3em) 0;
+  font-size: clamp(17px, 2.14vh, 28px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  filter: drop-shadow(0.32em 0.9em 1.4em #0a0402b0);
+  color: #281c16;
+  animation: unfold 0.38s cubic-bezier(0.18, 0.74, 0.21, 1) both;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(6vh) rotate(-3deg) scale(0.95);
+  }
+}
+#book::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(
+    0.1% 0,
+    34% 0.4%,
+    72% 0.05%,
+    100% 0.35%,
+    99.8% 46%,
+    100% calc(100% - 2em),
+    calc(100% - 2em) 100%,
+    61% 99.6%,
+    24% 100%,
+    0.15% 99.55%,
+    0.4% 68%,
+    0 30%
+  );
+  background:
+    linear-gradient(135deg, transparent 49%, #fdf0d5 50%, #b09976 95%) right bottom/2.05em 2.05em no-repeat,
+    linear-gradient(177deg, transparent 44%, #84623710 49.7%, #fff5de45 50%, transparent 55%),
+    linear-gradient(113deg, #e3cba2dc, #fff0d2e6 37%, #eedcbae6 76%, #cdb184d9),
+    var(--stock) center/cover,
+    #f4e5c4;
+  box-shadow: inset 0 0 1.5em #79491d5c;
+}
+#book .masthead {
+  font:
+    1.8em/1.2 'EB Garamond',
+    serif;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  border-block: 4px double;
+  text-align: center;
+  margin-bottom: 1.6vh;
+}
+#book .reader {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8e603b transparent;
+  margin-inline: -1em;
+  padding-inline: 1em;
+  outline: none;
+  user-select: text;
+}
+#book .reader h2 {
+  font: 1.53em/1.4 var(--display);
+  margin: 0 0 0.6em;
+  text-align: center;
+}
+#book .reader p {
+  margin: 0.8em 0;
+  line-height: 1.76;
+}
+#book.issue {
+  width: min(93vw, 42em);
 }
 #book.issue p {
-  margin-bottom: 1.25em;
+  text-indent: 1em;
 }
-#book.issue footer {
+#book.correspondence h2 {
+  text-align: left;
+  color: var(--wine);
+}
+#book.correspondence p:last-child {
+  text-align: right;
+  color: var(--wine);
+  margin-top: 1.45em;
+  white-space: pre-wrap;
+}
+#book footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.3em;
+  border-top: 1px solid #61391661;
+  padding: 0.65em 0 1em;
+  margin-top: 0.65em;
+}
+#book footer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -0.65em) rotate(45deg);
+  align-self: flex-start;
+  width: 0.4em;
+  height: 0.4em;
+  margin-top: -0.22em;
+  background: var(--wine);
+}
+#book footer button {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 0;
+  color: #503522;
+  font-size: 0.96em;
+}
+#book footer button:hover,
+#book footer button:focus-visible,
+#book footer button[aria-pressed='true'] {
+  color: var(--wine);
+  outline-color: currentColor;
+}
+#hud:has(+ #leaf:not([hidden])) {
+  visibility: hidden;
+}
+#book kbd {
+  color: #753c24;
   margin: 0;
-  padding-top: 9px;
-  border-top: 1px solid #81694188;
+  font:
+    1em 'EB Garamond',
+    serif;
 }
-#book.issue footer button {
-  font-size: 18px;
-}
-#book.issue .reader {
-  padding-right: 1.1em;
-  overflow-y: auto;
-  scrollbar-color: #907044 #d5bf97;
-  scrollbar-width: thin;
-  outline: none;
-  overscroll-behavior: contain;
-}
-#book.issue hr {
-  margin: 0;
-  width: 100%;
+#readingVoice {
+  margin-right: auto;
 }
 #notice {
   position: absolute;
@@ -298,14 +362,6 @@ small,
   font-style: normal;
   font-family: inherit;
 }
-#book p {
-  font-size: clamp(16px, 2vh, 23px);
-  line-height: 1.72;
-}
-#book h2 {
-  font-size: clamp(24px, 3vh, 38px);
-  line-height: 1.37;
-}
 .translation {
   color: #fff4d3;
   position: absolute;
@@ -318,7 +374,7 @@ small,
     0 1px 16px #1c1006;
   transition: opacity 0.42s;
   opacity: 0;
-  transform-origin: center;
+  transform: translateY(-50%);
 }
 .translation:before {
   content: '';
