@@ -1,3 +1,5 @@
+import PileWorker from './pile.worker?worker&inline'
+import { weavePile } from './pile'
 import { canvas, PI, tau, sin, cos } from '../../engine/geometry/kit'
 export function runner() {
   const w = 1536,
@@ -16,7 +18,8 @@ export function runner() {
     seed = (48271 * seed) % 2147483647
     return seed / 2147483647
   }
-  return canvas(w, h, (c) => {
+  let ready = Promise.resolve()
+  const texture = canvas(w, h, (c) => {
     function oval(x, y, a, b, ang, col, edge = ink, weight = 1.5) {
       c.beginPath()
       c.ellipse(x, y, a, b, ang, 0, tau)
@@ -205,19 +208,25 @@ export function runner() {
       }
       c.restore()
     }
-    const data = c.getImageData(0, 0, w, h),
-      pixels = data.data
-    const warp = Array.from({ length: w }, (_, i) => 1 - 0.077 * (i % 3 === 0 ? 1 : 0) + rnd() * 0.07 - 0.035)
-    for (let y = 0; y < h; y++) {
-      const weft = 0.93 + (y % 3) * 0.07 + 0.044 * sin(y * 0.089) + 0.068 * (rnd() - 0.5)
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4
-        const stain = 0.14 * sin(x * 0.023 + cos(y * 0.062)) * sin(y * 0.026 + sin(x * 0.03))
-        const lightness = weft * warp[x] + stain + (rnd() - 0.5) * 0.42
-        const scuff = rnd() ** 29 * 42
-        for (let t = 0; t < 3; t++) pixels[i + t] = pixels[i + t] * lightness + scuff
-      }
-    }
-    c.putImageData(data, 0, 0)
+    ready = finish(c.getImageData(0, 0, w, h), seed).then((data) => c.putImageData(data, 0, 0))
   })
+  return { texture, ready }
+}
+
+async function finish(pixels: ImageData, seed: number) {
+  try {
+    const worker = new PileWorker()
+    try {
+      return await new Promise<ImageData>((resolve, reject) => {
+        worker.onmessage = (event) => resolve(event.data)
+        worker.onerror = worker.onmessageerror = reject
+        worker.postMessage({ pixels, seed })
+      })
+    } finally {
+      worker.terminate()
+    }
+  } catch {
+    weavePile(pixels, seed)
+    return pixels
+  }
 }

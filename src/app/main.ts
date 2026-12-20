@@ -37,14 +37,14 @@ async function begin() {
     T.DefaultLoadingManager.onLoad = () => resolve()
     T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
   })
-  const { atlas, plaid, bench } = cabin()
+  const { atlas, plaid, bench, carpet } = cabin()
   const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
   setLandscape(scene)
   const recall = memory()
   const travel = route()
   travel(0, 0)
   const sun = lightTrain(scene)
-  const [lighting] = await Promise.all([lightingData, textures, lightField(), localVisibility(props)])
+  const [lighting] = await Promise.all([lightingData, textures, lightField(), localVisibility(props), carpet])
   props.lamp.userData.bake = true
   await Promise.all([atlas.apply(room), recall.mount()])
   const setView = configureLens(camera)
