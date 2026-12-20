@@ -130,7 +130,9 @@ export function createLightAtlas(target: 'study' | 'train') {
         const rect = charts[j - 1]
         c.setXY(i, (rect.x + rect.w * (u - j) * 2) / 4096, (rect.y + rect.h * c.getY(i)) / 4096)
       }
-      hash = Math.imul(hash ^ g.attributes.position.count, 16777619)
+      // Merged batches were baked with one vertex per triangle corner.
+      const count = g.userData.indexedBatch ? g.index.count : g.attributes.position.count
+      hash = Math.imul(hash ^ count, 16777619)
     }
     for (const rect of charts) hash = Math.imul(hash ^ (rect.w * 4096 + rect.h), 16777619)
     const key = (hash >>> 0).toString(16),

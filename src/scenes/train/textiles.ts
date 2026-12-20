@@ -391,7 +391,7 @@ export function seat(atlas: LightAtlas, p: Obj, x: number, z: number, w: number,
   shadow(g, 0, 0.019, 0, w * 1.55, 1.12, 0.93)
   g.userData.bake = true
   atlas.prepare(g)
-  combine(g)
+  combine(g, [skin])
   if (z < 0) {
     const batch = g.children.find((o: any) => o.material === skin) as T.Mesh
     g.userData.cushion = { surface: seating.geometry, batch: batch.geometry }
