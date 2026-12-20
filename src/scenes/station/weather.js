@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { canvas, flat, PI, tune } from '../../engine/geometry/kit'
+import { box, canvas, combine, flat, group, PI, tune, wire } from '../../engine/geometry/kit'
 
 function grain() {
   const buffer = document.createElement('canvas')
@@ -85,7 +85,78 @@ export function stoneFloor(scene, noise = grain()) {
   })
   flat(scene, floor, -0.5, 0, -14, 8, 80).rotation.x = -PI / 2
 }
+function concourse(scene) {
+  const steel = new T.MeshLambertMaterial({ color: '#1f2a28' })
+  const stone = new T.MeshLambertMaterial({ color: '#584d43' })
+  const glass = new T.MeshBasicMaterial({
+    map: canvas(512, 512, (c) => {
+      const sky = c.createLinearGradient(0, 0, 0, 512)
+      sky.addColorStop(0, '#869399')
+      sky.addColorStop(0.4, '#dfd2b4')
+      sky.addColorStop(0.81, '#aea593')
+      sky.addColorStop(1, '#766c5e')
+      c.fillStyle = sky
+      c.fillRect(0, 0, 512, 512)
+      c.fillStyle = '#b4aca1'
+      for (let i = -1; i < 21; i++) {
+        const x = i * 29
+        const y = 328 + 27 * Math.sin(i * 73)
+        c.fillRect(x, y, 32, 192)
+        c.fillRect(x + 9, y - 21, 6, 22)
+      }
+      c.fillStyle = '#878888'
+      for (let i = -1; i < 13; i++) {
+        const x = i * 46
+        const y = 383 + 36 * Math.sin(i * 724)
+        c.fillRect(x, y, 58, 168)
+        c.fillRect(x + 10, y - 34, 7, 35)
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x + 23, y - 32)
+        c.lineTo(x + 48, y)
+        c.fill()
+      }
+      c.fillStyle = '#cfb88c'
+      for (let i = 0; i < 32; i++) {
+        if (i % 5 !== 3) c.fillRect(i * 16, 438 + (i % 2) * 3, 5, 8)
+      }
+    }),
+    fog: false,
+  })
+  const end = group(scene, 0, 0, -23.27)
+  flat(end, glass, -0.49, 4.78, -0.811, 8.02, 9.68)
+  for (let i = 0; i < 19; i++) {
+    const x = -4.38 + i * 0.66
+    const opening = x > 3.5 ? 4.63 : 0
+    box(end, steel, x, 4.94 + opening * 0.5, 0, i % 3 ? 0.058 : 0.133, 9.88 - opening, 0.143)
+  }
+  for (const y of [0.44, 1.96, 3.63, 4.61, 5.23, 6.89, 8.28])
+    box(end, steel, y < 4.6 ? -0.49 : 1.61, y, 0.029, y < 4.6 ? 8.01 : 12.21, 0.117, 0.159)
+  for (let j = 0; j < 2; j++) {
+    const center = -2.58 + 3.99 * j
+    for (const side of [-1, 1]) {
+      const x = center + 1.931 * side
+      box(end, stone, x, 1.788, 0, 0.348, 3.58, 0.694)
+      box(end, stone, x, 0.496, 0, 0.523, 0.99, 0.79)
+      for (const y of [1.031, 3.057, 3.224]) box(end, steel, x, y, 0, 0.546, 0.121, 0.829)
+    }
+    const arch = Array.from({ length: 29 }, (_, k) => {
+      const a = PI * k / 28
+      return [center + Math.cos(a) * 1.927, 3.18 + 1.39 * Math.sin(a), 0.109]
+    })
+    wire(end, steel, arch, 0.148, false, 30, 8)
+    box(end, stone, center, 0.347, 0, 3.927, 0.697, 0.459)
+  }
+  combine(end)
+  const other = end.clone()
+  other.position.set(0, 0, 20.91)
+  other.scale.z = -1
+  scene.add(other)
+}
+
 export function* weather(scene) {
+  concourse(scene)
+  yield
   const noise = grain()
   yield
   stoneFloor(scene, noise)
@@ -158,7 +229,7 @@ export function* weather(scene) {
   return {
     step(t, camera) {
       const clear = T.MathUtils.smoothstep(t, 0.05, 1.2)
-      scene.fog.density = 0.037 + (1 - clear) ** 3 * 1.9
+      scene.fog.density = 0.035 + (1 - clear) ** 3 * 1.9
       clouds.forEach((sprite, i) => {
         const phase = (i * 0.371 + t * (0.09 + 0.03 * Math.cos(i))) % 1
         if (i < 7) {
