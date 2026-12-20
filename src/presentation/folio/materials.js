@@ -2,7 +2,8 @@ import * as T from 'three'
 import { fittings } from './metal'
 import script from '@fontsource/allura/files/allura-latin-400-normal.woff2?inline'
 import roman from '@fontsource/eb-garamond/files/eb-garamond-latin-600-normal.woff2?inline'
-import hangul from '@fontsource/noto-serif-kr/files/noto-serif-kr-korean-500-normal.woff2?inline'
+import hangul from './assets/MuseumClassicM.otf?inline'
+import heading from './assets/KMU80SungkokSerif.woff2?inline'
 import letterpress from './assets/letterpress.webp?inline'
 import fibre from './assets/fibre.webp?inline'
 import rose from './assets/rose.webp?inline'
@@ -38,7 +39,7 @@ const files = {
 let loading
 export function stock() {
   return (loading ??= Promise.all([
-    ...Object.entries({ Scriptorium: script, Caslon: roman, FolioKR: hangul }).map(async ([name, url]) => {
+    ...Object.entries({ Scriptorium: script, Caslon: roman, FolioKR: hangul, Sungkok: heading }).map(async ([name, url]) => {
       const face = new FontFace(name, 'url(' + url + ')')
       document.fonts.add(await face.load())
     }),
@@ -50,7 +51,7 @@ export function stock() {
       return [id, im]
     }),
   ])
-    .then((v) => Object.fromEntries(v.slice(3)))
+    .then((v) => Object.fromEntries(v.filter(Array.isArray)))
     .catch((err) => {
       loading = null
       throw err

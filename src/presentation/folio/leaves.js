@@ -13,7 +13,7 @@ const label = (c, t, x, y, s = 14, align = 'center', color = red, track = 2) =>
   text(c, t, x, y, s, color, align, 'Caslon', track)
 const script = (c, t, x, y, s = 25, align = 'left', color = weak) =>
   text(c, t, x, y, s, color, align, 'Scriptorium')
-const title = (c, t, x, y, s = 28, a = 'left') => text(c, t, x, y, s, ink, a, 'FolioKR', 0.3)
+const title = (c, t, x, y, s = 28, a = 'left') => text(c, t, x, y, s, ink, a, 'Sungkok', 0.3)
 function rule(c, y) {
   line(c, 41, y, 467, y, dim, 0.78)
   for (let x of [41, 467]) ellipse(c, x, y, 1.6, 1.6, weak, 0.82)

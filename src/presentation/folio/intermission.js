@@ -241,7 +241,7 @@ nav button{position:absolute;transform:translateY(-50%) rotate(var(--incline));f
 nav button:focus-visible{outline:0}
 nav button.current{color:#ffd799;translate:.2em 0}
 nav button.current:after{content:'';position:absolute;display:block;bottom:.3em;left:0;width:102%;height:1px;background:linear-gradient(90deg,#c77d41,#dcb978,transparent)}
-footer{position:absolute;right:3.6%;bottom:4.3%;font:clamp(12px,1.62vh,21px) FolioKR,serif;color:#d3c4ac;letter-spacing:.08em}
+footer{position:absolute;right:3.6%;left:3.6%;text-align:right;bottom:1.4%;font:clamp(12px,1.62vh,21px) FolioKR,serif;color:#d3c4ac;letter-spacing:.08em}
 @keyframes veil{from{opacity:0}}
 @keyframes arrive{from{translate:0 4%;opacity:0}}
 @media(max-aspect-ratio:4/5){
@@ -262,7 +262,7 @@ export function intermission({ study, counts, muted, toggle, finish }) {
   shadow.innerHTML =
     '<style>' +
     css +
-    '</style><main><div id="sheet"></div><nav></nav></main><footer>일시정지　 ·　 P 또는 Esc로 돌아가기</footer>'
+    '</style><main><div id="sheet"></div><nav></nav></main><footer></footer>'
   const main = shadow.querySelector('main'),
     nav = shadow.querySelector('nav'),
     sheet = shadow.querySelector('#sheet')
@@ -283,6 +283,9 @@ export function intermission({ study, counts, muted, toggle, finish }) {
   const sheets = []
   function draw() {
     if (images) sheet.replaceChildren((sheets[+help] ??= entry(images, study, help, counts)))
+    shadow.querySelector('footer').textContent = help
+      ? '성곡 세리프 © 국민대학교 · CC BY-ND　 /　 클래식체 © 국립박물관문화재단'
+      : ''
     nav.children[2].textContent = help ? '안내 접기' : '조작 안내'
   }
   function exit(book = false) {

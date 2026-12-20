@@ -1,17 +1,12 @@
 @import '@fontsource/eb-garamond/latin-400.css';
 @import '@fontsource/eb-garamond/latin-400-italic.css';
-@font-face {
-  font-family: Sungkok;
-  src: url('./folio/assets/KMU80SungkokSerif.woff2?inline') format('woff2');
-  font-display: swap;
-}
 :root {
   color: #fff4d8;
   font:
     20px 'EB Garamond',
     Georgia,
     serif;
-  --display: Sungkok, FolioKR, Carriage, serif;
+  --display: Sungkok, FolioKR, serif;
   --g: #e2c590;
   user-select: none;
 }
@@ -351,15 +346,8 @@ kbd {
   }
 }
 
-@font-face {
-  font-family: Carriage;
-  font-display: swap;
-  src: url('../../node_modules/@fontsource/noto-serif-kr/files/noto-serif-kr-korean-400-normal.woff2')
-    format('woff2');
-  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
-}
 body {
-  font-family: Carriage, 'EB Garamond', serif;
+  font-family: 'EB Garamond', FolioKR, serif;
   word-break: keep-all;
 }
 h1 {

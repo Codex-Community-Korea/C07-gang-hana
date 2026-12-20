@@ -262,7 +262,7 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
   const focused = cards[held || sheet.card(hot) || selected]
   const used = Object.values(placed)
   if (left) {
-    text(c, '사건 기록', 48, 62, 28, ink)
+    text(c, '사건 기록', 48, 62, 28, ink, 'left', 'Sungkok')
     text(c, 'Blake House', 455, 59, 28, brown, 'right', 'Scriptorium')
     flourish(c, 254, 79, 202)
     for (const [i, id] of ['R', 'M', 'B'].entries()) {
@@ -340,7 +340,7 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
     return
   }
 
-  text(c, '최종 보고서', 254, 66, 29, ink, 'center', 'FolioKR', 2)
+  text(c, '최종 보고서', 254, 66, 29, ink, 'center', 'Sungkok', 2)
   flourish(c, 254, 82, 192)
   const rects = [
     [63, 121, 133, 139],
