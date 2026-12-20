@@ -2,6 +2,7 @@ import * as T from 'three'
 import { interior } from './interior'
 import { parlour } from './parlour'
 import { heirloom } from './heirloom'
+export { prepareManor } from './parlourLight'
 
 const { clamp, smoothstep, lerp } = T.MathUtils
 const V = T.Vector3
@@ -19,7 +20,7 @@ const clear = (x, z) =>
 export function manor({ sound = () => {}, say = () => {} } = {}) {
   const room = interior(63)
   const { scene, camera } = room
-  const { sun, dust } = parlour(room)
+  const { sun, dust, releaseLight } = parlour(room)
   const { lid, board, prints, dispose } = heirloom(room)
   const shade = new T.Mesh(
     new T.PlaneGeometry(8, 8),
@@ -288,6 +289,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     },
     dispose() {
       dust.dispose()
+      releaseLight()
       dispose()
       room.dispose()
     },

@@ -20,6 +20,8 @@ import { bloom, glaze, plaque } from './interior'
 import { hearth as studyHearth } from '../study/hearth'
 import { fountain } from '../train/stationery'
 import { waxSeal } from '../train/seal'
+import { createLightAtlas } from '../../engine/render/atlas'
+import { parlourLight } from './parlourLight'
 
 const tau = PI * 2
 const material = (color, options) => new T.MeshStandardMaterial({ color, ...options })
@@ -165,7 +167,7 @@ function sash(wall, palette, paper, velvet) {
   vista.offset.set(0.382, 0.34)
   flat(
     wall,
-    new T.MeshBasicMaterial({ map: vista, color: new T.Color(0.87, 1.12, 1.45) }),
+    new T.MeshBasicMaterial({ map: vista, color: new T.Color(1.52, 1.76, 2.04) }),
     0,
     1.88,
     -0.18,
@@ -242,7 +244,7 @@ function sash(wall, palette, paper, velvet) {
       false,
       125,
     )
-  const halo = new T.Sprite(bloom(0xe0f3ff, 0.39))
+  const halo = new T.Sprite(bloom(0xe0f3ff, 0.65))
   halo.position.set(-0.12, 1.93, 0.286)
   halo.scale.set(3.7, 3.33, 1)
   wall.add(halo)
@@ -422,7 +424,31 @@ function readingLamp(base, palette) {
     [0.023, 0.392],
   ])
   for (const y of [0.09, 0.323]) ball(base, gold, 0, y, 0, 0.029, 0.034, 0.029)
-  const linen = material('#fff1c0', { emissive: 0xffa341, emissiveIntensity: 0.68, side: T.DoubleSide })
+  const fabric = canvas(512, 256, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 256)
+    for (const [y, color] of [
+      [0, '#684022'],
+      [0.06, '#be8d59'],
+      [0.36, '#fff3d5'],
+      [0.69, '#ffdfa7'],
+      [0.92, '#da995d'],
+      [1, '#8a552c'],
+    ])
+      g.addColorStop(y, color)
+    c.fillStyle = g
+    c.fillRect(0, 0, 512, 256)
+    for (let x = 0; x < 512; x++) {
+      c.fillStyle = 'rgba(62,25,5,' + (0.124 + 0.091 * Math.cos((x * PI) / 8)) + ')'
+      c.fillRect(x, 0, 1, 256)
+    }
+  })
+  const linen = material('#d8c0a1', {
+    emissive: 0xffb25f,
+    emissiveIntensity: 1.31,
+    emissiveMap: fabric,
+    map: fabric,
+    side: T.DoubleSide,
+  })
   const shape = (u, v) => {
     const a = u * tau
     const r = 0.164 - 0.074 * v + 0.005 * Math.cos(32 * a)
@@ -445,7 +471,7 @@ function readingLamp(base, palette) {
     0.0013,
   )
   ball(base, bone, 0.098, 0.268, 0.088, 0.007, 0.014, 0.007)
-  const light = new T.PointLight(0xffbd78, 0.72, 1.7)
+  const light = new T.PointLight(0xffce95, 0.63, 1.7)
   light.position.set(0.057, 0.378, 0.082)
   const haze = new T.Sprite(bloom(0xffb758, 0.27))
   haze.position.set(0.061, 0.47, 0.116)
@@ -587,7 +613,7 @@ function sunbeams(scene) {
       c.fillRect(0, 0, 192, 128)
     }),
     transparent: true,
-    opacity: 0.024,
+    opacity: 0.089,
     side: T.DoubleSide,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -664,10 +690,9 @@ export function parlour(room) {
   atlas(books, palette)
   const table = group(roomShell, 0, 0.812, 1.201)
   desk(table, palette)
-  scene.fog = new T.FogExp2(0xb58a60, 0.059)
+  scene.fog = new T.FogExp2(0xaa8e74, 0.069)
   scene.background = new T.Color(0x382a21)
-  scene.environmentIntensity = 0.36
-  const sun = new T.DirectionalLight(0xdde8ff, 2.49)
+  const sun = new T.DirectionalLight(0xfff3df, 3.97)
   sun.position.set(2.42, 2.888, -2.754)
   sun.target.position.set(-0.184, 0.613, 1.08)
   sun.castShadow = true
@@ -679,10 +704,10 @@ export function parlour(room) {
   sun.shadow.radius = 5
   sun.shadow.autoUpdate = false
   sun.shadow.needsUpdate = true
-  const ambient = new T.HemisphereLight(0xe5e9f7, 0xb79a84, 1.43)
-  const fill = new T.PointLight(0xc5ddf2, 6.8, 6)
+  const ambient = new T.HemisphereLight(0xffe9d4, 0xcaa484, 1.27)
+  const fill = new T.PointLight(0xc5ddf2, 3.34, 6)
   fill.position.set(1.881, 2.219, -1.091)
-  const warm = new T.PointLight(0xffb66b, 3.3, 3.84)
+  const warm = new T.PointLight(0xffc892, 1.97, 3.84)
   warm.position.set(-1.921, 1.9, -0.331)
   const bounce = new T.PointLight(0xffd098, 0.94, 2.9)
   bounce.position.set(0.19, 1.79, 1.976)
@@ -693,7 +718,11 @@ export function parlour(room) {
     if (!mesh.material?.isMeshStandardMaterial) return
     if (!finishes.has(mesh.material)) finishes.set(mesh.material, mesh.material.clone())
     mesh.material = finishes.get(mesh.material)
+    if (mesh.material.map === leather.map) mesh.material.userData.hide = true
   })
+  const layout = createLightAtlas('study')
+  layout.prepare(roomShell)
   combine(roomShell)
-  return { sun, dust: sunbeams(scene) }
+  void layout.apply(roomShell)
+  return { sun, dust: sunbeams(scene), releaseLight: parlourLight(scene, roomShell) }
 }
