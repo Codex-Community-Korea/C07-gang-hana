@@ -187,17 +187,24 @@ function avenue(world) {
   const leaves = ['#935235', '#7b3a1c', '#ac7b38', '#d3a062', '#693e24'].map(
     (color) => new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
   )
+  const leaf = new T.PlaneGeometry(1, 0.73)
+  const points = leaf.attributes.position
+  points.setXY(0, -0.5, 0)
+  points.setXY(1, 0.084, 0.286)
+  points.setXY(2, -0.037, -0.32)
+  points.setXY(3, 0.5, 0)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 18; i++) box(forest, border, 3.075 * s, 0.055, -7.2 - 1.43 * i, 0.238, 0.127, 1.42)
     for (let i = 0; i < 560; i++) {
       const x = (3.11 - 2.88 * random() ** 5) * s
       const z = -4.2 - random() ** 2 * 25
       const size = random() * 0.099 + 0.027
-      const blade = flat(forest, leaves[i % 5], x, -0.004 + random() * 0.015, z, size, size * 0.73)
+      const blade = new T.Mesh(leaf, leaves[i % leaves.length])
+      blade.position.set(x, -0.004 + random() * 0.015, z)
+      blade.scale.setScalar(size)
+      blade.receiveShadow = true
+      forest.add(blade)
       blade.rotation.set(-PI / 2 + random() * 0.34, 0, random() * PI)
-      const points = blade.geometry.attributes.position
-      points.setY(0, 0)
-      points.setY(3, 0)
     }
     for (let i = 0; i < 12; i++) {
       const x = (3.77 + random() * 1.14) * s, z = -7.8 - 2.06 * i
