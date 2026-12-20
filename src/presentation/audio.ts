@@ -1,3 +1,5 @@
+import { VestigeTheme } from './theme'
+
 type Stage = 'study' | 'return' | 'braking' | 'corridor' | 'platform' | 'greeting' | 'carriage' | 'manor'
 
 const ambience: Partial<Record<Stage, number[][]>> = {
@@ -19,6 +21,7 @@ export class Rail {
   bed: GainNode
   private wheels: GainNode
   private stage?: Stage
+  private theme?: VestigeTheme
   private space: GainNode
   private layers: AudioBufferSourceNode[] = []
   private stopped = false
@@ -206,8 +209,11 @@ export class Rail {
     this.stage = stage
     if (stage === 'greeting' || (was === 'greeting' && stage === 'platform')) {
       this.space?.gain.setTargetAtTime(stage === 'greeting' ? 0.4 : 1, t, 0.19)
+      this.theme?.fade(stage === 'greeting' ? 0.27 : 1, t)
       return
     }
+    this.theme?.fade(0, t)
+    this.theme = undefined
     this.footfall = 0
     this.nextDetail = t + 1.2
     if (this.space) {
@@ -234,6 +240,7 @@ export class Rail {
     } else if (stage === 'platform') {
       this.fade(0)
       this.sound('platform')
+      this.theme = new VestigeTheme(this.ctx, this.volume, t + 1.65, this.air)
       this.footfall = 0.42
       this.nextDetail = t + 4.2
     } else if (stage === 'carriage') {
@@ -281,6 +288,7 @@ export class Rail {
     if (this.stage !== stage) this.changeStage(stage)
     if (stage === 'braking' && this.speed <= 0.3) this.stopTrain()
     if (dt <= 0) return
+    this.theme?.update(this.now)
     if (this.now >= this.nextDetail) this.nextDetail = this.now + this.detail(stage)
     this.footfall = Math.max(0, this.footfall - dt)
     if (walking && !this.footfall && (stage === 'study' || stage === 'corridor' || stage === 'platform')) {
