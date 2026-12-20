@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { group, mat, plane } from '../folio/bindery'
+import { group } from '../folio/bindery'
 import { paint, tex, line, ellipse, rng } from '../folio/materials'
+import { cutPaper, lift, blossoms } from './papercraft'
 
-const blue = '#243842', black = '#1b2022', paper = '#ffe5b2', gold = '#c79552'
+const black = '#272127', paper = '#fff4df', gold = '#cfa68a'
 const path = (c, d, color) => {
   c.fillStyle = color
   c.fill(new Path2D(d))
@@ -10,18 +11,15 @@ const path = (c, d, color) => {
 
 function night(c) {
   const rand = rng(117)
-  const arch = new Path2D('M20 418V216Q20 83 210 5Q400 83 400 216V418Z')
-  for (let i = 0; i < 4; i++) {
-    c.save()
-    c.translate(210,418)
-    c.scale(1-i*.022, 1-i*.013)
-    c.translate(-210,-418)
-    c.fillStyle = [black, paper, gold, blue][i]
-    c.fill(arch)
-    c.restore()
-  }
+  const arch = new Path2D('M61 311 C-49 171 58 9 196 7 C353 2 437 160 355 313 Q224 385 61 311Z')
   c.save()
   c.clip(arch)
+  const sky=c.createLinearGradient(0,15,0,287)
+  sky.addColorStop(0,'#444558')
+  sky.addColorStop(.56,'#9c8990')
+  sky.addColorStop(1,'#e8cfaf')
+  c.fillStyle=sky
+  c.fillRect(0,0,420,360)
   for (let j=0; j<180; j++) {
     const x = 55+rand()*310, y = 54+rand()*230, r = rand()**5*3+.4
     if (Math.abs(x-210) > Math.min(166, 1.4*(y-34))) continue
@@ -30,21 +28,28 @@ function night(c) {
   }
   for (let i=0; i<104; i++) {
     const a = i*Math.PI/52, r = 90+rand()*20
-    line(c,210+Math.sin(a)*73,163+Math.cos(a)*73,210+Math.sin(a)*r,163+Math.cos(a)*r,'#edc579aa',.95)
+    line(c,188+Math.sin(a)*73,134+Math.cos(a)*73,188+Math.sin(a)*r,134+Math.cos(a)*r,'#edc579aa',.95)
   }
-  ellipse(c,210,163,72,72,paper,1.6)
+  ellipse(c,188,134,72,72,paper,1.6)
   c.beginPath()
-  c.arc(210,163,65,0,Math.PI*2)
+  c.arc(188,134,65,0,Math.PI*2)
   c.fillStyle = paper
   c.fill()
   for (let i=0; i<200; i++) {
     const a = rand()*6.28, d = rand()*60
-    const x = 210 + Math.sin(a)*d, y = 163 + Math.cos(a)*d
+    const x = 188 + Math.sin(a)*d, y = 134 + Math.cos(a)*d
     line(c,x,y,x+rand()*8,y,'#aa69354d',.75)
+  }
+  for (const [x,y,r] of [[85,108,.6],[113,87,.95],[150,113,.48],[273,119,.55],[305,97,.74]]) {
+    c.save()
+    c.translate(x,y)
+    c.scale(r,r)
+    path(c,'M-21 -10 Q-9 -9 0 -2 Q10 -13 22 -11 Q9 -6 3 2 L7 8 L-2 4 Q-13 -6 -21 -10',black)
+    c.restore()
   }
   for (let j=0; j<2; j++) {
     for (let i=36; i<382; i++) {
-      const y = 234+33*j + Math.sin(i*.034+2*j)*22 + Math.sin(i*.087)*6 + rand()*9
+      const y = 196+33*j + Math.sin(i*.034+2*j)*22 + Math.sin(i*.087)*6 + rand()*9
       line(c,i,y,i,418,j ? '#625a50' : '#928778',2)
       line(c,i,y,i-12,y+19,'#ffe3b750',.59)
     }
@@ -87,9 +92,9 @@ function town(c) {
   for (const [x,h] of [[23,181],[55,226],[88,143],[365,190],[395,165]]) pine(c,x,275,h,rand)
   c.globalCompositeOperation = 'source-atop'
   const mist = c.createLinearGradient(0,60,0,250)
-  mist.addColorStop(0,'#547c8600')
-  mist.addColorStop(.45,'#47717a88')
-  mist.addColorStop(1,'#ddba86')
+  mist.addColorStop(0,'#69647900')
+  mist.addColorStop(.45,'#6c607b88')
+  mist.addColorStop(1,'#c7b8a4')
   c.fillStyle = mist
   c.fillRect(0,0,420,284)
 }
@@ -168,30 +173,34 @@ function steam(hinge) {
   }
 }
 
-export function railway(book) {
+export function railway(book,img) {
   const theatre = group(book,-254,0,16)
   const panels = []
-  function cutout(y,h,draw) {
-    const c = paint(420,h,2)
-    draw(c)
-    const hinge = group(theatre,0,y,panels.length*1.1)
-    const map = tex(c)
-    const face = mat(0xfff0dc,.93,0,{ map, alphaTest:.45, side:T.DoubleSide,
-      emissiveMap:map, emissive:0xffeddb, emissiveIntensity: .78 })
-    plane(hinge,420,h,face,0,h/2)
-    panels.push(hinge)
+  function cutout(y,h,draw,angle,bend) {
+    const hinge = group(theatre,0,y,panels.length*1.3)
+    const sheet = cutPaper(hinge,img,420,h,h/2,0,draw)
+    panels.push({hinge,sheet,angle,bend})
   }
-  cutout(-48,418,night)
-  cutout(-82,284,town)
-  cutout(-128,204,train)
-  const drift = steam(panels[2])
+  cutout(-29,356,night,.85,-39)
+  cutout(-69,281,town,1.02,32)
+  cutout(-112,204,train,1.21,-23)
+  cutout(-135,165,c=>{
+    c.translate(210,82)
+    c.scale(.89,.92)
+    blossoms(c)
+  },1.32,30)
+  const drift = steam(panels[2].hinge)
+  let last
   return (open,t,visible) => {
     theatre.visible = visible
     if (!visible) return
     drift(t,open)
-    for (const [i,panel] of panels.entries()) {
-      panel.rotation.x = open*(1.05+.11*i)
-      panel.scale.y = 1-(1-open)*.17
+    if (last===open) return
+    last=open
+    for (const [i,{hinge,sheet,angle,bend}] of panels.entries()) {
+      const u=lift(open,(3-i)*.072)
+      hinge.rotation.x = u*angle
+      sheet.bend(bend*u+25*Math.sin(u*Math.PI))
     }
   }
 }

@@ -27,7 +27,7 @@ export function titleScreen(renderer, img) {
   const { scene, camera, book, pose, fold, back, dispose } = desk
   const folded = paint(W,H)
   folded.drawImage(printed.canvas,0,0,W,H)
-  const unfold = railway(book), wind = watch(book, folded)
+  const unfold = railway(book,img), wind = watch(book,img,folded)
   const lighting = evening(desk)
   const events = new AbortController()
   const listen = (node, name, fn, capture = false) =>
@@ -196,14 +196,14 @@ export function titleScreen(renderer, img) {
       dirty = true
     }
     if (moving) {
-      const step = reduced.matches ? 1 : dt / 1.05
+      const step = reduced.matches ? 1 : dt / (departing ? 1.05 : 1.25)
       page = target ? Math.min(1, page+step) : Math.max(0, page-step)
       if (departing) veil.style.opacity = String(smooth(page,.69,1))
       else if (target === page) reveal()
     }
     if (dirty || moving) {
       const aspect = innerWidth / innerHeight
-      const flip = smooth(page,0,departing ? .84 : .64)
+      const flip = smooth(page,0,departing ? .84 : .55)
       pose(1, flip, aspect)
       if (moving) {
         const side = departing && flip === 1 ? reverse : printed
@@ -217,8 +217,8 @@ export function titleScreen(renderer, img) {
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
     }
-    wind(departing ? 0 : smooth(page,.64,1), reduced.matches ? 0 : now*.001)
-    unfold(smooth(approach,.48,.95)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, page < .48)
+    wind(departing ? 0 : smooth(page,.55,1), reduced.matches ? 0 : now*.001)
+    unfold(smooth(approach,.3,.94)*(1-smooth(page,0,.36)), reduced.matches ? 0 : now*.001, page < .48)
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)
