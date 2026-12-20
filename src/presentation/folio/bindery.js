@@ -558,7 +558,7 @@ function desk(parent, materials) {
   fitPart('clasp', loose, 53, -73, 3, 0.16)
   fitPart('clasp', parent, -585, -253, -54, -0.69)
   fitPart('clasp', parent, -639, -303, -54, 0.81)
-  return { lampRig, locate, lens: glassTool, letter: magnified, contacts: [roundShadow, handleShadow] }
+  return { desk, lampRig, locate, lens: glassTool, letter: magnified, contacts: [roundShadow, handleShadow] }
 }
 export function batch(p, skip = []) {
   p.updateWorldMatrix(true, true)

@@ -32,7 +32,8 @@ export function titleScreen(renderer, img) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const smooth = T.MathUtils.smoothstep
   let dirty = true, page = 0, target = 0, last = 0, focusAfterTurn = false
-  let opening = reduced.matches ? 1 : 0, departing = false
+  let approach = reduced.matches ? 1 : 0, departing = false
+  let focus = 1, hold = 1.45
 
   function button(label) {
     const el = document.createElement('button')
@@ -74,7 +75,8 @@ export function titleScreen(renderer, img) {
   }
   function turn(to, keyboard) {
     if (page !== target || target === to) return
-    opening = 1
+    hold = 0
+    focus = 1
     focusAfterTurn = keyboard
     for (const { el } of controls) el.hidden = true
     if (to) fold.use(right.canvas, reverse.canvas)
@@ -116,6 +118,18 @@ export function titleScreen(renderer, img) {
     reveal()
   }
   listen(window, 'resize', () => { dirty = true })
+  function moveCamera(value) {
+    if (!prefs || page || target || departing) return
+    focus = value
+    hold = 0
+    dirty = true
+  }
+  listen(splash, 'wheel', e => {
+    if (!e.ctrlKey && e.deltaY) moveCamera(e.deltaY < 0 ? 1 : 0)
+  })
+  listen(splash, 'click', e => {
+    if (e.target === splash) moveCamera(1)
+  })
   listen(window, 'keydown', e => {
     if (!prefs || e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
     const key = e.code
@@ -126,7 +140,8 @@ export function titleScreen(renderer, img) {
     if (page !== target || e.repeat) return
     const rows = current(), i = rows.findIndex(row => row.el === document.activeElement)
     const row = rows[Math.max(0,i)]
-    if (key === 'Escape') return turn(0,true)
+    if (key === 'Escape') return target ? turn(0,true) : moveCamera(0)
+    if (!target && !focus) moveCamera(1)
     if (key === 'Enter' || key === 'Space') return row.el.click()
     const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -152,11 +167,18 @@ export function titleScreen(renderer, img) {
     const lift = Math.sin(page*Math.PI)
     const close = departing ? Math.max(380,390/aspect) : Math.max(706,596/aspect)
     const height = T.MathUtils.lerp(far, close, f) + 105*lift
-    const d = height / (2*Math.tan(31*Math.PI/360))
+    const wide = 1-smooth(approach,0,1)
+    const span = Math.max(1710, 3300/Math.max(aspect,.6))
+    const d = T.MathUtils.lerp(height,span,wide) / (2*Math.tan(31*Math.PI/360))
     const x = T.MathUtils.lerp(portrait ? 251 : 0, 254, f)
     camera.fov = 31
-    camera.position.set(x+70+92*f+91*lift, -d*(.53-.32*f+.14*lift), d*(.848+.115*f))
-    camera.lookAt(x, 67-49*f+67*lift, -14)
+    camera.far = 15000
+    camera.position.set(
+      T.MathUtils.lerp(x+70+92*f+91*lift,146,wide),
+      -d*(.53-.32*f+.14*lift+.151*wide),
+      d*(.848+.115*f-.206*wide),
+    )
+    camera.lookAt(x*(1-wide)+33*wide, 67-49*f+67*lift+87*wide, -14+68*wide)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -165,8 +187,10 @@ export function titleScreen(renderer, img) {
     if (!lighting(now, dirty || moving)) return
     const dt = Math.min(.064, (now-last)/1000)
     last = now
-    if (opening < 1) {
-      opening = reduced.matches ? 1 : Math.min(1,opening+dt/1.15)
+    if (prefs && hold > 0) hold -= dt
+    if (hold <= 0 && approach !== focus) {
+      const stride = reduced.matches ? 1 : dt / (target ? .68 : focus ? 3.05 : 1.65)
+      approach = focus ? Math.min(1,approach+stride) : Math.max(0,approach-stride)
       dirty = true
     }
     if (moving) {
@@ -192,7 +216,7 @@ export function titleScreen(renderer, img) {
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
     }
-    unfold(smooth(opening,0,1)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, shown === printed)
+    unfold(smooth(approach,.48,.95)*(1-smooth(page,.04,.4)), reduced.matches ? 0 : now*.001, shown === printed)
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)
