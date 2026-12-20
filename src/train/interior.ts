@@ -52,6 +52,6 @@ export async function carriage(){
     })
     sun.intensity=6.6-2.6*shade
   }
-  return {world,lamp,travel,walls}
+  return {world,sun,lamp,travel,walls}
 }
 
