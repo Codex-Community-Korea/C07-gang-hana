@@ -1,3 +1,5 @@
+import { comparison, thoughts } from './dialogue.js'
+
 export const records = {
   G: {
     no: 'I',
@@ -71,16 +73,8 @@ export const links = [
 ]
 export const order = ['G', 'M', 'B', 'D', 'a', 'b', 'c']
 export const match = (s, t) => links.find((q) => s !== t && q.ids.includes(s) && q.ids.includes(t))
-const comments = {
-  BM: '집사가 본 것은 칼을 쥔 손이다. 찌르는 순간은 보지 못했다.',
-  GM: '안경 주인은 알았다. 떨어뜨린 순간은 무엇으로 확인할까?',
-  BD: '누가 열었는지는 알았다. 황동판에 흠집을 낸 건 뭘까?',
-  DM: '마틴은 칼 얘기만 했다. 문이 움직일 때 바닥에 뭐가 있었지?',
-  BG: '식당에서는 서재 안쪽 바닥까지 보이지 않는다.',
-  Ma: '마틴의 말과 대조하려면 누가 문을 열었는지부터 밝혀야 한다.',
-}
 export const compare = (a, b) =>
-  comments[[a, b].sort().join('')] || '두 기록만으로는 새로운 사실을 알아내기 어렵다.'
+  thoughts[comparison(a, b)] || '두 기록만으로는 새로운 사실을 알아내기 어렵다.'
 export function investigation(count = 0) {
   return {
     count,
@@ -119,6 +113,11 @@ export function investigation(count = 0) {
     get rule() {
       return match(this.selected, this.target)
     },
+    get correction() {
+      const result = this.rule?.result
+      if (result === 'b' && this.decision !== 0) return 38
+      if (result === 'c' && this.decision !== 2) return this.decision === 0 ? 39 : 40
+    },
     get available() {
       const entries = order.slice(0, 4 + this.count)
       return this.seen ? entries.filter((id) => (id !== 'G' && id !== 'D') || this.seen.has(id)) : entries
@@ -130,15 +129,9 @@ export function investigation(count = 0) {
         this.note = '문을 조금 더 열어 두 흔적을 대조해 보자.'
         return false
       }
-      if (q.result === 'b' && this.decision !== 0) {
-        this.note = '로즈가 들어온 뒤라면 누가 문을 다시 열었을까?'
-        return false
-      }
-      if (q.result === 'c' && this.decision !== 2) {
-        this.note =
-          this.decision === 0
-            ? '흰 실로 수선한 곳이 있다. 주인은 맞다.'
-            : '흰 실은 안경다리에 그대로 남아 있다.'
+      const cue = this.correction
+      if (cue) {
+        this.note = thoughts[cue]
         return false
       }
       this.count++
