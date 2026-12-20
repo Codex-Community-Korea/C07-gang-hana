@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, box, flat, canvas, ring, ball, wire, lathe, rod, PI } from '../engine/geometry/kit'
+import { group, box, flat, canvas, ball, PI } from '../engine/geometry/kit'
 const V = T.Vector3,
   mix = T.MathUtils.lerp,
   ease = (v, a, b) => T.MathUtils.smoothstep(v, a, b)
@@ -102,24 +102,7 @@ export function knifeStand(study) {
     for (const z of [-0.18, 0.18]) ball(tray, brass, 0.25 * s, 0.016, z, 0.004, 0.002, 0.004)
   }
   plaque()
-  for (let i = 0; i < 9; i++) ring(k, brass, 0, 0.019 + i * 0.0104, 0, 0.013, 0.00074).rotation.x = PI / 2
-  for (const s of [-1, 1]) {
-    ball(k, brass, 0.047 * s, 0, 0, 0.009, 0.008, 0.009)
-    wire(
-      k,
-      brass,
-      [
-        [0, 0.006, s * 0.009],
-        [0.024, 0.008, s * 0.008],
-        [0.046, 0.003, s * 0.007],
-      ],
-      0.0011,
-    )
-  }
-  ball(k, ink, 0, 0.006, 0.011, 0.0058, 0.0058, 0.0027)
   const drop = ball(scene, ink, 0, 0, 0, 0.005, 0.005, 0.005)
-  const stain = box(k, ink, 0, -0.119, 0, 0.008, 0.046, 0.0046, 0.001)
-  stain.rotation.z = -0.068
   function rest() {
     props.poseDoor(1)
     props.poseGlasses(1)

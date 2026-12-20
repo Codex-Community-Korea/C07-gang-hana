@@ -9,7 +9,6 @@ import {
   combine,
   shadow,
   old,
-  dark,
   wood,
   burl,
   bright,
@@ -17,7 +16,6 @@ import {
   cross,
   PI,
   V,
-  mesh,
   canvas,
   flat,
   surface,
@@ -25,6 +23,8 @@ import {
   lathe,
   wear,
 } from '../../engine/geometry/kit'
+
+import { dressDagger } from './dagger'
 
 export function evidence(study: T.Scene) {
   const pivot = new V(3.452, 0, -0.27),
@@ -44,7 +44,6 @@ export function evidence(study: T.Scene) {
     bronze = old.clone(),
     gold = bright.clone()
   const blood = new T.MeshStandardMaterial({ color: '#561713', roughness: 0.35 })
-  const darkwood = dark.clone()
   for (const z of [0.066, span - 0.066]) box(door, oak, 0, 1.187, z, 0.05, 2.354, 0.132, 0.004)
   for (const [y, h] of [
     [0.131, 0.242],
@@ -420,18 +419,7 @@ export function evidence(study: T.Scene) {
     0.245,
   )
   mark.rotation.x = -PI / 2
-  const steel = new T.MeshStandardMaterial({ color: '#d1cdc4', roughness: 0.27, metalness: 0.83 })
-  const blade = new T.BufferGeometry()
-  blade.setAttribute(
-    'position',
-    new T.Float32BufferAttribute([-0.016, 0, 0, 0.016, 0, 0, 0, 0, 0.004, 0, 0, -0.004, 0, -0.188, 0], 3),
-  )
-  blade.setIndex([0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4])
-  blade.computeVertexNormals()
-  mesh(knife, blade, steel)
-  box(knife, bronze, 0, 0, 0, 0.091, 0.012, 0.017, 0.005)
-  rod(knife, darkwood, [0, 0.003, 0], [0, 0.116, 0], 0.013)
-  ball(knife, gold, 0, 0.116, 0, 0.016)
+  dressDagger(knife)
   for (const q of [door, glasses, knife, stains]) combine(q)
   knife.visible = false
   function poseDoor(t: number) {
