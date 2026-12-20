@@ -12,6 +12,7 @@ import {
   group,
   lathe,
   mesh,
+  surface,
   PI,
   rod,
   ring,
@@ -288,6 +289,68 @@ function coachDoor(cab, palette) {
   return corners
 }
 
+function hangings(cab, upholstery, own, palette) {
+  const { old, gold, bright } = palette
+  const drops = []
+  let damask
+  for (const s of [-1, 1]) {
+    const cloth = curtain(upholstery, -0.85 * s, -s)
+    cloth.position.set(0.736 * s, 1.882, 0.217)
+    cloth.rotation.y = PI / 2
+    cloth.scale.set(1.34, s > 0 ? 0.893 : 0.849, s > 0 ? 0.932 : 1.037)
+    own(cloth)
+    cloth.traverse((part) => {
+      if (!part.isMesh) return
+      const m = part.material
+      if (m === damask || m.color.getHex() === 0x852d37) {
+        damask = m
+        m.color.set('#812632')
+      }
+      if (part.parent !== cloth) return
+      const pos = part.geometry.attributes.position
+      for (let j = 0; j < pos.count; j++) {
+        const t = clamp(-pos.getY(j) / 1.33, 0, 1), u = -s * pos.getZ(j)
+        const draw = smoothstep(t, 0, 0.241) * (1 - smoothstep(t, 0.41, 0.628))
+        const hem = smoothstep(t, 0.906, 1)
+        const bow = sin(PI * Math.min(1, t / 0.628)) ** 2
+        const fold = sin(43 * u + 3.9 * t + s)
+        const lean = (0.013 + 0.07 * u) * bow + 0.013 * hem
+        pos.setXYZ(j,
+          pos.getX(j) - lean - 0.009 * fold * draw * (0.57 + 0.43 * bow),
+          pos.getY(j) + hem * (0.013 * fold - 0.143 * u + s * 0.008) - 0.029 * bow * (0.5 + u),
+          pos.getZ(j) + s * (0.021 * sin(5.8 * t + 0.36 * s) * draw + 0.012 * hem),
+        )
+      }
+      part.geometry.computeVertexNormals()
+    })
+    drops.push(cloth)
+  }
+  const swag = (u, v) => {
+    const x = u * 1.529 - 0.7645
+    const curve = 1 - (Math.abs(x) / 0.747) ** 1.71
+    const height = 0.238 - 0.134 * curve
+    const fold = 2 * PI * (2.675 * v + 0.24 * curve + 0.14 * sin(9 * u))
+    const y = 1.95 - v * height - 0.041 * sin(2 * PI * u) ** 2 - 0.012 * sin(24 * PI * u) * v
+    return [x, y, 0.319 + 0.023 * v + 0.034 * sin(fold) + 0.008 * sin(47 * u)]
+  }
+  surface(cab, damask, 113, 24, swag)
+  for (const v of [0.85, 0.976]) {
+    const edge = Array.from({ length: 112 }, (_, k) => {
+      const p = swag(k / 111, v)
+      p[2] += 0.006
+      return p
+    })
+    wire(cab, v < 0.9 ? bright : old, edge, v < 0.9 ? 0.0012 : 0.005, false, 143, 7)
+  }
+  for (let i = 0; i <= 81; i++) {
+    const [x, y, z] = swag(i / 81, 1)
+    const end = y - 0.019 - 0.012 * cos(i * PI / 3)
+    rod(cab, old, [x, y, z], [x, end, z + 0.003], 0.0019, 5)
+    ball(cab, gold, x, end, z + 0.003, 0.0049, 0.0077, 0.0049, 7)
+  }
+  return drops
+}
+
 function compartment(room) {
   const {
     scene,
@@ -309,9 +372,9 @@ function compartment(room) {
   })
   const [left, right] = coachDoor(cab, room.palette)
   const crimson = new T.MeshStandardMaterial({ color: '#5c2024', roughness: 0.86, side: T.DoubleSide })
-  const glow = bloom(0xffab57, 0.5)
+  const glow = bloom(0xffab57, 0.36)
   const glass = new T.MeshBasicMaterial({
-    color: new T.Color().setScalar(3.47),
+    color: new T.Color().setScalar(2.31),
     map: canvas(256, 256, (c) => {
       const gold = c.createLinearGradient(0, 0, 0, 256)
       for (const [p, tint] of [[0, '#7d4223'], [0.18, '#ffaf51'], [0.48, '#ffedac'],
@@ -331,7 +394,7 @@ function compartment(room) {
   flat(cab, glaze('#a6afa9', 0.3, 1480), 0, 1.289, 0, 1.595, 0.976)
   box(cab, burl, 0, 2.19, 0.86, 3, 0.115, 2.28)
   box(cab, wood, 0, -0.04, 0.86, 3, 0.115, 2.28)
-  rod(cab, gold, [-0.879, 1.882, 0.192], [0.879, 1.882, 0.192], 0.012, 14)
+  rod(cab, gold, [-0.879, 1.882, 0.217], [0.879, 1.882, 0.217], 0.012, 14)
   function light(elbow) {
     const lantern = group(elbow, 0.051, 1.527, 0.275)
     const bracket = group(lantern, 0, -0.177, -0.152)
@@ -388,25 +451,16 @@ function compartment(room) {
       [0.025, -0.072, dz], [0.032, 0, dz]], radius, true, 72, 12)
   }
   box(grip, gold, 0, -0.084, 0.049, 0.096, 0.029, 0.042, 0.012)
-  const drops = []
+  const drops = hangings(cab, upholstery, own, room.palette)
   for (const s of [-1, 1]) {
     box(cab, crimson, s * 1.25, 1.163, 0.91, 0.14, 2.35, 1.82, 0.035)
-    ball(cab, gold, s * 0.864, 1.882, 0.192, 0.036, 0.029, 0.029)
-    rod(cab, old, [s * 0.841, 1.882, 0.07], [s * 0.841, 1.882, 0.192], 0.016)
+    ball(cab, gold, s * 0.864, 1.882, 0.217, 0.036, 0.029, 0.029)
+    rod(cab, old, [s * 0.841, 1.882, 0.07], [s * 0.841, 1.882, 0.217], 0.016)
     const bench = seatModel.clone()
     bench.position.set(0.891 * s, 0, 1.169)
     bench.scale.set(1.021, 1.067, 0.86)
     bench.rotation.y = -s * PI / 2
     upholstery.add(bench)
-    const cloth = curtain(upholstery, -0.85 * s, -s)
-    cloth.position.set(0.751 * s, 1.882, 0.192)
-    cloth.rotation.y = PI / 2
-    cloth.scale.set(1.19, s > 0 ? 0.951 : 0.839, s > 0 ? 0.848 : 1.071)
-    own(cloth)
-    cloth.traverse((part) => {
-      if (part.material?.color?.getHex() === 0x852d37) part.material.color.set('#ae4541')
-    })
-    drops.push(cloth)
   }
   box(cab, old, -0.524, 0.574, 0.146, 0.079, 0.118, 0.026, 0.014)
   rod(cab, gold, [-0.524, 0.574, 0.151], [-0.524, 0.574, 0.213], 0.018)
