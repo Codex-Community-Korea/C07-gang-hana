@@ -154,7 +154,9 @@ try {
   await wait(440)
   await shot('questionCue')
   await key('i', 500)
-  await p.locator('[data-vestige-interview="M"]').waitFor({ state: 'attached' })
+  await test(() =>
+    document.querySelector('[data-vestige-interview]')?.shadowRoot.querySelector('#name')?.textContent.includes('마틴 베일'),
+  )
   await key('2', 460)
   assert((await read()).heard.includes('M1'))
   await shot('question')
