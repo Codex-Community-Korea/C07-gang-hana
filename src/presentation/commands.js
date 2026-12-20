@@ -45,7 +45,7 @@ export function legend(items) {
   return items
     .map(
       ([mark, key, label]) =>
-        '<span aria-label="' + label + '">' + glyph(mark) + '<kbd>' + key + '</kbd></span>',
+        '<span>' + label + glyph(mark) + '<kbd>' + key + '</kbd></span>',
     )
     .join('')
 }

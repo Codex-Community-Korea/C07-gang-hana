@@ -337,7 +337,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       reset()
       reveal = 0.925
       snd.sound('memory')
-      el('hint').hidden = true
       doorOpen = false
       standing = false
       rot.copy(initial)
@@ -742,6 +741,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         : studyItem?.lines
           ? command('read', 'R', '검시서')
           : '') +
+      (studyItem && ['G', 'K'].includes(studyItem.id) ? command('rewind', 'Q', '시간 조사', 'clock') : '') +
       command('back', '우클릭', '내려놓기')
     el('tr')?.setAttribute('aria-pressed', String(translate))
     const cue = letterCue()
@@ -753,6 +753,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     for (let [k, fn] of Object.entries({
       primary: act,
+      rewind: () => studyItem?.action('watch'),
       turn: studyItem ? () => studyItem?.action('start') : flip,
       back: studyItem ? () => studyItem?.action('back') : back,
       tr: toggle,
@@ -809,7 +810,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   function inspect(item: string) {
     if (!item || id || state !== 'room') return
     narrator.stop()
-    el('hint').hidden = true
     snd.sound(item)
     keys.clear()
     if (item === 'lamp') {
@@ -1308,7 +1308,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       freeLook = false
       wanted = false
       windowLook = false
-      el('hint').hidden = true
       return true
     },
     interview: () => corridor(),
@@ -1572,6 +1571,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     lastDist = distance
     const aiming = freeLook && !id && state === 'room' && !inquiry.busy && el('leaf').hidden
+    el('hint').hidden = !!id || state !== 'room' || inquiry.solved || paused || !!folio || openingFolio
     el('aim').hidden = !aiming || !following()
     canvas.classList.toggle('window-look', windowLook && !!(aiming || walk.active))
     el('resume').hidden =
@@ -1607,7 +1607,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         standing = true
         snd.sound('rise')
         eye.set(-0.24, 1.592, 0.687)
-        el('hint').hidden = true
       }
       if (standing) {
         step
@@ -1636,7 +1635,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       hover = paused || meeting || folio || openingFolio ? '' : pick(px, py)
       if (hover) focusObject.current = obj[hover]
       cursor(hover ? ids[hover] : '')
-      el('hint').style.opacity = String(1 - smooth((elapsed - 6) / 2))
     } else if (!id || returning || drag || blend < 0.95 || !el('leaf').hidden || state !== 'room') cursor('')
     else if (px >= 0 && (!moved || Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(zoom - mag) > 0.001))
       cursor(surfaceAction(px, py))

@@ -94,7 +94,7 @@ export function interfaceShell() {
   overlay.innerHTML = `
  <section id="splash"><small>프롤로그 &nbsp; / &nbsp; 종착역까지</small><h1>VESTIGE</h1><div><button id="start" disabled>객실 준비 중</button><button id="fullStart" hidden>전체 화면으로 시작</button></div><p class="voice-credit">영국 영어 음성 · 한국어 자막　|　AI로 생성한 음성을 사용합니다.</p></section>
  <section id="hud" hidden>
- <p id="hint">${legend([['mouse', '', '조사'], ['notes','N','수첩'], ['pause','P','일시정지']])}</p>
+ <p id="hint" class="controls">${legend([['mouse', 'E', '조사'], ['notes','N','수첩'], ['pause','P','일시정지']])}</p>
  <i id="aim" hidden></i><span id="resume" hidden>클릭해서 둘러보기</span><span class="callout" id="tag" hidden></span><section id="actions" hidden></section><p id="notice" role="status"></p>
  <div id="verso" class="translation"></div><div id="recto" class="translation"></div>
  </section>

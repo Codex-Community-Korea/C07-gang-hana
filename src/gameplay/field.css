@@ -21,14 +21,6 @@
   position: absolute;
   inset: 0;
 }
-footer {
-  position: absolute;
-  bottom: 3%;
-  width: 100%;
-  text-align: center;
-  font-size: 0.86em;
-  letter-spacing: 0.04em;
-}
 #objective {
   position: absolute;
   bottom: 9%;
@@ -207,22 +199,10 @@ nav {
   color: #ffcf77;
   background: none;
 }
-.caption svg,
-footer svg {
+.caption svg {
   width: 1.55em;
   height: 1.55em;
 }
-footer,
-footer span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.6em;
-}
-footer span {
-  gap: 0.5em;
-}
-footer kbd,
 .caption kbd {
   font:
     0.94em MuseumKey,
@@ -231,12 +211,6 @@ footer kbd,
   border: 0;
   padding: 0;
   margin: 0;
-}
-#tools {
-  padding: 5em 0 2.8vh;
-  bottom: 0;
-  font-size: clamp(15px, 1.18vw, 26px);
-  background: linear-gradient(transparent, #110806ce);
 }
 #sceneText strong {
   font-family: FolioKR, serif;
@@ -344,9 +318,6 @@ figure small {
   .caption {
     width: 96%;
   }
-  footer {
-    font-size: 0.72em;
-  }
 }
 @media (max-height: 630px) {
   .pages {
@@ -415,18 +386,6 @@ figure small {
   border: 1px solid #22130b;
   background: #fff3d6;
 }
-#time footer {
-  padding-left: 16%;
-  line-height: 1.7;
-  font-size: clamp(14px, 1.92vh, 30px);
-}
-@media (max-aspect-ratio: 5/4) {
-  #time footer {
-    padding: 0 4% 0 26%;
-    word-break: keep-all;
-  }
-}
-
 #sight:has(+ #hit:not(:empty)),
 #time.aim:has(output:not(:empty))::after {
   width: 40px;

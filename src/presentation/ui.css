@@ -354,7 +354,6 @@ h1 {
 }
 #splash button,
 #book button,
-#hint,
 #actions button,
 #notice,
 small,
@@ -478,7 +477,6 @@ small,
   }
 }
 
-#hint,
 #actions {
   position: absolute;
   inset: auto 0 0;
@@ -490,24 +488,17 @@ small,
   font-size: clamp(15px, 1.18vw, 26px);
   background: linear-gradient(transparent, #0e0906b3 51%, #0b0706e8);
 }
-#hint {
-  gap: 1.4em;
-  transition: opacity 0.55s;
-}
-#hint span,
 #actions button {
   display: flex;
   align-items: center;
   gap: 0.4em;
 }
-#hint svg,
 #actions svg,
 #book svg {
   width: 1.52em;
   height: 1.52em;
   flex: none;
 }
-#hint kbd,
 #actions kbd {
   margin: 0;
   color: #e6c292;

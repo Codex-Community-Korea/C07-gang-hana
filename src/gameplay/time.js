@@ -18,7 +18,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     focus = area.querySelector('output')
   const banner = {
     clock: legend([['clock', 'Q', '시계 넣기']]),
-    select: legend([['mouse', 'E', '조사']]),
+    select: legend([['mouse', 'E', '조사'], ['clock', 'Q', '시계 넣기']]),
   }
   for (const [icon, label] of [['stop', '멈추기'], ['rewind', '되감기'], ['play', '재생']])
     banner[icon] = legend([['wheel', '← →', '시간 조절'], [icon, 'E', label], ['back', '우클릭', '돌아가기']])

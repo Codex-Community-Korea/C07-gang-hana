@@ -56,7 +56,7 @@
 }
 #boarding.reveal .movement { animation: midnight .46s ease-in forwards }
 #boarding.transfer {
-  inset: auto 3vmin 3vmin auto;
+  inset: auto auto 3vmin 3vmin;
   width: clamp(90px, 12vmin, 176px);
   aspect-ratio: 1;
   border-radius: 50%;

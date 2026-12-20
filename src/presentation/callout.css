@@ -84,3 +84,47 @@
     animation: none;
   }
 }
+
+.controls {
+  position: absolute;
+  inset: auto 0 0 auto;
+  display: grid;
+  gap: .78em;
+  justify-items: end;
+  padding: 4em 3.3vw 4.6vh 6em;
+  margin: 0;
+  background: radial-gradient(ellipse 96% 92% at 100% 96%, #0f0704d9, #11090682 55%, transparent);
+  font: clamp(14px, min(1.23vw, 2.12vh), 26px)/1.1 FolioKR, serif;
+  color: #fff0d3;
+  text-shadow: 0 1px 4px #130800, 0 0 10px #160905;
+  pointer-events: none;
+}
+.controls span {
+  display: grid;
+  grid-template-columns: auto 1.5em 1.1em;
+  gap: .65em;
+  align-items: center;
+  filter: drop-shadow(0 1px 2px #1c0d08aa);
+}
+.controls svg {
+  width: 1.46em;
+  height: 1.46em;
+}
+.controls kbd {
+  font: 1em MuseumKey, FolioKR, serif;
+  color: #ebc88e;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+#time .controls span {
+  grid-template-columns: auto 1.5em 3.3em;
+}
+@media (max-height: 550px) {
+  .controls {
+    gap: .45em;
+    font-size: 13px;
+  }
+}

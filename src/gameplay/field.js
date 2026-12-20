@@ -26,9 +26,15 @@ export function field(ctx) {
   root.innerHTML =
     '<style>' +
     css + callout +
-    '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div><footer id="tools">' +
-    legend([['clock','Q','시간 조사'], ['witness','I','면담'], ['notes','N','수첩']]) +
-    '</footer></div><div id="time" hidden><figure></figure><strong></strong><output class="callout"></output><footer></footer></div><div id="modal"></div>'
+    '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div><footer id="tools" class="controls">' +
+    legend([
+      ['mouse', 'E', '조사'],
+      ['clock', 'Q', '시간 조사'],
+      ['witness', 'I', '면담'],
+      ['notes', 'N', '수첩'],
+      ['pause', 'P', '일시정지'],
+    ]) +
+    '</footer></div><div id="time" hidden><figure></figure><strong></strong><output class="callout"></output><footer class="controls"></footer></div><div id="modal"></div>'
   document.body.append(host)
   const get = (id) => root.getElementById(id),
     hud = get('hud'),
@@ -50,7 +56,6 @@ export function field(ctx) {
     arrived = false,
     finishCount = 0,
     phase = '',
-    introduction = 4,
     life = 0
   const reportSheet = createReport(seen, heard, ctx.progress, ctx.traced),
     v = new T.Vector3()
@@ -145,6 +150,7 @@ export function field(ctx) {
     modal.innerHTML =
       '<div class="caption">' +
       (bank ? btn('start', '전표 꺼내기 <kbd>E</kbd>') : '') +
+      (fixed ? btn('watch', glyph('clock') + '시간 조사 <kbd>Q</kbd>') : '') +
       btn('back', glyph('back') + '<kbd>우클릭</kbd>') +
       '</div>'
     const start = modal.querySelector('[data-act=start]')
@@ -452,11 +458,7 @@ export function field(ctx) {
     hud.hidden = time.active || !(visible && !mode && (active || (room && solved)))
     update?.(dt)
     if (hud.hidden) return
-    tools.hidden = !active || introduction <= 0
-    if (!tools.hidden) {
-      introduction -= dt
-      tools.style.opacity = String(smoothstep(introduction, 0, 0.9))
-    }
+    tools.hidden = !active
     life -= dt
     get('sight').hidden = !active || !ctx.freeLook()
     if (active) {
