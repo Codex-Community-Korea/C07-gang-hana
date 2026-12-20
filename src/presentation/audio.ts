@@ -21,6 +21,7 @@ export class Rail {
   bed: GainNode
   private wheels: GainNode
   private stage?: Stage
+  private stageTime = 0
   private theme?: VestigeTheme
   private space: GainNode
   private layers: AudioBufferSourceNode[] = []
@@ -207,6 +208,7 @@ export class Rail {
     const t = this.now
     const was = this.stage
     this.stage = stage
+    this.stageTime = 0
     if (stage === 'greeting' || (was === 'greeting' && stage === 'platform')) {
       this.space?.gain.setTargetAtTime(stage === 'greeting' ? 0.4 : 1, t, 0.19)
       this.theme?.fade(stage === 'greeting' ? 0.27 : 1, t)
@@ -255,8 +257,11 @@ export class Rail {
     const p = Math.random() * 1.6 - 0.8
     const bus = this.space
     if (stage === 'carriage') {
-      const pace = 0.71 + Math.random() * 0.06
+      if (this.stageTime >= 9) return Infinity
+      const deceleration = Math.max(0, (this.stageTime - 5) / 4)
+      const pace = 0.71 + Math.random() * 0.06 + deceleration ** 2 * 0.65
       for (const d of [0, 0.073, pace * 0.5, pace * 0.5 + 0.094]) {
+        if (this.stageTime + d >= 9) break
         const side = d < 0.3 ? 0.32 : -0.32
         const pitch = 235 + Math.random() * 60
         this.note(pitch, 0.137, 0.06, d, side, 'sine', 97, false, bus)
@@ -288,11 +293,17 @@ export class Rail {
     if (this.stage !== stage) this.changeStage(stage)
     if (stage === 'braking' && this.speed <= 0.3) this.stopTrain()
     if (dt <= 0) return
+    this.stageTime += dt
+    if (stage === 'carriage' && this.stageTime >= 9 && this.stageTime - dt < 9) {
+      this.space.gain.setTargetAtTime(0.13, this.now, 0.37)
+      this.note(239, 0.7, 0.036, 0, -0.53, 'triangle', 172, true)
+      this.note(531, 0.58, 0.12, 0.04, -0.47, 'noise', 161, true)
+    }
     this.theme?.update(this.now)
     if (this.now >= this.nextDetail) this.nextDetail = this.now + this.detail(stage)
     this.footfall = Math.max(0, this.footfall - dt)
-    if (walking && !this.footfall && (stage === 'study' || stage === 'corridor' || stage === 'platform')) {
-      this.step(stage === 'corridor')
+    if (walking && !this.footfall && (stage === 'study' || stage === 'corridor' || stage === 'platform' || stage === 'manor')) {
+      this.step(stage === 'corridor' || stage === 'manor')
       this.footfall = stage === 'platform' ? 0.39 : 0.43
       if (stage === 'platform') this.note(547, 0.38, 0.076, 0.08, -this.shoe * 0.54, 'noise', 239)
     }
