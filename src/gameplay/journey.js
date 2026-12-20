@@ -4,7 +4,7 @@ import { corridor } from '../scenes/journey/corridor'
 import { hall } from '../scenes/station/hall'
 import { room } from '../engine/geometry/kit'
 import { carriage } from '../scenes/journey/carriage'
-import { manor } from '../scenes/journey/manor'
+import { manor, prepareManor } from '../scenes/journey/manor'
 import { station } from './resolution'
 
 const { smoothstep } = MathUtils
@@ -40,7 +40,9 @@ export function journey(ctx, modal, enterCorridor) {
     voice = 0
     say('')
   }
-  function say(text, seconds = 4) {
+  function say(text, seconds = 4, cue) {
+    if (cue && !snd.muted) narrator.say(cue)
+    if (!text && stage === 'manor' && narrator.active >= 79) narrator.stop()
     speechTime = seconds
     subtitle.textContent = text
   }
@@ -95,7 +97,10 @@ export function journey(ctx, modal, enterCorridor) {
         say('아가씨께서 아버님의 유품을 직접 보여 드리고 싶어 하십니다.', 3.86)
       }
       cover = smoothstep(elapsed, 7.26, 8.11)
-      if (elapsed > 8.16) enter('carriage', carriage)
+      if (elapsed > 8.16) {
+        enter('carriage', carriage)
+        prepareManor()
+      }
     } else if (stage === 'carriage') {
       cover = 1 - smoothstep(elapsed, 0, 0.94)
       cover = Math.max(cover, smoothstep(elapsed, 10.55, 11.52))

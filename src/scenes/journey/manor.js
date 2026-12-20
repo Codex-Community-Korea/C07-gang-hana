@@ -137,7 +137,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
   function step(t, dt, keys = idle) {
     if (!welcomed && t > 0.7) {
       welcomed = true
-      say('아가씨, 호손 탐정님께서 오셨습니다.', 3.6)
+      say('아가씨, 호손 탐정님께서 오셨습니다.', 3.6, 79)
     }
     dust.update(t)
     camera.aspect = innerWidth / innerHeight
@@ -202,7 +202,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     if (before < 1 && progress === 1) {
       if (mode === 'compare' && !compared) {
         compared = true
-        say('어느 쪽이 이 방에서 찍은 사진이지?', 3.6)
+        say('어느 쪽이 이 방에서 찍은 사진이지?', 3.6, 80)
       }
     }
     return distance > 0.0001
@@ -248,13 +248,13 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
         focus('open', 0.95)
       } else if (label === '지도책') {
         focus('books')
-        if (compared) say('책등의 글자는 두 사진 모두 바로 읽힌다.', 3.7)
+        if (compared) say('책등의 글자는 두 사진 모두 바로 읽힌다.', 4.4, 81)
       } else {
         focus('handle')
-        if (compared) say('문손잡이도 두 사진 모두 왼쪽이군.', 3.6)
+        if (compared) say('문손잡이도 두 사진 모두 왼쪽이군.', 3.6, 82)
       }
     } else if (mode === 'lift' && label === '눌린 자국') {
-      say('액자에 남은 자국이 두 겹이다.', 3)
+      say('액자에 남은 자국이 두 겹이다.', 3, 83)
     } else if (mode === 'open' || mode === 'lift') {
       sound('photoSlide')
       focus(mode === 'open' ? 'lift' : 'compare', mode === 'open' ? 0.71 : 0.92)
