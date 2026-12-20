@@ -211,6 +211,7 @@ h1:after {
   right: -1%;
   bottom: 3%;
   width: 19%;
+  height: auto;
   aspect-ratio: 1;
   filter: drop-shadow(1px 2px 1px #45291491);
   transform: rotate(-11deg);
