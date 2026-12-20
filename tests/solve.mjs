@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 const [root = 'release', name = 'story'] = process.argv.slice(2)
 const opt = (key, fallback) => process.argv.find((a) => a.startsWith(key + '='))?.split('=')[1] || fallback
-const order = opt('order', 'GDFK'),
+const core = process.argv.includes('--core')
+const order = opt('order', core ? 'GD' : 'GDFK'),
   route = +opt('route', '0')
 const lean = process.argv.includes('--lean')
 const [width, height] = opt('size', '1600x900').split('x').map(Number)
@@ -63,10 +64,6 @@ const shot = async (n) => {
 }
 const metric = async (id) => {
   profile[id] = await p.evaluate(() => window.metrics?.())
-}
-const act = async (s) => {
-  await p.locator('[data-act="' + s + '"]').click({ timeout: 20000 })
-  await wait(80)
 }
 const mode = (s) => test((v) => window.audit().inquiry.mode === v, s)
 const fol = async (id) => {
@@ -156,7 +153,7 @@ try {
     await wait(180)
     assert(Math.abs(before[5] - (await pose())[5]) > 0.04)
   }
-  if (!simulate && !lean) {
+  if (!simulate && !lean && !core) {
     const targets = (await read()).inquiry.targets
     await p.mouse.click(...targets.medical)
     await mode('medical')
@@ -194,7 +191,7 @@ try {
     assert.equal((await read()).inquiry.time.on, false)
     assert(!(await read()).seenEvidence.includes('K'))
   }
-  if (!lean || route % 3 === 0) {
+  if (!core && (!lean || route % 3 === 0)) {
     await key('i', 440)
     await key('2')
     await key('2')
@@ -269,8 +266,8 @@ try {
     await mode('')
     assert((await read()).seenEvidence.includes('L'))
   }
-  if (route % 2 === 0) await desk()
-  if (simulate && !lean && route % 2 === 0) {
+  if (!core && route % 2 === 0) await desk()
+  if (!core && simulate && !lean && route % 2 === 0) {
     assert.equal(await lock(), 'scene')
     await key('Escape', 1150)
     assert.equal((await read()).state, 'room')
@@ -333,12 +330,12 @@ try {
     if (restored) assert.deepEqual(restored, { G: true, D: true, F: true, K: true, tray: true, drop: false })
   }
   if (method === 0) await key('q', 580)
-  if (route % 2 !== 0 && method !== 3) await desk()
+  if (!core && route % 2 !== 0 && method !== 3) await desk()
   await key('i', 820)
   await shot('cast')
-  for (const w of ['123', '213', '231', '312', '321', '132'][route % 6]) {
+  for (const w of core ? '23' : ['123', '213', '231', '312', '321', '132'][route % 6]) {
     await key(w, 440)
-    await key('1', 350)
+    if (!core) await key('1', 350)
     await key('2', 840)
     await shot('person' + w)
     if (w === '2') {
@@ -348,7 +345,7 @@ try {
     await key('i', 380)
   }
   await key('Escape')
-  assert.equal((await read()).heard.length, 6)
+  assert.equal((await read()).heard.length, core ? 2 : 6)
   await key('n')
   await test(() => window.audit().folio?.angle === 1)
   await key('t')
@@ -375,37 +372,59 @@ try {
     assert.equal((await read()).caseProgress, i + 1)
   }
   await shot('contradiction')
-  if (method === 3) {
+  if (!core && method === 3) {
     await key('n')
     await test(() => !window.audit().folio)
     await desk()
     await key('n')
     await test(() => window.audit().folio?.angle === 1)
   }
+  const reportReady = () => test(() => window.audit().folio?.page === 3 && !window.audit().folio.moving)
   await key('v')
-  await mode('report')
+  await reportReady()
   await shot('report')
-  const answers = [1, 2, 0, 1, 2, 0, 1, 2]
-  for (let i = 0; i < 8; i += 2) {
-    await act('q' + i + (i === 4 ? 0 : answers[i]))
-    await act('q' + (i + 1) + answers[i + 1])
-    await act('next')
+  const dragCard = async (id, slot) => {
+    const [from, to] = await p.evaluate(
+      ([id, slot]) => [window.folioPoint('card:' + id), window.folioPoint('slot:' + slot)],
+      [id, slot],
+    )
+    assert(from && to, id)
+    await p.mouse.move(...from)
+    await p.mouse.down()
+    await p.mouse.move(...to, { steps: 8 })
+    await p.mouse.up()
+    await test(([id, slot]) => window.audit().folio.report[slot] === id, [id, slot])
   }
-  await act('commit')
-  await shot('retry')
+  await dragCard('R', 'suspect')
+  await dragCard('c', 'inference')
+  await fol('group:진술')
+  await dragCard('B1', 'first')
+  await fol('group:물증')
+  await dragCard('G', 'second')
+  if (!core) {
+    await dragCard('A', 'motiveA')
+    await dragCard('L', 'motiveB')
+  }
+  await fol('review')
+  assert((await read()).folio.reviewing)
+  await fol('seal')
   a = await read()
-  assert.equal(a.inquiry.step, 2)
-  assert(!a.inquiry.solved)
-  assert(a.inquiry.feedback)
-  await key('Escape')
+  assert(!a.inquiry.solved && a.folio.error)
+  await shot('retry')
+  await key('n')
+  await test(() => !window.audit().folio)
+  await key('n')
   await test(() => window.audit().folio?.angle === 1)
-  await key('v')
-  await mode('report')
-  await act('q42')
-  await act('next')
-  await act('next')
+  await fol('conclusion')
+  await reportReady()
+  assert.deepEqual((await read()).folio.report, a.folio.report)
+  await fol('card:M')
+  await fol('slot:suspect')
+  await fol('review')
   await shot('review')
-  await act('commit')
+  await fol('seal')
+  await mode('replay')
+  assert.equal((await read()).inquiry.outcome.motive, !core)
   for (const t of lean ? [2.1, 7.5, 14.1] : [1.35, 4.4, 6.55, 7.65, 8.76, 10.7, 13.6, 16.8]) {
     await test((s) => window.audit().inquiry.sceneTime > s, t)
     if (t > 6.3) assert((await read()).inquiry.alignment < 0.0001, 'door/glasses mismatch')

@@ -281,7 +281,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     locked: following,
     unlock,
     lock: resumeLook,
-    book: (resume: boolean) => void showFolio(true, resume),
     returnTrain: () => {
       reset()
       reveal = 0.925
@@ -366,8 +365,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   async function showFolio(inStudy: boolean, restoreLook = false) {
     if (openingFolio || folio) return
-    let report = false,
-      temporal = ''
+    let temporal = ''
     inquiry.hide()
     openingFolio = true
     const resume = following() || restoreLook
@@ -377,9 +375,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       folio = null
       keys.clear()
       drag = false
-      if (report) {
-        report = false
-        inquiry.report(resume)
+      if (inStudy && inquiry.report.sealed) {
+        inquiry.replay(resume)
       } else if (temporal) {
         inquiry.time.select(temporal)
         temporal = ''
@@ -388,11 +385,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     try {
       folio = await openFolio({
         time: inStudy ? (item: string) => (temporal = item) : null,
-        report: inStudy
-          ? () => {
-              report = true
-            }
-          : null,
+        report: inStudy ? inquiry.report : null,
         cache: folioCache,
         muted: snd.muted,
         study: inStudy ? obj.study : null,
@@ -421,7 +414,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
               },
             },
         onDismiss: () => {
-          if (resume && !report) resumeLook()
+          if (resume && !(inStudy && inquiry.report.sealed)) resumeLook()
         },
         onClose: done,
       })

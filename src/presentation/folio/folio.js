@@ -3,6 +3,7 @@ import { stock, paint, paper, text, line, tex } from './materials'
 import { makeScene, createCard, group, thread, mat, plane, W, H } from './bindery'
 import { stockPage, makePrint, index, detail, ledger, transcript, travel } from './leaves'
 import { records, order, links, investigation } from '../../cases/blake/case'
+import { verdictPage, paintDrag } from './verdict'
 import { folioAudio } from './sound'
 import { mount } from './frame'
 import { inspectionGlass } from './lens'
@@ -57,7 +58,7 @@ function build(frame, img, options) {
   const { brass, ruby, antique } = materials
   const loupe = inspectionGlass(r, scene, camera, tools)
   function magnifier(v) {
-    if (closing || moving || angle < 1 || drag || inspecting) return
+    if (closing || moving || angle < 1 || drag || inspecting || stamped) return
     if (!lastEvent) uv.set(-0.18, 0.14)
     loupe.set(v)
     canvas.style.cursor = v ? 'none' : 'default'
@@ -70,6 +71,27 @@ function build(frame, img, options) {
     frame.glass(v)
     wake()
   }
+  const report = options.report
+  const floating = report ? paint(210, 72, 2) : null
+  const carried = report
+    ? plane(
+        front,
+        210,
+        72,
+        new T.MeshBasicMaterial({
+          map: tex(floating),
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      )
+    : null
+  if (carried) {
+    carried.visible = false
+    carried.renderOrder = 50
+    carried.rotation.z = 0.035
+  }
+  let stamped = null
   const s = investigation(clamp(options.progress || 0, 0, 3))
   if (s.count) s.view = links[s.count - 1].result
   s.seen = options.seen
@@ -144,6 +166,7 @@ function build(frame, img, options) {
       ['board', '단서', 165],
       ['ledger', '추론', 90],
       ...(s.heard ? [['statements', '진술', 15]] : []),
+      ...(report ? [['conclusion', '결론', -60]] : []),
     ]) {
       const tab = group(front, -520, y, 0.8),
         p = paint(80, 51, 3)
@@ -173,7 +196,10 @@ function build(frame, img, options) {
   }
   function print(c, page, isLeft, hot = '', apply = () => {}) {
     const pageStock = isLeft ? left : right
-    if (page === 2) transcript(c, img, pageStock, s, hot, apply, isLeft)
+    if (page === 3) {
+      c.drawImage(pageStock, 0, 0, W, H)
+      verdictPage(c, img, report, hot, apply, isLeft, stamped ? Math.max(0.001, t - stamped) : 0)
+    } else if (page === 2) transcript(c, img, pageStock, s, hot, apply, isLeft)
     else if (page === 1) ledger(c, img, pageStock, s, hot, apply, isLeft)
     else if (isLeft) index(c, pageStock, s)
     else detail(c, img, pageStock, s, hot, apply)
@@ -223,7 +249,7 @@ function build(frame, img, options) {
     front.redraw()
     back.redraw()
     for (const [id, { p, m, caption, tab }] of Object.entries(tabs)) {
-      const accent = id === ['board', 'ledger', 'statements'][s.page],
+      const accent = id === ['board', 'ledger', 'statements', 'conclusion'][s.page],
         on = id === hot
       const g = p.createLinearGradient(0, 0, 80, 0)
       const c = accent ? '#ffe3ad' : '#421e11'
@@ -278,7 +304,11 @@ function build(frame, img, options) {
       if ((before && !cards[before]) || (id && !cards[id])) dirty = true
       else frame.status(trip ? null : s, id, narrow, pageFocus, zoom, drag?.moved ? drag.id : '')
       canvas.style.cursor =
-        id === 'sweep' || id === 'corner' || id === 'sequence' || id.startsWith('time')
+        id === 'sweep' ||
+        id === 'corner' ||
+        id === 'sequence' ||
+        id.startsWith('time') ||
+        (s.page === 3 && report.card(id))
           ? 'grab'
           : id.startsWith('quote')
             ? 'text'
@@ -382,7 +412,10 @@ function build(frame, img, options) {
     return animate
   }
   function turn(to, held = false) {
-    if (trip || to === s.page || moving || to < 0 || to > (s.heard ? 2 : 1)) return
+    if (trip || to === s.page || moving || to < 0 || to > (report ? 3 : s.heard ? 2 : 1) || stamped) return
+    if (drag && !held) releaseTurn()
+    if (to === 3 || s.page === 3) report.refresh()
+    if (to === 3) pageFocus = 0
     if (loupe.held) magnifier(false)
     audio.stop()
     auto = 0
@@ -422,7 +455,7 @@ function build(frame, img, options) {
     } else audio.foley('snap')
   }
   function interview(id = '') {
-    if (!options.study || inspecting || closing || moving || angle < 1) return
+    if (!options.study || inspecting || closing || moving || angle < 1 || stamped) return
     if (loupe.held) magnifier(false)
     auto = 0
     audio.stop()
@@ -470,7 +503,25 @@ function build(frame, img, options) {
     )
   }
   function pick(id) {
-    if (closing || moving || angle < 0.999) return
+    if (closing || moving || angle < 0.999 || stamped) return
+    if (id === 'conclusion') return toReport()
+    if (s.page === 3 && !['corner', 'board', 'ledger', 'statements'].includes(id)) {
+      report.choose(id)
+      if (report.sealed) {
+        stamped = t
+        audio.foley('land')
+        bar.hidden = true
+      } else {
+        audio.foley(report.error ? 'snap' : id.startsWith('slot:') ? 'pin' : 'rustle')
+        if (narrow) {
+          if (id.startsWith('card:') && report.selected) pageFocus = 1
+          if ((id.startsWith('slot:') && !report.selected) || id === 'remove') pageFocus = 0
+        }
+      }
+      dirty = true
+      wake()
+      return
+    }
     if (id !== 'sweepAuto' && id !== 'sweep') auto = 0
     if (!id) {
       if (!s.page && s.selected) {
@@ -551,13 +602,13 @@ function build(frame, img, options) {
     wake()
   }
   function toReport() {
-    if (!options.report || inspecting || closing) return
-    options.report()
-    close()
+    if (!report || inspecting || closing || moving || stamped || angle < 1) return
+    turn(s.page === 3 ? 0 : 3)
   }
   options.openReport = toReport
   function close() {
-    if (closing) return
+    if (closing || (stamped && t - stamped < 0.8)) return
+    if (carried) carried.visible = false
     if (moving) {
       moving = false
       manual = false
@@ -585,6 +636,7 @@ function build(frame, img, options) {
     wake()
   }
   function backOne() {
+    if (stamped) return
     if (loupe.held) {
       magnifier(false)
       return
@@ -593,6 +645,13 @@ function build(frame, img, options) {
       drag = null
       manual = false
       direction *= -1
+      wake()
+      return
+    }
+    if (s.page === 3 && (drag || report.selected || report.reviewing)) {
+      releaseTurn()
+      report.refresh()
+      dirty = true
       wake()
       return
     }
@@ -614,7 +673,7 @@ function build(frame, img, options) {
     else close()
   }
   function down(e) {
-    if (inspecting || e.button !== 0 || angle < 1 || moving || closing) return
+    if (inspecting || e.button !== 0 || angle < 1 || moving || closing || stamped) return
     if (loupe.held) {
       magnifier(false)
       return
@@ -634,6 +693,15 @@ function build(frame, img, options) {
       auto = 0
       canvas.style.cursor = 'grabbing'
     }
+    if (s.page === 3 && !report.reviewing) {
+      const item = report.card(id)
+      if (item) {
+        paintDrag(floating, img, report.cards[item], item)
+        carried.material.map.needsUpdate = true
+        drag.item = item
+        audio.foley('rustle')
+      }
+    }
     if (cards[id]) audio.foley('rustle')
   }
   function move(e) {
@@ -651,10 +719,20 @@ function build(frame, img, options) {
       wake()
       return
     }
-    if (inspecting || angle < 1 || moving || closing) return
+    if (inspecting || angle < 1 || moving || closing || stamped) return
     const id = cast(e)
     if (drag) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true
+      if (drag.item && drag.moved) {
+        carried.position.copy(point)
+        carried.position.z = 23
+        carried.visible = true
+        if (narrow && e.clientX > innerWidth * 0.87) pageFocus = 1
+        if (narrow && e.clientX < innerWidth * 0.13) pageFocus = 0
+        cue(id)
+        canvas.style.cursor = 'grabbing'
+        return
+      }
       if (drag.grip && drag.moved) {
         cue(id === 'time0' || id === 'time1' ? id : '')
         canvas.style.cursor = 'grabbing'
@@ -688,6 +766,7 @@ function build(frame, img, options) {
     cue(id)
   }
   function releaseTurn() {
+    if (carried) carried.visible = false
     if (s.mark) {
       s.mark = null
       dirty = true
@@ -706,9 +785,19 @@ function build(frame, img, options) {
       releaseTurn()
       return
     }
-    const { id, moved, grip } = drag,
+    const { id, moved, grip, item } = drag,
       dest = cast(e)
     drag = null
+    if (item && moved) {
+      carried.visible = false
+      canvas.style.cursor = 'default'
+      const to = id.startsWith('slot:') && point.x < 0 ? 'remove' : dest
+      const placed = report.move(id, to)
+      audio.foley(placed ? 'pin' : 'snap')
+      dirty = true
+      wake()
+      return
+    }
     if (grip && moved) {
       canvas.style.cursor = 'grab'
       if (dest === 'time0' || dest === 'time1') pick(dest)
@@ -753,9 +842,10 @@ function build(frame, img, options) {
     e.stopImmediatePropagation()
     if (e.ctrlKey || e.altKey || e.metaKey) return
     e.preventDefault()
-    if (e.repeat || closing) return
+    if (e.repeat || closing || stamped) return
     const k = e.code
     if (k === 'KeyN') return close()
+    if (s.page === 3 && (k === 'Delete' || k === 'Backspace') && report.selected) return pick('remove')
     if (k === 'KeyV') return toReport()
     if (k === 'Escape') return backOne()
     if (angle < 1 || moving) return
@@ -880,6 +970,8 @@ function build(frame, img, options) {
   function resume(next) {
     Object.assign(options, next)
     if (trip) Object.assign(trip, next.travel)
+    report?.refresh()
+    stamped = null
     if (next.latest && !s.selected) s.view = next.latest
     s.muted = options.muted
     audio.mute(s.muted)
@@ -960,6 +1052,13 @@ function build(frame, img, options) {
         audio.foley('pin')
       }
     }
+    if (stamped && !closing) {
+      if (t - stamped >= 0.8) close()
+      else {
+        if (t - stamped < 0.4) dirty = true
+        wake()
+      }
+    }
     if (dirty) redraw()
     instruments()
     const changing = place(dt)
@@ -1008,7 +1107,17 @@ function build(frame, img, options) {
       }
     },
     get state() {
-      return { ...s, angle, flip, hover, closed }
+      return {
+        ...s,
+        angle,
+        flip,
+        hover,
+        closed,
+        moving,
+        report: report?.snapshot(),
+        reviewing: report?.reviewing,
+        error: report?.error,
+      }
     },
     get inspecting() {
       return inspecting

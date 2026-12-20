@@ -1,33 +1,80 @@
-export function createReport(questions) {
-  const answers = new Map()
-  const byId = new Map(questions.map((q) => [q.id, q]))
-  if (byId.size !== questions.length) throw new Error('Duplicate question')
-  for (const q of questions) {
-    const ids = new Set(q.choices.map((c) => c.id))
-    if (ids.size !== q.choices.length || !ids.has(q.correct)) throw new Error('Invalid choices for ' + q.id)
-  }
-  return {
-    select(id, choice) {
-      const q = byId.get(id)
-      if (!q?.choices.some((c) => c.id === choice)) return false
-      answers.set(id, choice)
-      return true
+import { canConclude, collectCards, judge, slots } from '../cases/blake/conclusion.js'
+
+export function createReport(seen, heard, progress) {
+  const placement = {}
+  const sheet = {
+    category: '추론',
+    selected: '',
+    error: '',
+    reviewing: false,
+    sealed: null,
+    get cards() {
+      return collectCards(seen, heard, progress())
     },
-    selected(q) {
-      return q.choices.find((c) => c.id === answers.get(q.id))
+    get ready() {
+      return canConclude(seen, heard, progress())
+    },
+    refresh() {
+      if (this.sealed) return
+      const cards = this.cards
+      for (const key of slots) if (!cards[placement[key]]) delete placement[key]
+      this.selected = this.error = ''
+      this.reviewing = false
     },
     snapshot() {
-      return Object.fromEntries(answers)
+      return { ...placement }
     },
-    verdict() {
-      return evaluate(questions, Object.fromEntries(answers))
+    card(source) {
+      if (source.startsWith('slot:')) return placement[source.slice(5)]
+      if (source.startsWith('card:')) return source.slice(5)
+    },
+    move(source, destination) {
+      if (this.sealed || this.reviewing) return false
+      const id = this.card(source)
+      if (!id || !Object.hasOwn(this.cards, id)) return false
+      const from = slots.find((slot) => placement[slot] === id)
+      if (destination === 'remove') {
+        if (!from) return false
+        delete placement[from]
+      } else {
+        if (!destination.startsWith('slot:')) return false
+        const to = destination.slice(5)
+        if (!slots.includes(to) || to === from) return false
+        if (from && placement[to]) placement[from] = placement[to]
+        else if (from) delete placement[from]
+        placement[to] = id
+      }
+      this.selected = this.error = ''
+      return true
+    },
+    choose(key) {
+      if (this.sealed) return
+      if (key === 'revise') {
+        this.reviewing = false
+        return
+      }
+      if (this.reviewing) {
+        if (key !== 'seal') return
+        const result = judge(placement, seen, heard, progress())
+        if (result.error) {
+          this.error = result.error
+          this.reviewing = false
+        } else this.sealed = result
+        return
+      }
+      if (key.startsWith('group:')) this.category = key.slice(6)
+      else if (key === 'review') {
+        this.selected = ''
+        this.error = ''
+        if (!this.ready) this.error = '추론 기록을 먼저 마쳐야 한다.'
+        else if (!slots.slice(0, 4).every((slot) => placement[slot]))
+          this.error = '범인과 핵심 추론, 두 근거를 놓아야 한다.'
+        else this.reviewing = true
+      } else if (key === this.selected) this.selected = ''
+      else if (this.selected && key.startsWith('slot:')) this.move(this.selected, key)
+      else if (key === 'remove') this.move(this.selected, key)
+      else this.selected = this.card(key) ? key : ''
     },
   }
-}
-
-export function evaluate(questions, answers) {
-  const index = questions.findIndex((q) => answers[q.id] !== q.correct)
-  if (index < 0) return null
-  const { id, feedback } = questions[index]
-  return { index, id, feedback }
+  return sheet
 }

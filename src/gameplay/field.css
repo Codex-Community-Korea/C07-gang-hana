@@ -168,26 +168,6 @@ button:focus-visible {
   background: #fff1c579;
   outline: 1px solid #8b49232e;
 }
-button b {
-  font:
-    1em Caslon,
-    serif;
-  color: #88401e;
-  display: inline-block;
-  width: 1.65em;
-}
-section > button {
-  display: block;
-  width: 100%;
-  font-size: 0.94em;
-}
-button.chosen {
-  color: #821b10;
-  background: #ad793324;
-  box-shadow: inset 3px 0 #903a25;
-  padding-left: 0.64em;
-}
-section > button.primary,
 button.primary {
   background: #73271d;
   color: #fff0ce;
@@ -213,20 +193,6 @@ nav {
   align-items: center;
   font-size: 0.92em;
   flex-wrap: wrap;
-}
-aside {
-  font-size: 0.9em;
-  color: #7c271c;
-  line-height: 1.7;
-  margin-top: 0.67em;
-}
-.notes {
-  font-size: 0.89em;
-  line-height: 1.73;
-}
-.notes b {
-  font-weight: 500;
-  color: #8e341e;
 }
 #modal:has(.caption) {
   touch-action: none;

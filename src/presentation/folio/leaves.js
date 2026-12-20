@@ -42,7 +42,7 @@ function ornament(c, x, y, s = 1) {
   ellipse(c, 0, 0, 2.7, 2.7, weak, 0.8)
   c.restore()
 }
-function seal(c, x, y, words, caption = 'E.  HAWTHORNE', r = 40) {
+export function seal(c, x, y, words, caption = 'E.  HAWTHORNE', r = 40) {
   c.save()
   c.translate(x, y)
   c.scale(r / 40, r / 40)
@@ -281,8 +281,8 @@ export function detail(c, img, template, s, hot, action) {
       para(c, o.lines, 383, 17.3)
       if (a === 'c') {
         rule(c, 470)
-        text(c, '그렇다면 경이 다친 건 언제였을까?', 52, 519, 18, red)
-        button('ledger', '추론 보기', 349, 496, 111)
+        text(c, '이제 누구의 말이 맞는지 가려 보자.', 52, 519, 17, red)
+        button(s.heard ? 'conclusion' : 'ledger', s.heard ? '결론 쓰기' : '추론 보기', 349, 496, 111)
       } else {
         if (!s.selected) button('pick', '이 추론에 실 걸기', 295, 499, 165)
       }

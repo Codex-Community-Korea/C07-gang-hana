@@ -27,7 +27,7 @@ export function mount(options) {
   root.innerHTML =
     '<style>' +
     css +
-    '</style><canvas tabindex="0" aria-label="호손의 수첩"></canvas><div class="shading"></div><aside>VESTIGE</aside><section aria-live="polite"></section><nav hidden><button id="back"><kbd>Esc</kbd>취소</button><button id="flip"><kbd>→</kbd>추론 기록</button><button id="lens"><kbd>Shift</kbd>돋보기</button><button id="transcript" hidden><kbd>T</kbd>진술록</button><button id="hall" hidden><kbd>I</kbd>복도 면담</button><button id="report" hidden><kbd>V</kbd>물증과 결론</button><button id="zoom"><kbd>Z</kbd>확대</button><button id="close"><kbd>N</kbd>수첩 덮기</button></nav>'
+    '</style><canvas tabindex="0" aria-label="호손의 수첩"></canvas><div class="shading"></div><aside>VESTIGE</aside><section aria-live="polite"></section><nav hidden><button id="back"><kbd>Esc</kbd>취소</button><button id="flip"><kbd>→</kbd>추론 기록</button><button id="lens"><kbd>Shift</kbd>돋보기</button><button id="transcript" hidden><kbd>T</kbd>진술록</button><button id="hall" hidden><kbd>I</kbd>복도 면담</button><button id="report" hidden><kbd>V</kbd>최종 보고서</button><button id="zoom"><kbd>Z</kbd>확대</button><button id="close"><kbd>N</kbd>수첩 덮기</button></nav>'
   const get = (n) => root.querySelector(n)
   const canvas = get('canvas'),
     bar = get('nav'),
@@ -64,11 +64,13 @@ export function mount(options) {
           '　 · 　' +
           (records[id] && id !== busy ? records[id].name + '에 연결' : '대조할 기록을 선택')
       else if (id && records[id]) msg = records[id].label
+      if (s?.page === 3) msg = ''
       if (signal.textContent !== msg) signal.textContent = msg
       signal.style.opacity = shown ? '1' : '0'
       get('#back').hidden = !busy && !s?.page
       get('#flip').hidden = !s
       get('#transcript').hidden = !s?.heard || s.page === 2
+      get('#report').hidden = !options.report || s?.page === 3
       get('#flip').innerHTML = s?.page ? '<kbd>←</kbd>단서로' : '<kbd>→</kbd>추론 기록'
       get('#zoom').innerHTML =
         '<kbd>Z</kbd>' + (narrow ? (focus ? '왼쪽 면' : '오른쪽 면') : magnified ? '원래 크기' : '확대')

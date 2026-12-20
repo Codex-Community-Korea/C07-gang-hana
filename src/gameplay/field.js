@@ -6,12 +6,11 @@ import { knifeStand } from './trace'
 import { handleInspection, inHand } from './inspection'
 import { temporal } from './time'
 import { folioAudio } from '../presentation/folio/sound'
-import { questions, rubric, pending, text, exhibits } from '../cases/blake/proof'
+import { text, exhibits } from '../cases/blake/proof'
 import { reconstruction, station } from './resolution'
 const { smoothstep, clamp } = T.MathUtils
 const btn = (id, label, cls = '') =>
   '<button data-act="' + id + '" class="' + cls + '">' + label + '</button>'
-const num = (i) => '<b>' + i + '</b>'
 export function field(ctx) {
   const { study, seen, heard, snd } = ctx,
     { lens, props } = study
@@ -39,21 +38,17 @@ export function field(ctx) {
     clock,
     view,
     hand,
-    step = 0,
-    feedback = '',
     solved = false,
     sceneTime = 0,
     arrived = false,
     finishCount = 0,
     phase = '',
-    life = 0,
-    verifying = false
-  const reportSheet = createReport(questions),
+    life = 0
+  const reportSheet = createReport(seen, heard, ctx.progress),
     v = new T.Vector3()
   const show = (node, value) => {
     if (node.textContent !== value) node.textContent = value
   }
-  const remaining = () => pending(seen, heard, ctx.progress())
   const title = (s, t) => '<em>' + s + '</em><h2>' + t + '</h2>'
   const pages = (l, r) => '<div class="pages"><section>' + l + '</section><section>' + r + '</section></div>'
   const speaker = () => fx.mute(snd.muted)
@@ -74,11 +69,10 @@ export function field(ctx) {
     modal.scrollTop = 0
     speaker()
   }
-  function leave(next = '') {
+  function leave() {
     const relock = resume
     change('')
-    if (next === 'N') ctx.book(relock)
-    else if (relock) ctx.lock()
+    if (relock) ctx.lock()
   }
   function record(id) {
     if (seen.has(id)) return
@@ -237,81 +231,6 @@ export function field(ctx) {
     }
     update(0)
   }
-  function report(relock = false) {
-    change('report')
-    resume = resume || relock
-    const tasks = remaining(),
-      notes = exhibits.filter(([id]) => seen.has(id))
-    const left =
-      title('EVIDENCE', '현장 기록') +
-      '<div class="notes">' +
-      (notes.map(([id, n, , , , s]) => '<p><b>' + n + '</b>　' + s + '</p>').join('') ||
-        '<p>아직 기록한 물증이 없다.</p>') +
-      '</div><nav>' +
-      btn('N', 'Esc　수첩으로') +
-      '</nav>'
-    const right =
-      title('THE BLAKE AFFAIR', '최종 보고서') + (tasks.length ? '<p>조사 중</p>' : questionPage())
-    modal.innerHTML = pages(left, right)
-  }
-  function questionPage() {
-    if (verifying)
-      return (
-        rubric
-          .map((r, i) =>
-            btn(
-              'edit' + i,
-              num(i + 1) +
-                r +
-                '<br>' +
-                reportSheet.selected(questions[i * 2]).label +
-                '<br><small>' +
-                reportSheet.selected(questions[i * 2 + 1]).label +
-                '</small>',
-            ),
-          )
-          .join('') +
-        '<nav>' +
-        btn('prev', '수정하기') +
-        btn('commit', '결론 확정', 'primary') +
-        '</nav>'
-      )
-    const pair = [step * 2, step * 2 + 1]
-    return (
-      '<em>0' +
-      (step + 1) +
-      ' / 04　' +
-      rubric[step] +
-      '</em>' +
-      pair
-        .map((i) => {
-          const { prompt: q, choices } = questions[i]
-          return (
-            '<h3>' +
-            q +
-            '</h3>' +
-            choices
-              .map((s, j) =>
-                btn(
-                  'q' + i + j,
-                  num(j + 1 + 3 * (i % 2)) + s.label,
-                  s === reportSheet.selected(questions[i]) ? 'chosen' : '',
-                ),
-              )
-              .join('')
-          )
-        })
-        .join('') +
-      '<aside>' +
-      feedback +
-      '</aside><nav>' +
-      (step ? btn('prev', '이전') : '') +
-      (pair.every((i) => reportSheet.selected(questions[i]))
-        ? btn('next', step === 3 ? '전체 검토' : '다음 장', 'primary')
-        : '') +
-      '</nav>'
-    )
-  }
   function act(k) {
     if (mode === 'arrival') {
       if (k === 'restart' && sceneTime > 1) location.reload()
@@ -331,39 +250,6 @@ export function field(ctx) {
       view(k)
       return
     }
-    if (k === 'back' || k === 'N') {
-      leave('N')
-      return
-    }
-    if (mode !== 'report' || remaining().length || solved) return
-    if (k[0] === 'q') {
-      const q = questions[+k[1]]
-      if (q && reportSheet.select(q.id, q.choices[+k[2]]?.id)) fx.foley('write')
-    } else if (k === 'prev') {
-      if (!verifying) step = Math.max(0, step - 1)
-      feedback = ''
-      verifying = false
-    } else if (k.startsWith('edit')) {
-      step = +k.slice(-1)
-      verifying = false
-      feedback = ''
-    } else if (k === 'next') {
-      if (!reportSheet.selected(questions[step * 2]) || !reportSheet.selected(questions[step * 2 + 1])) return
-      feedback = ''
-      if (step === 3) verifying = true
-      else step++
-    } else if (k === 'commit' && verifying) {
-      const error = reportSheet.verdict()
-      if (!error) {
-        replay()
-        return
-      }
-      fx.foley('pin')
-      feedback = '다시 확인할 점　' + error.feedback
-      verifying = false
-      step = Math.floor(error.index / 2)
-    }
-    report()
   }
   modal.oncontextmenu = (e) => {
     e.preventDefault()
@@ -374,11 +260,13 @@ export function field(ctx) {
     const b = e.target.closest('button')
     if (b) act(b.dataset.act)
   }
-  function replay() {
+  function replay(relock) {
+    if (!reportSheet.sealed || solved) return
     snd.sound('memory')
     solved = true
     finishCount++
     change('replay')
+    resume = relock
     sceneTime = 0
     modal.innerHTML =
       '<div id="sceneText"><em>THE BLAKE AFFAIR　 /　 사건 재현</em><div class="caption"><strong></strong></div></div>'
@@ -399,7 +287,10 @@ export function field(ctx) {
     change('closing')
     modal.innerHTML = pages(
       title('14 SEPTEMBER', '문이 열린 동안') +
-        '<p>블레이크 경은 이튿날 구호금 횡령을 고발할 참이었다. 로즈가 받았다고 꾸민 돈은 비서 마틴 베일에게 넘어갔다.</p><p>마틴은 경과 단둘이 남자 정면에서 가슴을 찔렀다. 칼날이 심장을 다쳤다. 안경테에는 그때 튄 피가 묻었다.</p>',
+        (reportSheet.sealed.motive
+          ? '<p>블레이크 경은 이튿날 구호금 횡령을 고발할 참이었다. 로즈가 받았다고 꾸민 돈은 비서 마틴 베일에게 넘어갔다.</p>'
+          : '<p>마틴 베일이 블레이크 경을 살해한 동기는 밝혀지지 않았다.</p>') +
+        '<p>마틴은 경과 단둘이 남자 정면에서 가슴을 찔렀다. 칼날이 심장을 다쳤다. 안경테에는 그때 튄 피가 묻었다.</p>',
       title('CASE CLOSED', '열린 문이 남긴 증거') +
         '<p>로즈가 연 문이 피 묻은 안경을 밀었다. 로즈는 이미 쓰러져 있던 아버지에게서 칼을 뽑았다. 집사가 본 것은 그 직후였다.</p><hr><p>경찰은 마틴 베일을 체포했다. 로즈는 그날 저녁 풀려났다.</p><nav>' +
         btn('return', 'Enter　열차로 돌아가기', 'primary') +
@@ -494,17 +385,7 @@ export function field(ctx) {
       return true
     }
     if (active) {
-      if (mode === 'report') {
-        if (['Escape', 'KeyN', 'KeyV'].includes(k)) act('N')
-        else if (remaining().length) return true
-        else if (k === 'Enter' && !verifying) act('next')
-        else if (k === 'ArrowLeft' && (step || verifying)) act('prev')
-        else if (k === 'ArrowRight' && !verifying) act('next')
-        else if (!verifying && /^Digit[1-6]$/.test(k)) {
-          const n = +k.slice(-1) - 1
-          act('q' + (step * 2 + Math.floor(n / 3)) + (n % 3))
-        }
-      } else if (k === 'Tab') return true
+      if (k === 'Tab') return true
       else if (/^Digit[1-6]$/.test(k)) inspect(exhibits[+k.slice(-1) - 1][0])
       else if (k === 'KeyE') pick()
       else return !!mode
@@ -567,7 +448,8 @@ export function field(ctx) {
     key,
     tick,
     pick,
-    report,
+    report: reportSheet,
+    replay,
     hide() {
       hud.hidden = true
       get('time').hidden = true
@@ -609,15 +491,12 @@ export function field(ctx) {
         hand: hand?.pose,
         alignment: mode === 'replay' ? Math.abs(props.door.rotation.y - props.glasses.rotation.y) : null,
         mode,
-        step,
-        feedback,
-        answers: reportSheet.snapshot(),
+        outcome: reportSheet.sealed,
         solved,
         finishCount,
         phase,
         sceneTime,
         arrived,
-        verifying,
       }
     },
   }

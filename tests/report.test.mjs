@@ -1,22 +1,40 @@
+import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import assert from 'node:assert/strict'
-import { createReport, evaluate } from '../src/gameplay/report.js'
-import { questions } from '../src/cases/blake/proof.js'
+import { createReport } from '../src/gameplay/report.js'
 
-test('a draft survives a change in wording and order', () => {
-  const sheet = createReport(questions)
-  assert.equal(sheet.verdict().id, 'injury')
-  for (const q of questions) assert.ok(sheet.select(q.id, q.correct))
-  const translated = questions.toReversed().map((q) => ({
-    ...q,
-    choices: q.choices.toReversed().map((c) => ({ ...c, label: c.id })),
-  }))
-  assert.equal(evaluate(translated, sheet.snapshot()), null)
-  assert.equal(sheet.selected(translated[0]).label, 'transfer')
-  assert.equal(sheet.select('attacker', 'transfer'), false)
-  assert.equal(sheet.select('missing', 'martin'), false)
-  assert.equal(sheet.verdict(), null)
-  sheet.select('attacker', 'butler')
-  assert.equal(sheet.verdict().id, 'attacker')
-  assert.equal(createReport(questions).selected(questions[0]), undefined)
+test('draft accepts wrong placements and can swap, replace and remove cards', () => {
+  let progress = 3
+  const sheet = createReport(new Set(['G', 'D']), new Set(['M1', 'B1']), () => progress)
+  assert(!sheet.move('card:K', 'slot:first'))
+  assert(sheet.move('card:G', 'slot:suspect'))
+  sheet.choose('card:R')
+  sheet.choose('slot:second')
+  assert(sheet.move('slot:suspect', 'slot:second'))
+  assert.deepEqual(sheet.snapshot(), { suspect: 'R', second: 'G' })
+  sheet.move('card:c', 'slot:inference')
+  sheet.move('card:B1', 'slot:first')
+  sheet.choose('review')
+  assert(!sheet.error && sheet.reviewing)
+  assert(!sheet.move('card:M', 'slot:suspect'))
+  sheet.choose('seal')
+  assert(sheet.error && !sheet.sealed)
+  sheet.move('card:M', 'slot:suspect')
+  sheet.choose('slot:first')
+  sheet.choose('remove')
+  assert(!sheet.snapshot().first)
+  progress = 2
+  sheet.refresh()
+  assert.deepEqual(sheet.snapshot(), { suspect: 'M', second: 'G' })
+  sheet.choose('seal')
+  assert(!sheet.sealed)
+  progress = 3
+  sheet.move('card:c', 'slot:inference')
+  sheet.move('card:B1', 'slot:first')
+  sheet.choose('review')
+  sheet.choose('revise')
+  assert(!sheet.reviewing)
+  sheet.choose('review')
+  sheet.choose('seal')
+  assert(sheet.sealed && !sheet.sealed.motive)
+  assert(!sheet.move('slot:suspect', 'remove'))
 })
