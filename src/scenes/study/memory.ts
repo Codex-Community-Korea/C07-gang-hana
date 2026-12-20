@@ -283,7 +283,7 @@ export function memory() {
   }
   const w = 1920,
     h = 1080
-  function print(renderer: T.WebGLRenderer) {
+  function capture(renderer: T.WebGLRenderer) {
     const reflection = new T.WebGLCubeRenderTarget(192, { type: T.HalfFloatType })
     const probe = new T.CubeCamera(0.04, 25, reflection)
     study.environment = scene.environment
@@ -299,6 +299,14 @@ export function memory() {
     renderer.readRenderTargetPixels(rt, 0, 0, w, h, raw)
     renderer.setRenderTarget(null)
     rt.dispose()
+    const luminance = new Uint16Array(w * h)
+    for (let i = 0; i < luminance.length; i++) {
+      const j = 4 * i
+      luminance[i] = raw[j] + 2 * raw[j + 1] + raw[j + 2]
+    }
+    return luminance
+  }
+  function print(renderer: T.WebGLRenderer, luminance = capture(renderer)) {
     const a = document.createElement('canvas')
     a.width = w
     a.height = h
@@ -308,11 +316,11 @@ export function memory() {
     for (let i = 0; i < w * h; i++) {
       let x = i % w,
         y = Math.floor(i / w),
-        j = ((h - 1 - y) * w + x) * 4
+        j = (h - 1 - y) * w + x
       const l =
         (sceneInk[i * 4 + 3] > 127
           ? sceneInk[i * 4] * 1.18
-          : Math.sqrt((raw[j] + raw[j + 1] * 2 + raw[j + 2]) / 1020) * 275) +
+          : Math.sqrt(luminance[j] / 1020) * 275) +
         rand() * 21
       const hatch = l > 38 + ((x + y) % 6) * 34 && l > 13 + ((x - y + 720) % 5) * 12 ? 1 : 0.09
       const B = 0.5 * hatch + 0.5 * Math.min(1, Math.max(0.04, (l - 27) / 203))

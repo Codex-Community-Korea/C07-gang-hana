@@ -1,3 +1,4 @@
+import { interiors } from '../engine/render/interiors'
 import { Clock } from './clock'
 import { frameLoop } from './frame'
 import { fitCushion } from '../scenes/train/cushion'
@@ -39,8 +40,9 @@ const sun = lightTrain(scene)
 async function begin() {
   const params = new URLSearchParams(location.search)
   const showTitle = !['cam', 'lab', 'timeline'].some((key) => params.has(key)) && params.get('hud') !== '0'
-  const [paperStock] = await Promise.all([
+  const [paperStock, lighting] = await Promise.all([
     showTitle ? stock().catch(() => null) : null,
+    interiors().catch(() => null),
     textures, loadPrint(), lightField(), localVisibility(props),
   ])
   let title = paperStock && titleScreen(renderer, paperStock)
@@ -62,8 +64,13 @@ async function begin() {
     }
     globals.bounce.value = globals.bounce.value ? 0 : defaults.bounce
   })
-  captureEnvironment(scene, renderer)
-  const paper = papers(recall.print(renderer))
+  if (lighting) {
+    scene.environment = lighting.train
+    scene.environmentIntensity = .85
+    recall.study.environment = lighting.study
+    recall.study.environmentIntensity = 1.03
+  } else captureEnvironment(scene, renderer)
+  const paper = papers(recall.print(renderer, lighting?.luminance))
   await dressJournal(paper.journal).catch((error) => console.warn('Journal detail unavailable', error))
   if (new URLSearchParams(location.search).has('cam')) travel(0, 0, 5.67)
   const cushion = fitCushion(bench, props.bag)

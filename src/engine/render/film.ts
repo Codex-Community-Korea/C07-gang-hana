@@ -27,7 +27,7 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     incidence: { value: new T.Vector2() },
     memory: { value: 0 },
     sunMatrix: { value: sun.shadow.matrix },
-    beamDepth: { value: sun.shadow.map.depthTexture },
+    beamDepth: { value: null as T.DepthTexture | null },
     hand: { value: front.texture },
     focus: { value: 0 },
     ...globals,
@@ -269,13 +269,13 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     data.inverseP.value = head.projectionMatrixInverse
     data.camWorld.value = head.matrixWorld
     data.sunMatrix.value = light.shadow.matrix
-    data.beamDepth.value = light.shadow.map.depthTexture
     data.opacity.value = other ? fade : held.amount > 0 ? 1 : 0
     data.focus.value = other ? 0 : held.amount
     data.size.value.set(w, h)
     data.eye.value = eye
     r.setRenderTarget(target)
     r.render(other ? other.study : scene, head)
+    data.beamDepth.value = light.shadow.map.depthTexture
     if (data.opacity.value > 0) {
       eyeCam.aspect = cam.aspect
       eyeCam.updateProjectionMatrix()
