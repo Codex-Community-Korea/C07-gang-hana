@@ -456,6 +456,9 @@ export function field(ctx) {
       hud.hidden = true
       get('time').hidden = true
     },
+    get inspectable() {
+      return !mode && !!(time.active ? timeLabel : hit).textContent
+    },
     get busy() {
       return !!mode
     },

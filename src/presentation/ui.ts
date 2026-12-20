@@ -1,3 +1,4 @@
+import lens from './lens.svg?inline'
 import { chapter } from './chapter'
 import './ui.css'
 export const ids = {
@@ -97,6 +98,7 @@ export function interfaceShell() {
  <section id="leaf" hidden><article id="book"></article></section>
  <section id="end" hidden></section>
  <div id="veil" hidden></div>`
+  document.documentElement.style.setProperty('--lens', 'url("' + lens + '")')
   chapter(overlay)
   document.body.append(overlay)
   if (new URLSearchParams(location.search).get('hud') === '0') overlay.hidden = true

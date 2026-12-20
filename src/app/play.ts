@@ -1068,6 +1068,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (id === 'journal') return '기록 읽기'
     return '뒤집기'
   }
+  let pointed: HTMLElement | null = null
   let activeButton: HTMLElement | null = null
   function cursor(text: string) {
     const tag = el('tag')
@@ -1078,7 +1079,9 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       activeButton = button
     }
     tag.hidden = !!id || !text
-    canvas.style.cursor = drag ? 'grabbing' : text ? 'pointer' : 'grab'
+    el('aim').classList.toggle('inspectable', !!text && !id)
+    const lens = !drag && (text || (walk.active && inquiry.inspectable))
+    canvas.style.cursor = drag ? 'grabbing' : lens ? 'var(--lens) 14 14, zoom-in' : 'grab'
     if (!id && text) {
       if (tag.textContent !== text) tag.textContent = text
       tag.style.left = clamp(px, 140, innerWidth - 140) + 'px'
@@ -1586,7 +1589,15 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (virtual) {
       if (px < 0) centrePointer()
       pointerOverlay.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)'
-      pointerOverlay.classList.toggle('hot', !!widget() || !!activeButton)
+    }
+    const target = virtual ? widget() : null
+    if (pointed !== target) {
+      pointed?.classList.remove('pointed')
+      pointed = target
+      pointed?.classList.add('pointed')
+    }
+    if (virtual) {
+      pointerOverlay.classList.toggle('hot', !!target)
     }
     let movedDistance = 0
     if (id && !walk.active) lift(dt, t)
@@ -1631,6 +1642,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     } else if (!id || returning || drag || blend < 0.95 || !el('leaf').hidden || state !== 'room') cursor('')
     else if (px >= 0 && (!moved || Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(zoom - mag) > 0.001))
       cursor(surfaceAction(px, py))
+    if (virtual) pointerOverlay.classList.toggle('inspectable', !target && !!activeButton && !drag)
     const follow = 1 - Math.exp(-dt * 8)
     walkMix += ((movedDistance > 0.0001 ? 1 : 0) - walkMix) * follow
     const gait = (travelled * 2 * PI) / 0.399

@@ -384,3 +384,14 @@ figure small {
     word-break: keep-all;
   }
 }
+
+#sight:has(+ #hit:not(:empty)), #time.aim:has(output:not(:empty))::after {
+  width: 40px;
+  height: 40px;
+  margin: -14px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--lens) center/contain no-repeat;
+  filter: drop-shadow(1px 2px 2px #1a0b0688);
+}

@@ -78,7 +78,7 @@ button,
   font-size: clamp(15px, 1.15vw, 22px);
 }
 #scene.window-look {
-  cursor: none;
+  cursor: none !important;
 }
 #splash button:disabled {
   opacity: 0.65;
@@ -179,6 +179,22 @@ kbd {
   height: 4px;
   border-radius: 50%;
   box-shadow: 0 0 3px #211508;
+}
+#pointer.inspectable::before, #aim.inspectable::before {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  left: -14px;
+  top: -14px;
+  background: var(--lens) center/contain no-repeat;
+  clip-path: none;
+  filter: drop-shadow(1px 2px 2px #1a0b0688);
+}
+#aim.inspectable {
+  width: 0;
+  height: 0;
+  box-shadow: none;
 }
 #resume {
   font-size: 16px;
