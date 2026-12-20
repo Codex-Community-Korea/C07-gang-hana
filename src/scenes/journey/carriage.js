@@ -371,7 +371,36 @@ function compartment(room) {
     if (m?.color?.equals(piping.color)) m.color.set('#421712')
   })
   const [left, right] = coachDoor(cab, room.palette)
-  const crimson = new T.MeshStandardMaterial({ color: '#5c2024', roughness: 0.86, side: T.DoubleSide })
+  const crimson = new T.MeshStandardMaterial({
+    color: '#582023', roughness: 0.86, side: T.DoubleSide,
+    map: canvas(256, 256, (c) => {
+      c.fillStyle = '#dfc4b0'
+      c.fillRect(0, 0, 256, 256)
+      for (let y = 0; y <= 256; y += 64)
+        for (let x = (y / 64) % 2 * 32; x <= 256; x += 64) {
+          c.save()
+          c.translate(x, y)
+          c.fillStyle = '#ffa5566c'
+          c.strokeStyle = '#ffecd664'
+          c.beginPath()
+          c.moveTo(0, -41)
+          c.lineTo(22, 0)
+          c.lineTo(0, 41)
+          c.lineTo(-22, 0)
+          c.closePath()
+          c.stroke()
+          for (let k = 0; k < 4; k++) {
+            c.rotate(PI / 2)
+            c.beginPath()
+            c.ellipse(0, 7, 2.87, 6, 0, 0, PI * 2)
+            c.fill()
+          }
+          c.restore()
+        }
+      weather(c, 256, 256, 0.64)
+    }),
+  })
+  crimson.map.repeat.set(2.5, 2)
   const glow = bloom(0xffab57, 0.36)
   const glass = new T.MeshBasicMaterial({
     color: new T.Color().setScalar(2.31),
@@ -456,6 +485,24 @@ function compartment(room) {
     box(cab, crimson, s * 1.25, 1.163, 0.91, 0.14, 2.35, 1.82, 0.035)
     ball(cab, gold, s * 0.864, 1.882, 0.217, 0.036, 0.029, 0.029)
     rod(cab, old, [s * 0.841, 1.882, 0.07], [s * 0.841, 1.882, 0.217], 0.016)
+    const back = group(cab, s * 1.17, 0, 1.153)
+    back.rotation.y = -s * PI / 2
+    box(back, wood, 0, 1.596, 0, 1.603, 0.739, 0.099, 0.036, 4)
+    box(back, crimson, 0, 1.594, 0.042, 1.468, 0.531, 0.102, 0.049, 5)
+    for (const side of [-1, 1]) {
+      box(back, dark, side * 0.747, 1.229, 0.067, 0.058, 1.372, 0.079, 0.024, 4)
+      box(back, gold, side * 0.742, 1.229, 0.107, 0.006, 1.288, 0.006)
+      for (let j = 0; j < 11; j++) {
+        const h = 1.378 + 0.041 * j
+        ball(back, old, 0.688 * side, h, 0.094, 0.008, 0.008, 0.005, 9)
+      }
+    }
+    for (const y of [1.364, 1.823]) {
+      box(back, gold, 0, y, 0.094, 1.424, 0.006, 0.006)
+      box(back, trim, 0, y + (y < 1.6 ? -0.021 : 0.021), 0.092, 1.476, 0.032, 0.037, 0.014)
+      for (let j = -16; j <= 16; j++)
+        ball(back, old, j * 0.041, y + (y < 1.6 ? 0.022 : -0.022), 0.094, 0.008, 0.008, 0.005, 8)
+    }
     const bench = seatModel.clone()
     bench.position.set(0.891 * s, 0, 1.169)
     bench.scale.set(1.021, 1.067, 0.86)
