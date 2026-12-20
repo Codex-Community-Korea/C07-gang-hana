@@ -28,8 +28,7 @@ function grain() {
   })
 }
 
-export function weather(scene) {
-  const noise = grain()
+export function stoneFloor(scene, noise = grain()) {
   const paving = canvas(1024, 1024, (c) => {
     c.fillStyle = '#1a1b1c'
     c.fillRect(0, 0, 1024, 1024)
@@ -62,6 +61,10 @@ export function weather(scene) {
     shininess: 55,
   })
   flat(scene, floor, -0.5, 0, -14, 8, 80).rotation.x = -PI / 2
+}
+export function weather(scene) {
+  const noise = grain()
+  stoneFloor(scene, noise)
   const shader = {
     ...Reflector.ReflectorShader,
     uniforms: { ...Reflector.ReflectorShader.uniforms, rain: { value: null } },
