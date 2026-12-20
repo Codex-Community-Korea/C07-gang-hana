@@ -8,8 +8,8 @@ const V = T.Vector3
 const bounds = (x, y, z, w, h, d) => new T.Box3().setFromCenterAndSize(new V(x, y, z), new V(w, h, d))
 const obstacles = [
   [-1.054, 1.054, 0.578, 1.85],
-  [1.011, 2.481, -0.612, 0.851],
-  [-2.481, -1.011, -0.612, 0.851],
+  [1.011, 2.38, -0.612, 0.851],
+  [-2.38, -1.011, -0.612, 0.851],
   [0.295, 1.333, -1.086, -0.272],
   [-3, -1.103, -2.11, -1.246],
 ]
@@ -28,6 +28,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
   scene.add(shade)
   const ray = new T.Raycaster()
   const pointer = new T.Vector2()
+  const cursor = [0.5, 0.5]
   const hit = new V()
   const eye = new V(0.152, 1.585, 2.981)
   const chest = bounds(0, 0.91, 1.213, 0.56, 0.18, 0.422)
@@ -44,9 +45,7 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     changed = 0,
     progress = 1,
     duration = 1
-  let welcomed = false,
-    lifted = false,
-    compared = false
+  let welcomed = false, compared = false
   const previous = camera.clone()
   const lastPrints = prints.map(() => new T.Object3D())
   let lastLid = 0
@@ -61,6 +60,8 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
       lastPrints[i].scale.copy(print.scale)
     })
     mode = next
+    cursor[0] = 0.5
+    cursor[1] = next === 'open' ? 0.63 : 0.5
     changed = 0
     duration = seconds
     progress = 0
@@ -160,10 +161,6 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     shade.visible = shade.material.opacity > 0.001
     prints.forEach(positionCard)
     if (before < 1 && progress === 1) {
-      if (mode === 'lift' && !lifted) {
-        lifted = true
-        say('액자에 남은 자국이 두 겹이다.', 3)
-      }
       if (mode === 'compare' && !compared) {
         compared = true
         say('어느 쪽이 이 방에서 찍은 사진이지?', 3.6)
@@ -217,6 +214,8 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
         focus('handle')
         if (compared) say('문손잡이도 두 사진 모두 왼쪽이군.', 3.6)
       }
+    } else if (mode === 'lift' && label === '눌린 자국') {
+      say('액자에 남은 자국이 두 겹이다.', 3)
     } else if (mode === 'open' || mode === 'lift') {
       sound('photoSlide')
       focus(mode === 'open' ? 'lift' : 'compare', 0.71)
@@ -234,8 +233,18 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     target,
     act,
     back,
+    get pointer() {
+      return mode === 'open' || mode === 'lift' || mode === 'compare' || mode === 'zoom'
+        ? [cursor[0] * innerWidth, cursor[1] * innerHeight]
+        : null
+    },
     look(dx, dy) {
-      if (mode !== 'room' || progress < 1) return
+      if (progress < 1) return
+      if (mode !== 'room') {
+        cursor[0] = clamp(cursor[0] + dx / innerWidth, 0, 1)
+        cursor[1] = clamp(cursor[1] + dy / innerHeight, 0, 1)
+        return
+      }
       yaw -= dx * 0.00235
       pitch = clamp(pitch - dy * 0.00235, -1.47, 1.26)
     },
