@@ -12,6 +12,7 @@ import roseB from './assets/folio-1.mp3?inline'
 import martinA from './assets/folio-2.mp3?inline'
 import butlerA from './assets/folio-4.mp3?inline'
 import vale from './assets/vale.webp?inline'
+import evidence from './assets/blake.webp?inline'
 import etch from './assets/etch.webp?inline'
 import G from './assets/folio-glasses.webp?inline'
 import B from './assets/folio-doorway.webp?inline'
@@ -42,6 +43,7 @@ const files = {
   room,
   M: vale,
   etch,
+  evidence,
   paper: 'Paper001_2K-JPG_Color.jpg',
   leather: 'brown_leather_albedo_2k.jpg',
   leatherN: 'brown_leather_nor_gl_1k.jpg',

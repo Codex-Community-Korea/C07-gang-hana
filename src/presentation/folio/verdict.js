@@ -1,4 +1,4 @@
-import { text, line, ellipse, fit, rng } from './materials'
+import { text, line, ellipse } from './materials'
 import { seal } from './leaves'
 import { slots } from '../../cases/blake/conclusion'
 import { scrap, tack, cord, cameo, flourish, strokeAction, wax } from './stationery'
@@ -8,70 +8,69 @@ const ink = '#29180f',
   brown = '#59371e'
 const categories = ['추론', '물증', '진술']
 const names = ['범인', '핵심 추론', '근거', '동기 · 선택']
-function exhibit(c, img, id) {
-  const fill = (shape, colour, edge = '#482417') => {
-    const path = new Path2D(shape)
-    c.fillStyle = colour
-    c.fill(path)
-    c.strokeStyle = edge
-    c.lineWidth = 0.76
-    c.stroke(path)
-  }
+const objects = {
+  G: [0, 0, 440, 336],
+  D: [573, 0, 174, 336],
+  F: [915, 58, 370, 220],
+  K: [0, 388, 440, 238],
+  L: [568, 388, 185, 235],
+  A: [922, 336, 360, 336],
+}
+
+function exhibit(c, img, id, x, y, w, angle = 0, active = false) {
+  const [u, v, b, h] = objects[id]
   c.save()
-  c.shadowBlur = 3
-  c.shadowColor = '#22070099'
-  c.shadowOffsetY = 3
-  c.rotate(-0.12)
+  c.translate(x, y)
+  c.rotate(angle)
   if (id === 'F') {
-    fit(c, img.wood, -23, -20, 46, 40)
-    c.shadowColor = 'transparent'
-    for (let i = -14; i < 20; i += 11) line(c, -23, i, 23, i, '#2714058c', 0.6)
-    const random = rng(16)
-    for (let j = 0; j < 23; j++) {
-      c.fillStyle = '#580801dd'
-      c.beginPath()
-      c.ellipse(
-        random() * 27 - 15,
-        random() * 16 - 8,
-        random() ** 4 * 8 + 1,
-        random() * 2 + 0.2,
-        -0.24,
-        0,
-        Math.PI * 2,
-      )
-      c.fill()
-    }
-    line(c, -12, -3, 19, -8, '#310600', 1)
-  } else if (id === 'K') {
-    c.rotate(-0.54)
-    fill('M -25 1 L -15 -4 L 7 -4 L 7 4 L -15 4 Z', '#c2c4ba')
-    c.shadowColor = 'transparent'
-    fill('M -25 1 L 7 0 L 7 4 L -15 4 Z', '#6c706b')
-    line(c, -21, 0.7, 7, 0, '#fff3d6', 0.9)
-    fill('M 7 -2 Q 11 -4 24 -2 V 2 Q 11 4 7 2 Z', '#44281c')
-    for (let i = 10; i < 22; i += 2) line(c, i, -2, i - 1, 2, '#b17b46', 0.7)
-    fill('M 5 -9 Q 9 -8 8 -2 V 3 Q 9 8 5 9 L 5 2 Z M 21 -3 L 25 -3 L 25 3 L 21 3 Z', '#cd923b')
-  } else if (id === 'A') {
-    fill('M -15 -18 H 14 V 18 H -15 Z', '#52241b')
-    c.shadowColor = 'transparent'
-    fill('M -14 14 H 14 V 17 H -14 Z', '#fbe3ac')
-    fill('M -16 -20 H 13 V 14 H -16 Z', '#354338')
-    line(c, -11, -20, -11, 14, '#c99048', 0.8)
-    c.strokeStyle = '#c99048'
-    c.strokeRect(-8, -17, 18, 27)
-    text(c, '£', 1, 3, 15, '#ecc179', 'center', 'Caslon')
-    c.rotate(0.18)
-    fill('M -3 7 H 18 V 15 H -3 Z', '#ecd4ab')
-    line(c, 0, 10, 14, 10, brown, 0.7)
-    line(c, 0, 12, 9, 12, brown, 0.7)
+    c.globalCompositeOperation = 'multiply'
+    c.globalAlpha *= 0.83
   } else {
-    fill('M -21 -13 H 21 V 14 H -21 Z', '#f4d9a7')
-    c.shadowColor = 'transparent'
-    fill('M -21 14 L 0 -4 L 21 14 Z', '#bb9363')
-    fill('M -21 -13 L 0 5 L 21 -13 Z', '#ffebc5')
-    tack(c, 0, 3, true, 4.8)
+    c.shadowBlur = active ? 20 : 8
+    c.shadowColor = active ? '#561e08cc' : '#240c029c'
+    c.shadowOffsetX = active ? 7 : 3
+    c.shadowOffsetY = active ? 12 : 5
   }
+  c.drawImage(img.evidence, u, v, b, h, -w / 2, (-w * h) / (2 * b), w, (w * h) / b)
   c.restore()
+}
+
+const spread = {
+  G: [118, 324, 145, -0.29, 100, 379, '금테 안경', [43, 271, 159, 114]],
+  F: [237, 333, 92, -0.24, 237, 378, '핏자국', [202, 285, 72, 103]],
+  D: [411, 334, 61, 0.04, 407, 408, '서재 문', [364, 272, 101, 139]],
+  K: [145, 449, 223, -0.03, 168, 506, '단검과 검시서', [40, 389, 216, 125]],
+  L: [312, 381, 84, 0.06, 310, 453, '편지', [274, 329, 86, 135]],
+  A: [405, 465, 108, -0.01, 398, 531, '기금 장부', [360, 413, 110, 129]],
+}
+const smallGroups = {
+  1: [[254, 392, 230]],
+  2: [
+    [151, 371, 192],
+    [352, 401, 190],
+  ],
+  3: [
+    [114, 367, 133],
+    [254, 414, 133],
+    [394, 366, 133],
+  ],
+}
+function specimen(c, img, id, index, count, active, held, used, action) {
+  const [cx, cy, width, r, labelX, labelY, title, area] = spread[id]
+  const layout = smallGroups[count]?.[index]
+  const [x, y, span] = layout || [cx, cy, width]
+  const w = layout ? Math.min(span, width * [0, 1.5, 1.23, 1][count]) : width
+  const half = (w * objects[id][3]) / objects[id][2] / 2
+  const tx = layout ? x : labelX,
+    ty = layout ? y + half + 22 : labelY
+  const hit = layout ? [x - span / 2, y - half, span, 2 * half + 29] : area
+  action?.('card:' + id, ...hit)
+  c.save()
+  if (held) c.globalAlpha = 0.32
+  exhibit(c, img, id, x, y - (active ? 5 : 0), w, r, active)
+  c.restore()
+  if (used || active) circle(c, tx, ty - 6, title.length * 7.7 + 9, 16)
+  text(c, title, tx, ty, 16.5, active ? rust : ink, 'center')
 }
 function lines(c, phrase, x, y, w, size, spacing) {
   c.save()
@@ -91,14 +90,22 @@ function lines(c, phrase, x, y, w, size, spacing) {
 
 function emblem(c, img, id, entry, x, y) {
   const person = entry.who || (entry.kind === '인물' && id)
-  if (person) return cameo(c, img, person, x - 21, y - 21, 42, 42)
+  if (person) {
+    c.save()
+    c.beginPath()
+    c.ellipse(x, y, 20, 23, 0, 0, 2 * Math.PI)
+    c.clip()
+    cameo(c, img, person, x - 22, y - 23, 44, 47)
+    c.restore()
+    ellipse(c, x, y, 20, 23, ink, 0.85)
+    ellipse(c, x, y, 22, 25, brown, 0.6)
+    return
+  }
   c.save()
   c.translate(x, y)
   c.rotate(-0.09)
-  if (id === 'G' || id === 'D') {
-    fit(c, img[id], -23, -20, 46, 40, id === 'G' ? 1.23 : 1)
-  } else if ('FKLA'.includes(id)) {
-    exhibit(c, img, id)
+  if (objects[id]) {
+    exhibit(c, img, id, 0, 0, id === 'D' ? 25 : id === 'L' ? 35 : 50)
   } else {
     ellipse(c, 0, 0, 17, 17, rust, 1.5)
     ellipse(c, 1, -0.3, 19, 19, rust, 0.7)
@@ -118,22 +125,23 @@ function slip(c, img, id, entry, x, y, w, h, active, photo = false, pinned = fal
         : 0.033 * Math.sin(seed * 21 + x),
   )
   c.translate(-w / 2, -h / 2)
-  if (active) {
+  if (active && !objects[id]) {
     c.shadowColor = '#ffbf46'
     c.shadowBlur = 23
     c.fillStyle = '#fdd47e'
     c.fillRect(-2, -2, w + 4, h + 4)
     c.shadowColor = 'transparent'
   }
-  scrap(
-    c,
-    img,
-    w,
-    h,
-    seed,
-    active,
-    photo ? '#fff1d0' : entry.kind === '추론' ? '#d8d4ae' : entry.who ? '#eed1a6' : '#ffedc8',
-  )
+  if (!objects[id])
+    scrap(
+      c,
+      img,
+      w,
+      h,
+      seed,
+      active,
+      photo ? '#fff1d0' : entry.kind === '추론' ? '#d8d4ae' : entry.who ? '#eed1a6' : '#ffedc8',
+    )
   if (photo) {
     cameo(c, img, id, 6, 6, w - 12, h - 36)
     text(c, entry.title, w / 2, h - 9, 16, ink, 'center')
@@ -145,23 +153,26 @@ function slip(c, img, id, entry, x, y, w, h, active, photo = false, pinned = fal
     c.fillText(entry.title, 63, h / 2 + 6, w - 69)
     c.restore()
   }
-  if (pinned) tack(c, photo ? w * 0.8 : w - 10, 5, true)
+  if (objects[id]) {
+    line(c, 59, h - 10, w - 9, h - 12, active ? rust : '#60261572', active ? 1.7 : 0.85)
+  } else if (pinned) tack(c, photo ? w * 0.8 : w - 10, 5, true)
   c.restore()
 }
 
 export function paintDrag(c, img, entry, id) {
   c.clearRect(0, 0, 236, 182)
-  if (entry.kind === '인물') slip(c, img, id, entry, 51, 21, 134, 142, true, true)
+  if (objects[id]) exhibit(c, img, id, 118, 90, spread[id][2], spread[id][3], true)
+  else if (entry.kind === '인물') slip(c, img, id, entry, 51, 21, 134, 142, true, true)
   else slip(c, img, id, entry, 19, 64, 198, 58, true)
 }
 
 function socket(c, x, y, w, h, on, portrait) {
   c.save()
   c.translate(x, y)
-  const g = c.createLinearGradient(0, 0, w, h)
-  g.addColorStop(0, on ? '#ffedb6aa' : '#3c190938')
+  const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.57)
+  g.addColorStop(0, on ? '#ffedb6aa' : '#3c190919')
   g.addColorStop(0.55, on ? '#fff6d7cc' : '#6535100e')
-  g.addColorStop(1, on ? '#ffda91af' : '#43230928')
+  g.addColorStop(1, on ? '#ffda91af' : '#43230900')
   c.fillStyle = g
   c.fillRect(0, 0, w, h)
   if (portrait) {
@@ -217,38 +228,56 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
   const selected = held || sheet.card(sheet.selected)
   const focused = cards[held || sheet.card(hot) || selected]
   const used = Object.values(placed)
-  text(c, left ? '사건 기록' : '최종 보고서', 254, 66, 29, ink, 'center', 'FolioKR', 2)
-  flourish(c, 254, 82, 192)
   if (left) {
+    text(c, '사건 기록', 48, 62, 28, ink)
+    text(c, 'Blake House', 455, 59, 28, brown, 'right', 'Scriptorium')
+    flourish(c, 254, 79, 202)
     for (const [i, id] of ['R', 'M', 'B'].entries()) {
-      const x = 41 + 145 * i,
-        y = [104, 99, 106][i],
-        source = 'card:' + id
-      const active = hot === source || selected === id
-      if (!sheet.reviewing) action(source, x, y, 134, 142)
-      if (held === id) socket(c, x, y, 134, 142, false, true)
-      else slip(c, img, id, cards[id], x, y, 134, 142, active, true, true)
-      if (held !== id && used.includes(id)) circle(c, x + 67, y + 126, 61, 20)
+      const [x, y, w, h] = [
+        [52, 91, 125, 132],
+        [191, 91, 131, 136],
+        [339, 94, 118, 125],
+      ][i]
+      const source = 'card:' + id,
+        active = hot === source || selected === id
+      if (!sheet.reviewing) action(source, x, y, w, h)
+      if (held === id) socket(c, x, y, w, h, false, true)
+      else {
+        slip(c, img, id, cards[id], x, y, w, h, active, true, true)
+        if (used.includes(id)) circle(c, x + w / 2, y + h - 15, 60, 18)
+      }
     }
     for (const [i, kind] of categories.entries()) {
       const x = 45 + i * 139,
         key = 'group:' + kind,
         on = sheet.category === kind
-      if (!sheet.reviewing) action(key, x, 255, 135, 43)
+      if (!sheet.reviewing) action(key, x, 232, 135, 38)
       if (on) {
-        ellipse(c, x + 68, 276, 47, 17, rust, 1.7, -0.085)
-        ellipse(c, x + 69, 276, 46, 18, rust, 0.7, -0.035)
+        line(c, x + 39, 266, x + 96, 263, rust, 1.9)
+        line(c, x + 51, 268, x + 89, 266, rust, 0.85)
       }
-      text(c, kind, x + 68, 282, 19, on || hot === key ? rust : ink, 'center')
-      if (i > 0) ellipse(c, x, 276, 2.4, 2.4, brown)
+      text(c, kind, x + 68, 256, 19, on || hot === key ? rust : ink, 'center')
+      if (i > 0) ellipse(c, x, 250, 2.4, 2.4, brown)
     }
     const ids = Object.keys(cards).filter(
       (id) => cards[id].kind === sheet.category || (sheet.category === '물증' && cards[id].kind === '문서'),
     )
     ids.forEach((id, i) => {
+      if (objects[id])
+        return specimen(
+          c,
+          img,
+          id,
+          i,
+          ids.length,
+          hot === 'card:' + id || selected === id,
+          held === id,
+          used.includes(id),
+          sheet.reviewing ? null : action,
+        )
       const source = 'card:' + id,
         x = 110 + (i % 3) * 144,
-        y = (sheet.category === '추론' ? 393 : 346) + Math.floor(i / 3) * 104
+        y = sheet.category === '추론' ? [365, 406, 354][i] : [320, 338, 316, 453, 463, 449][i]
       const active = hot === source || selected === id
       if (!sheet.reviewing) action(source, x - 68, y - 44, 136, sheet.category === '추론' ? 118 : 104)
       c.save()
@@ -257,20 +286,21 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
       if (held === id) c.globalAlpha = 0.38
       else if (used.includes(id) && !active) c.globalAlpha = 0.76
       const entry = cards[id]
-      if (entry.kind === '추론') c.scale(1.24, 1.24)
+      if (entry.kind === '추론') c.scale(1.39, 1.39)
       c.scale(1.45, 1.4)
       c.translate(-28, -25)
-      scrap(c, img, 56, 50, i + 1, active, entry.kind === '추론' ? '#e1d7ab' : '#f6e7c9')
       emblem(c, img, id, entry, 28, 25)
       c.restore()
-      if (active || used.includes(id)) circle(c, x, y - 2, 55, entry.kind === '추론' ? 45 : 39)
+      if (active || used.includes(id)) circle(c, x, y - 2, 55, entry.kind === '추론' ? 46 : 39)
       text(c, entry.title, x, y + (entry.kind === '추론' ? 70 : 57), 16.5, active ? rust : ink, 'center')
     })
     if (!ids.length) flourish(c, 254, 399, 61)
-    if (focused) lines(c, focused.detail, 43, 539, 425, 16, 22)
+    if (focused) lines(c, focused.detail, 42, 558, 429, 15.5, 20)
     return
   }
 
+  text(c, '최종 보고서', 254, 66, 29, ink, 'center', 'FolioKR', 2)
+  flourish(c, 254, 82, 192)
   const rects = [
     [63, 121, 133, 139],
     [236, 162, 222, 70],
@@ -299,7 +329,9 @@ export function verdictPage(c, img, sheet, hot, action, left, stamp, held) {
   ]) {
     const [x, y, w, h] = rects[a],
       [u, v, , j] = rects[b]
-    if (placed[slots[a]] && placed[slots[b]]) cord(c, x + w - 9, y + h * 0.38, u + 8, v + j * 0.42)
+    if (placed[slots[a]] && placed[slots[b]] && placed[slots[a]] !== held && placed[slots[b]] !== held) {
+      cord(c, x + w - 9, y + h * 0.38, u + 8, v + j * 0.42)
+    }
   }
   slots.forEach((slot, i) => {
     const key = 'slot:' + slot,
