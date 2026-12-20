@@ -7,9 +7,9 @@ import { exhibits } from '../cases/blake/proof'
 const { clamp, smoothstep: step, lerp } = T.MathUtils,
   V = T.Vector3
 const ids = 'GDFK'
-export function temporal(ctx, root, tray, timepiece, record, fx) {
+export function temporal(ctx, root, tray, timepiece, record, fx, findTarget) {
   const { study, seen, snd } = ctx,
-    { props: p, lens, walk } = study
+    { props: p, lens } = study
   const area = root.getElementById('time'),
     dial = area.querySelector('figure')
   area.oncontextmenu = (e) => {
@@ -28,15 +28,12 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     aim = new V(),
     eye = new V()
   const point = { G: p.glasses, D: p.door, K: p.knife, F: p.stains }
-  const pickRay = new T.Raycaster()
-  const world = new V(),
-    screen = new T.Vector2()
+  const world = new V()
   const shadows = []
   p.glasses.traverse((o) => {
     if (o.material?.isMeshBasicMaterial && o.material.polygonOffset) shadows.push(o)
   })
-  const homeKnife = p.knife.clone(false),
-    landing = p.glasses.position.clone()
+  const homeKnife = p.knife.clone(false)
   let on = false,
     first = true,
     id = '',
@@ -45,6 +42,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     v = 1,
     target = 1,
     run = 0,
+    direction = -1,
     assist = false,
     observed = false,
     still = 0
@@ -139,6 +137,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     lifetime = 0
     v = target = last = 1
     run = 0
+    direction = -1
     assist = true
     still = 0
     observed = false
@@ -224,34 +223,8 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
       assist = true
     }
   }
-  function pick(x = innerWidth / 2, y = innerHeight / 2) {
-    if (id) return ''
-    screen.set((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight)
-    pickRay.setFromCamera(screen, lens)
-    let key = '',
-      best = Infinity
-    const hit = pickRay.intersectObject(p.door, true)[0]
-    if (hit) {
-      best = hit.distance
-      key = 'D'
-    }
-    for (const k of ['G', 'F', 'K']) {
-      if (k === 'G') world.copy(landing)
-      if (k === 'K') world.set(1.01, 0.061, 0.946)
-      if (k === 'F') world.copy(p.trace(0.22))
-      let dist = lens.position.distanceTo(world)
-      if (dist > best + 0.012) continue
-      world.project(lens)
-      if (world.z < 0 || world.z > 1) continue
-      const gap = Math.hypot((world.x - screen.x) * innerWidth, (world.y - screen.y) * innerHeight)
-      const tol =
-        innerHeight * (0.029 + (k === 'K' ? 0.154 : 0.091) / (2 * dist * Math.tan((lens.fov * Math.PI) / 360)))
-      if (gap < tol) {
-        best = dist
-        key = k
-      }
-    }
-    return key
+  function pick(x, y) {
+    return id ? '' : findTarget(x, y, true)?.[0] || ''
   }
   function click(x, y) {
     if (!on) return
@@ -262,14 +235,14 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     still = 0
     run = 0
     target = clamp(n, 0, 1)
+    direction = target > v ? 1 : -1
   }
   function play() {
+    if (!id || gripped) return
     still = 0
-    if (!id) {
-      click()
-      return
-    }
-    run = run ? 0 : v < 0.007 ? 1 : -1
+    if (v === 0) direction = 1
+    else if (v === 1) direction = -1
+    run = run ? 0 : direction
     target = v
   }
   function down() {
@@ -278,6 +251,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     origin = v
     beforeGrip = run
     run = 0
+    target = v
     gripped = true
     dragged = false
     return true
@@ -321,7 +295,11 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
       toggle()
       return true
     }
-    if (k === 'KeyR' || k === 'Space' || k === 'KeyE' || k === 'Enter') {
+    if (k === 'KeyE' || k === 'Enter') {
+      click()
+      return true
+    }
+    if (k === 'KeyR' || k === 'Space') {
       play()
       return true
     }
@@ -373,7 +351,13 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
         fx.foley('pin')
         snd.note(id === 'K' ? 169 : 1194, 0.24, 0.084, 0, 0.32, 'triangle', 83)
       }
-      if (!v || (v === 1 && run > 0)) run = 0
+      if (v === 0 && !target && run <= 0) {
+        run = 0
+        direction = 1
+      } else if (v === 1 && target === 1 && run >= 0) {
+        run = 0
+        direction = -1
+      }
       if (!v && !observed) {
         observed = true
         still = 0
@@ -386,13 +370,14 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
     const key = id || pick(),
       name = exhibits.find((a) => a[0] === key)?.[1] || ''
     write(title, id ? name : '시간 조사')
-    write(focus, id ? '' : key ? 'E　' + name : '')
+    write(focus, id ? '' : name)
     write(
       help,
       id
-        ? '휠　시계 돌리기　　 R　' +
-            (run ? '멈추기' : v === 0 ? '정방향 재생' : '자동 되감기')
-        : key ? '' : 'Q　시계 넣기',
+        ? '휠　시간 조절　　 E　' + (run ? '멈추기' : direction > 0 ? '재생' : '되감기')
+        : key
+          ? ''
+          : 'Q　시계 넣기',
     )
     if (id) {
       still += dt
@@ -402,10 +387,11 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
       title.style.opacity = '1'
       help.style.opacity = '1'
     }
-    area.classList.toggle('aim', !assist)
+    area.classList.toggle('aim', ctx.freeLook() && !id)
   }
   function wheel(d) {
     if (!on || !id) return false
+    if (gripped) dragged = true
     adjust(target + clamp(d * 0.0011, -0.154, 0.154))
     return true
   }

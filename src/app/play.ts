@@ -271,6 +271,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     },
     study: obj.study,
     carriage: box,
+    aim: () => !freeLook && px >= 0 && py >= 0 ? [px, py] : [innerWidth / 2, innerHeight / 2],
+    freeLook: () => freeLook,
     seen: seenEvidence,
     heard: interviews,
     snd,
@@ -1067,7 +1069,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         return
       }
       if (freeLook) {
-        if (!locked()) lock()
+        if (!following()) lock()
         else inquiry.pick()
         return
       }
@@ -1109,7 +1111,12 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     sy = py
   }
   canvas.onpointermove = (e) => {
-    if (!freeLook && inquiry.time.grip && inquiry.time.move(e.movementX, e.movementY)) return
+    if (!freeLook && inquiry.time.grip) {
+      inquiry.time.move(e.movementX, e.movementY)
+      px = e.clientX
+      py = e.clientY
+      return
+    }
     if (!freeLook) moveTo(e.clientX, e.clientY)
   }
   function moveTo(a: number, b: number) {
@@ -1142,6 +1149,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
   }
   canvas.onpointerup = (e) => {
+    if (e.button !== 0) return
     if (inquiry.time.grip) {
       inquiry.time.up()
       return
@@ -1260,8 +1268,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       px = py = -1
     },
   })
+  canvas.onpointerenter = (e) => {
+    if (walk.active && !freeLook && !drag) {
+      px = e.clientX
+      py = e.clientY
+    }
+  }
   canvas.onpointerleave = () => {
-    if (!locked() && !drag) {
+    if (!locked() && !drag && !walk.active) {
       px = py = -1
       cursor('')
     }

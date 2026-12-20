@@ -29,7 +29,8 @@ export function field(ctx) {
     hud = get('hud'),
     modal = get('modal')
   const hit = get('hit'),
-    objective = get('objective')
+    objective = get('objective'),
+    timeLabel = get('time').querySelector('output')
   const fx = folioAudio(snd.muted, () => {})
   let mode = '',
     resume = false,
@@ -91,7 +92,7 @@ export function field(ctx) {
     }
     return clock
   }
-  const time = temporal(ctx, root, tray, timepiece, record, fx)
+  const time = temporal(ctx, root, tray, timepiece, record, fx, target)
   function inspect(id) {
     if (!note(id) || solved) return
     change(id)
@@ -419,17 +420,27 @@ export function field(ctx) {
     }
     update(0)
   }
-  function target(x = innerWidth / 2, y = innerHeight / 2) {
-    let best = Infinity,
-      found = null
+  const ray = new T.Raycaster()
+  const screen = new T.Vector2()
+  function target(x, y, temporalOnly = false) {
+    if (x == null) [x, y] = ctx.aim()
+    screen.set((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight)
+    ray.setFromCamera(screen, lens)
+    const door = ray.intersectObject(props.door, true)[0]
+    let found = door ? note('D') : null
+    let best = Infinity
+    const scale = innerHeight / (2 * Math.tan((lens.fov * Math.PI) / 360))
     for (const item of exhibits) {
-      v.fromArray(item[3])
-      if (item[0] === 'G') v.copy(props.glasses.position)
+      const [id, , , position, radius] = item
+      if (id === 'D' || (temporalOnly && !'GDFK'.includes(id))) continue
+      v.fromArray(position)
+      if (id === 'G') v.copy(props.glasses.position)
       const distance = v.distanceTo(lens.position)
+      if (door && distance > door.distance + 0.05) continue
       v.project(lens)
-      if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 1.12 || Math.abs(v.y) > 1.12) continue
-      const diff = Math.hypot(x - ((v.x + 1) * innerWidth) / 2, y - ((1 - v.y) * innerHeight) / 2)
-      const range = innerHeight * (0.033 + item[4] / (2 * distance * Math.tan((lens.fov * Math.PI) / 360)))
+      if (v.z > 1 || v.z < 0) continue
+      const diff = Math.hypot((v.x - screen.x) * innerWidth, (v.y - screen.y) * innerHeight) / 2
+      const range = innerHeight * 0.024 + (radius * 0.68 * scale) / distance
       if (diff < range && diff < best) {
         best = diff
         found = item
@@ -503,7 +514,15 @@ export function field(ctx) {
     return false
   }
   function tick(dt, visible, active, room) {
-    if (active && visible) {
+    if (active && visible && !mode) {
+      const label = time.active ? timeLabel : hit
+      if (!ctx.freeLook()) {
+        const [x, y] = ctx.aim()
+        label.style.left = clamp(x, innerWidth * 0.16, innerWidth * 0.84) + 'px'
+        label.style.top = Math.min(y + 20, innerHeight - 56) + 'px'
+      } else if (label.style.left) {
+        label.style.left = label.style.top = ''
+      }
       if (time.active) get('time').hidden = false
       time.tick(dt)
     }
@@ -511,7 +530,7 @@ export function field(ctx) {
     update?.(dt)
     if (hud.hidden) return
     life -= dt
-    get('sight').hidden = !active
+    get('sight').hidden = !active || !ctx.freeLook()
     if (active) {
       const item = target()
       show(hit, item ? item[1] : '')
@@ -560,6 +579,18 @@ export function field(ctx) {
     get audit() {
       return {
         time: time.state,
+        hover: !mode && !time.active && study.walk.active ? target()?.[0] : '',
+        targets:
+          study.walk.active && !mode
+            ? Object.fromEntries(
+                exhibits.map(([id, , , position]) => {
+                  const p = new T.Vector3().fromArray(position)
+                  if (id === 'G') p.copy(props.glasses.position)
+                  p.project(lens)
+                  return [id, [((1 + p.x) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2]]
+                }),
+              )
+            : {},
         hand: hand?.pose,
         alignment: mode === 'replay' ? Math.abs(props.door.rotation.y - props.glasses.rotation.y) : null,
         mode,
