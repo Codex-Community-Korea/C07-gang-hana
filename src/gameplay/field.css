@@ -228,8 +228,14 @@ aside {
   font-weight: 500;
   color: #8e341e;
 }
+#modal:has(.caption) {
+  touch-action: none;
+}
 #reading {
   position: absolute;
+  max-height: 67%;
+  overflow: auto;
+  touch-action: pan-y;
   left: 5.3%;
   top: 14%;
   max-width: 31%;

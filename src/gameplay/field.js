@@ -3,12 +3,14 @@ import * as T from 'three'
 import css from './field.css?inline'
 import fibre from '../presentation/folio/assets/letterpress.webp?inline'
 import { knifeStand } from './trace'
+import { handleInspection, inHand } from './inspection'
 import { temporal } from './time'
 import { folioAudio } from '../presentation/folio/sound'
 import { questions, rubric, pending, text, exhibits } from '../cases/blake/proof'
 import { reconstruction, station } from './resolution'
 const { smoothstep, clamp } = T.MathUtils
-const btn = (id, label, cls = '') => '<button data-act="' + id + '" class="' + cls + '">' + label + '</button>'
+const btn = (id, label, cls = '') =>
+  '<button data-act="' + id + '" class="' + cls + '">' + label + '</button>'
 const num = (i) => '<b>' + i + '</b>'
 export function field(ctx) {
   const { study, seen, heard, snd } = ctx,
@@ -35,6 +37,7 @@ export function field(ctx) {
     update,
     clock,
     view,
+    hand,
     step = 0,
     feedback = '',
     solved = false,
@@ -93,154 +96,146 @@ export function field(ctx) {
     if (!note(id) || solved) return
     change(id)
     fx.foley('rustle')
-    if ('GDFK'.includes(id)) {
-      const saved = lens.clone(),
-        p = props.glasses.position
-      const desc = {
-        G: ['Round Spectacles', '안경다리를 흰 실로 묶어 두었다. 금테 아래에는 검붉은 얼룩이 남았다.'],
-        D: ['Brass Plate', '황동판 아래가 긁혔다. 흠집이 마루에서 손가락 하나 높이에 있다.'],
-        K: text.K,
-        F: text.F,
-      }[id]
-      modal.innerHTML =
-        '<div id="reading">' +
-        title(desc[0], note(id)[1]) +
-        desc
-          .slice(1)
-          .map((q) => '<p>' + q + '</p>')
-          .join('') +
-        '</div>' +
-        '<div class="caption">' +
-        btn('back', '우클릭 / Esc　돌아가기') +
-        '</div>'
-      const lamp = new T.PointLight(0xffe1bc, 0.084, 0.92)
-      study.study.add(lamp)
-      const frame = (x, y, z, a, b, c, fov) => {
-        lamp.position.set(x, y + 0.085, z)
-        lamp.intensity = id === 'F' ? 0.467 : 0.084
-        lens.position.set(x, y, z)
-        lens.lookAt(a, b, c)
-        lens.fov = fov
-        lens.aspect = innerWidth / innerHeight
-        lens.updateProjectionMatrix()
-        lens.updateMatrixWorld()
-      }
-      if (id === 'D') props.glasses.visible = false
-      update = () => {
-        if (id === 'K') frame(0.931, 0.714, 1.398, 0.746, 0.035, 0.989, 48)
-        if (id === 'G') frame(p.x - 0.135, 0.119, p.z - 0.218, p.x + 0.038, 0.019, p.z - 0.032, 40)
-        if (id === 'D') frame(2.472, 0.096, -0.505, 2.573, 0.054, -0.3, 42)
-        if (id === 'F') {
-          const a = props.trace(0.2)
-          frame(a.x - 0.113, 0.173, a.z - 0.165, a.x + 0.013, 0, a.z + 0.038, 36)
-        }
-      }
-      view = (k) => {
-        if (k === 'back') leave()
-        if (k === 'watch') {
-          leave()
-          time.select(id)
-        }
-      }
-      cleanup = () => {
-        props.glasses.visible = true
-        study.study.remove(lamp)
-        lamp.dispose()
-        lens.copy(saved)
-        lens.updateMatrixWorld()
-        view = null
-      }
-      update(0)
-      return
-    }
-    const saved = lens.clone(),
-      bank = id === 'A'
-    const mesh = study.study.getObjectByName(bank ? 'transfer' : 'letterToPolice')
-    const edges = []
-    study.study.traverse((o) => {
-      if (o.name === 'transferEdge') edges.push(o)
-    })
-    const origin = mesh.position.clone()
-    let target = 1,
-      value = 1,
-      ready = false,
+    const saved = lens.clone()
+    const bank = id === 'A'
+    const paper = bank || id === 'L'
+    const fixed = id === 'D' || id === 'F'
+    const source = paper
+      ? study.study.getObjectByName(bank ? 'transfer' : 'letterToPolice')
+      : id === 'G'
+        ? props.glasses
+        : props.knife
+    const lamp = fixed ? new T.PointLight(0xffe1bc, id === 'F' ? 0.467 : 0.084, 0.92) : null
+    if (lamp) study.study.add(lamp)
+    const glassesVisible = props.glasses.visible
+    if (id === 'D') props.glasses.visible = false
+    const origin = bank && source.position.clone()
+    const edges = bank ? source.parent.children.filter((o) => o.name === 'transferEdge') : []
+    let pulling = false,
       elapsed = 0,
-      translation = true
-
+      zoom = 1,
+      pitch = 0,
+      yaw = 0
+    const desc = text[id]
+    const extra = paper ? 'T　번역' : 'R　검시서'
     modal.innerHTML =
-      '<div id="reading">' +
-      title(text[id][0], note(id)[1]) +
-      text[id]
-        .slice(1)
-        .map((q) => '<p>' + q + '</p>')
-        .join('') +
-      '</div>' +
-      '<div class="caption"><p id="traceText"></p>' +
-      btn('start', '') +
-      btn('translate', 'T　번역 숨기기') +
+      '<div id="reading" hidden>' +
+      (desc
+        ? title(desc[0], bank ? '은행 이체 전표' : id === 'K' ? '검시서' : note(id)[1]) +
+          desc
+            .slice(1)
+            .map((q) => '<p>' + q + '</p>')
+            .join('')
+        : '') +
+      '</div><div class="caption">' +
+      (fixed ? '' : btn('start', 'E　전표 꺼내기')) +
+      (paper || id === 'K' ? btn('read', extra) : '') +
       btn('back', '우클릭 / Esc　돌아가기') +
       '</div>'
     const start = modal.querySelector('[data-act=start]')
+    const read = modal.querySelector('[data-act=read]')
+    const reading = get('reading')
+    if (read) read.hidden = bank
+    function take() {
+      if (bank) {
+        source.position.copy(origin)
+        edges.forEach((o) => (o.visible = true))
+      }
+      hand = inHand(source, id, ctx.carriage)
+      show(start, 'F　뒤집기')
+      start.hidden = false
+      if (read) read.hidden = false
+    }
+    if (!fixed && !bank) take()
     view = (k) => {
-      if (k === 'back') {
-        if (ready) record(id)
+      if (k === 'back' || (k === 'save' && (hand || fixed))) {
+        if (paper && hand) record(id)
         leave()
-        return
-      }
-      if (k === 'translate') {
-        translation = !translation
-        modal.querySelector('[data-act=translate]').textContent = translation
-          ? 'T　번역 숨기기'
-          : 'T　번역 보기'
-      }
-      if (k === 'start' || k === 'save') {
-        if (bank && target === 1) {
-          target = 0
+      } else if (k === 'watch') {
+        leave()
+        time.select(id)
+      } else if (k === 'read' && hand && read) {
+        reading.hidden = !reading.hidden
+        show(read, reading.hidden ? extra : extra + ' 닫기')
+      } else if (k === 'start' || k === 'save') {
+        if (hand) {
+          hand.flip()
           fx.foley('turn')
-        } else if (ready) {
-          record(id)
-          leave()
+        } else if (bank && !pulling) {
+          pulling = true
+          start.hidden = true
+          edges.forEach((o) => (o.visible = false))
+          fx.foley('turn')
         }
       }
     }
+    const detach = handleInspection(
+      modal,
+      (dx, dy) => {
+        if (hand) hand.drag(dx, dy)
+        else if (fixed) {
+          pitch = clamp(pitch - dy * 0.002, -0.22, 0.22)
+          yaw = clamp(yaw - dx * 0.002, -0.4, 0.4)
+        }
+      },
+      (d, x, y) => {
+        if (hand) hand.wheel(d, x, y)
+        else if (fixed) zoom = clamp(zoom * Math.exp(-d * 0.001), 0.8, 2)
+      },
+      () => view('start'),
+    )
     cleanup = () => {
-      lens.copy(saved)
-      lens.updateMatrixWorld()
+      detach()
+      hand?.dispose()
+      hand = null
       if (bank) {
-        mesh.position.copy(origin)
+        source.position.copy(origin)
         edges.forEach((o) => (o.visible = true))
       }
+      if (id === 'D') props.glasses.visible = glassesVisible
+      if (lamp) {
+        lamp.removeFromParent()
+        lamp.dispose()
+      }
+      lens.copy(saved)
+      lens.updateMatrixWorld()
       view = null
     }
     update = (dt) => {
-      elapsed += dt
-      const wide = innerWidth / innerHeight > 1.2
+      if (hand) return hand.tick(dt, !reading.hidden)
       lens.aspect = innerWidth / innerHeight
-      const t = bank ? smoothstep(elapsed, 0.0, 0.37) : 1
-      value += (target - value) * (1 - Math.exp(-dt * 6))
-      const u = bank ? 1 - value : 0
       if (bank) {
-        edges.forEach((o) => (o.visible = u < 0.002))
-        mesh.position.copy(origin)
-        mesh.position.z -= 0.339 * smoothstep(u, 0, 0.58)
-        mesh.position.y += 0.199 * smoothstep(u, 0.58, 1)
-        mesh.position.x += 0.031 * smoothstep(u, 0.58, 1)
+        if (pulling) elapsed += dt
+        if (elapsed >= 0.48) {
+          lens.copy(saved)
+          lens.updateMatrixWorld()
+          take()
+          hand.tick(dt, false)
+          return
+        }
+        const centre = source.parent.localToWorld(v.copy(origin))
+        source.position.z = origin.z - 0.339 * smoothstep(elapsed, 0, 0.37)
+        source.position.y = origin.y + 0.12 * smoothstep(elapsed, 0.32, 0.48)
+        lens.position.set(centre.x + 0.357, centre.y + 0.456, centre.z + 0.025)
+        lens.lookAt(centre.x + 0.028, centre.y, centre.z)
+        lens.fov = lens.aspect > 1.2 ? 43 : 59
+      } else {
+        if (id === 'D') {
+          lens.position.set(2.472, 0.096, -0.505)
+          lens.lookAt(2.573, 0.054, -0.3)
+        } else {
+          const a = props.trace(0.2)
+          lens.position.set(a.x - 0.113, 0.173, a.z - 0.165)
+          lens.lookAt(a.x + 0.013, 0, a.z + 0.038)
+        }
+        lamp.position.copy(lens.position)
+        lamp.position.y += 0.085
+        lens.rotateY(yaw)
+        lens.rotateX(pitch)
+        lens.fov = (id === 'D' ? 42 : 36) / zoom
       }
-      const centre = mesh.getWorldPosition(v)
-      const a = centre.x,
-        b = centre.y,
-        c = centre.z
-      lens.position.set(a + 0.277 + (1 - u) * 0.08, b + 0.456, c + 0.025)
-      lens.lookAt(a + 0.028, b, c + (wide ? 0.128 : 0.01))
-      lens.fov = (bank ? 43 - 2 * u : 44) + (wide ? 0 : 16)
       lens.updateProjectionMatrix()
-      if (t === 1 && (!bank || u > 0.95)) ready = true
-      get('reading').hidden = !translation || (bank && u < 0.8)
-      show(
-        get('traceText'),
-        ready ? (translation ? '' : 'T　한국어로 읽기') : bank ? '장부 아래 은행의 머리글이 보인다.' : '',
-      )
-      show(start, ready ? 'Enter　수첩에 기록' : bank ? 'E　전표 꺼내기' : '편지 읽기')
+      lens.updateMatrixWorld()
     }
     update(0)
   }
@@ -258,8 +253,7 @@ export function field(ctx) {
       btn('N', 'Esc　수첩으로') +
       '</nav>'
     const right =
-      title('THE BLAKE AFFAIR', '최종 보고서') +
-      (tasks.length ? '<p>조사 중</p>' : questionPage())
+      title('THE BLAKE AFFAIR', '최종 보고서') + (tasks.length ? '<p>조사 중</p>' : questionPage())
     modal.innerHTML = pages(left, right)
   }
   function questionPage() {
@@ -474,10 +468,9 @@ export function field(ctx) {
     }
     if (view) {
       if (k === 'Escape') act('back')
-      if (k === 'KeyT') view('translate')
-      if (['KeyE', 'KeyR', 'Space'].includes(k)) view('start')
+      if ((k === 'KeyT' && 'AL'.includes(mode)) || (k === 'KeyR' && mode === 'K')) view('read')
+      if (['KeyE', 'Space'].includes(k) || (hand && k === 'KeyF')) view('start')
       if (k === 'Enter') view('save')
-      if (k === 'ArrowLeft' || k === 'ArrowRight') view(k === 'ArrowLeft' ? 'left' : 'right')
       return true
     }
     if (active) {
@@ -569,6 +562,7 @@ export function field(ctx) {
     get audit() {
       return {
         time: time.state,
+        hand: hand?.pose,
         alignment: mode === 'replay' ? Math.abs(props.door.rotation.y - props.glasses.rotation.y) : null,
         mode,
         step,

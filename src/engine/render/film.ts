@@ -5,7 +5,7 @@ import { westTransmission } from '../../scenes/study/window'
 import { scene, globals } from '../geometry/kit'
 export const stage = new T.Scene(),
   eyeCam = new T.PerspectiveCamera(36, 1, 0.01, 18)
-export const held = { amount: 0 }
+export const held = { amount: 0, studyAmount: 0 }
 export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.DirectionalLight) {
   const target = new T.WebGLRenderTarget(innerWidth, innerHeight, {
     type: T.HalfFloatType,
@@ -270,8 +270,8 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     data.camWorld.value = head.matrixWorld
     data.sunMatrix.value = light.shadow.matrix
     data.beamDepth.value = light.shadow.map.depthTexture
-    data.opacity.value = other ? fade : held.amount > 0 ? 1 : 0
-    data.focus.value = other ? 0 : held.amount
+    data.opacity.value = other ? Math.max(fade, held.studyAmount) : held.amount > 0 ? 1 : 0
+    data.focus.value = other ? held.studyAmount : held.amount
     data.size.value.set(w, h)
     data.eye.value = eye
     r.setRenderTarget(target)

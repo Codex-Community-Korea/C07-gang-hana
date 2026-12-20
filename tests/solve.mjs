@@ -170,6 +170,21 @@ try {
     assert.equal((await read()).folio, undefined)
     await key('4')
     await mode('K')
+    await wait(450)
+    await shot('blade')
+    await p.mouse.move(width / 2, height / 2)
+    await p.mouse.down()
+    await p.mouse.move(width / 2 + 100, height / 2 + 52, { steps: 5 })
+    await p.mouse.up()
+    await p.mouse.wheel(0, -350)
+    await test(() => {
+      const [x, y, zoom] = window.audit().inquiry.hand
+      return x > 0.3 && y > 0.6 && zoom > 1.2
+    })
+    await key('f')
+    await test(() => window.audit().inquiry.hand[1] > 2.9)
+    await key('r', 450)
+    await shot('medical')
     await key('Escape')
   }
   async function desk() {
@@ -178,12 +193,8 @@ try {
     await wait(450)
     await shot('bank0')
     await key('e', 750)
-    await test(() =>
-      document
-        .querySelector('[data-inquiry]')
-        .shadowRoot.querySelector('[data-act=start]')
-        ?.textContent.includes('기록'),
-    )
+    await test(() => !!window.audit().inquiry.hand)
+    await key('t', 450)
     await shot('bank')
     await key('Enter')
     await mode('')
@@ -191,6 +202,8 @@ try {
     await key('5', 380)
     await mode('L')
     await shot('letter')
+    await key('t', 400)
+    await shot('translated')
     await key('Enter')
     await mode('')
     assert((await read()).seenEvidence.includes('L'))
@@ -223,7 +236,9 @@ try {
     else {
       await key('' + n, 510)
       await mode(id)
+      await shot('inspect' + id)
       await key('q', 450)
+      assert.equal((await read()).inquiry.hand, undefined)
     }
     await test((id) => window.audit().inquiry.time.id === id && window.audit().inquiry.time.amount === 1, id)
     await shot(id + '1')

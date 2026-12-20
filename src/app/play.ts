@@ -241,6 +241,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     reveal = 0
   const inquiry = field({
     study: obj.study,
+    carriage: box,
     seen: seenEvidence,
     heard: interviews,
     snd,
