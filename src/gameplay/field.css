@@ -391,6 +391,20 @@ figure small {
   background: repeating-linear-gradient(90deg, #f8dfab 0 1px, transparent 1px 10%);
   border-right: 1px solid #f8dfab;
 }
+.timeline b {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 54% 46% 49% 51%;
+  width: 0.76em;
+  height: 0.76em;
+  background: radial-gradient(circle at 38% 30%, #ff7458, #ba2116 44%, #7c0f07);
+  box-shadow: 0 0 0 1px #ffcf94, 0 0 7px #6b100a;
+  animation: stain 380ms ease-out;
+}
+@keyframes stain {
+  from { scale: 1.9; opacity: 0.2; }
+}
 .timeline i {
   position: absolute;
   z-index: 1;

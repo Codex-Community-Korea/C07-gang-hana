@@ -2,7 +2,7 @@ import { legend, pointLabel } from '../presentation/commands'
 import * as T from 'three'
 import { ink } from '../presentation/folio/ink'
 import { chronometer } from '../presentation/folio/chronometer'
-import { marginalia } from '../presentation/folio/marginalia'
+import { marginalia, passages } from '../presentation/folio/marginalia'
 import { bladeAt, fall } from './trace'
 import { exhibits } from '../cases/blake/proof'
 const { clamp, smoothstep: step, lerp } = T.MathUtils,
@@ -23,6 +23,9 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     '<span>과거</span><span>발견 당시</span><div role="meter" aria-label="시간 위치" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
   area.append(scale)
   const rail = scale.lastElementChild
+  const discovery = document.createElement('b')
+  const noticed = new Set()
+  rail.append(discovery)
   let position = -1
   const banner = {
     clock: legend([['clock', 'Q', '시계 넣기']]),
@@ -157,6 +160,8 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     saved.copy(lens)
     id = ink.selected = key
     scale.hidden = false
+    discovery.hidden = !noticed.has(key)
+    discovery.style.left = passages[key][0] * 100 + '%'
     pan.x = pan.y = 0
     lifetime = 0
     v = target = last = 1
@@ -374,6 +379,11 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
         position = marker
         rail.style.setProperty('--at', marker / 10 + '%')
         rail.setAttribute('aria-valuenow', String(marker / 10))
+      }
+      if (on && ink.amount > 0.61 && v < passages[id][0] && !noticed.has(id)) {
+        noticed.add(id)
+        discovery.hidden = false
+        fx.foley('write')
       }
       pose(dt)
       const beats = { K: [0.68, 0.22], G: [0.68, 0.52], D: [p.firstContact], F: [0.4, 0.122] }[id]

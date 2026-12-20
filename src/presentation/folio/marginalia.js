@@ -163,7 +163,7 @@ function impression(scene, src) {
     }
   }
 }
-const passages = {
+export const passages = {
   G: [
     0.387,
     ['피 묻은 안경이 떨어졌다.', '잠시 뒤 옆으로 밀렸다.'],
