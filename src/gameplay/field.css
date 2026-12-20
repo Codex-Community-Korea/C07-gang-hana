@@ -193,20 +193,83 @@ nav {
   transform: translateX(-50%);
   text-align: center;
 }
-.caption button,
-#hud button {
-  pointer-events: auto;
-  color: inherit;
-  border-bottom: 1px solid #f5cf8c80;
-  margin: 0 0.52em;
-  padding: 0.32em 0.65em;
-  font-size: 0.91em;
+.caption button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
   text-shadow: inherit;
+  margin-inline: 0.6em;
+  border: 0;
+  font-size: 1.1em;
 }
 .caption button:hover,
-#hud button:hover {
-  color: white;
-  background: #40231694;
+.caption button:focus-visible {
+  color: #ffcf77;
+  background: none;
+}
+.caption svg,
+footer svg {
+  width: 1.55em;
+  height: 1.55em;
+}
+footer,
+footer span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6em;
+}
+footer span {
+  gap: 0.5em;
+}
+footer kbd,
+.caption kbd {
+  font:
+    0.94em MuseumKey,
+    serif;
+  color: #edd095;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#tools {
+  padding: 5em 0 2.8vh;
+  bottom: 0;
+  font-size: clamp(15px, 1.18vw, 26px);
+  background: linear-gradient(transparent, #110806ce);
+}
+#sceneText strong {
+  font-family: FolioKR, serif;
+  word-break: keep-all;
+}
+.pages {
+  animation: settle 0.54s ease-out both;
+}
+.pages h2,
+#arrival h2 {
+  font-family: var(--display);
+}
+.pages h2 {
+  border-bottom: 3px double #713b2380;
+  padding-bottom: 0.48em;
+}
+.pages section:last-child h2 {
+  color: #812c1d;
+}
+#arrival {
+  animation: settle 0.9s ease-out both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 3vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pages,
+  #arrival {
+    animation: none;
+  }
 }
 input[type='range'] {
   width: 70%;
@@ -340,15 +403,6 @@ figure small {
     0 0 7px #110900,
     0 0 13px #160803;
 }
-#time output {
-  position: absolute;
-  top: 53%;
-  left: 50%;
-  transform: translate(-50%);
-  text-shadow:
-    0 1px 3px #160803,
-    0 0 7px black;
-}
 #time.aim:after {
   content: '';
   position: absolute;
@@ -364,7 +418,7 @@ figure small {
 #time footer {
   padding-left: 16%;
   line-height: 1.7;
-  font-size: clamp(12px, 1.55vh, 30px);
+  font-size: clamp(14px, 1.92vh, 30px);
 }
 @media (max-aspect-ratio: 5/4) {
   #time footer {
@@ -373,7 +427,8 @@ figure small {
   }
 }
 
-#sight:has(+ #hit:not(:empty)), #time.aim:has(output:not(:empty))::after {
+#sight:has(+ #hit:not(:empty)),
+#time.aim:has(output:not(:empty))::after {
   width: 40px;
   height: 40px;
   margin: -14px;

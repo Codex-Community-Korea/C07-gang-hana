@@ -104,24 +104,32 @@ aside button {
   padding: 0.4em 0.17em;
   text-shadow: inherit;
 }
-aside svg {
-  display: none;
-}
 aside kbd {
   font:
-    1em Caslon,
+    1em MuseumKey,
     serif;
-  min-width: 1.58em;
-  padding: 0.025em 0.26em;
-  color: #f1e3cd;
-  text-align: center;
-  line-height: 1.29;
-  border: 1px solid #f7e2bb7a;
-  border-radius: 2px;
+  color: var(--gold);
 }
-aside button:hover kbd {
-  color: #19130e;
-  background: #ead7b0;
+aside button {
+  position: relative;
+  font-size: 1.13em;
+}
+aside button span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-shadow: 0 2px 4px black;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+aside button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+h1,
+#name {
+  font-family: var(--display);
 }
 section {
   position: absolute;
@@ -206,15 +214,6 @@ h1:after {
   aspect-ratio: 1;
   filter: drop-shadow(1px 2px 1px #45291491);
   transform: rotate(-11deg);
-}
-section p {
-  position: absolute;
-  bottom: 5.5%;
-  margin: 0;
-  color: #ecd6b1;
-  letter-spacing: 0.048em;
-  font-size: 0.8em;
-  text-shadow: 0 0.1em 0.5em black;
 }
 #stage {
   position: absolute;
@@ -588,9 +587,6 @@ output {
     gap: 1.4em;
     bottom: 1.8vh;
     right: 5%;
-  }
-  section p {
-    display: none;
   }
 }
 #proof.model {

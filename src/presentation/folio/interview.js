@@ -29,7 +29,7 @@ const command = (id, title) =>
   '" aria-label="' +
   title +
   '">' +
-  '<kbd>' +
+  icon(id) + '<kbd>' +
   title.split('　')[1] +
   '</kbd><span>' +
   title.split('　')[0] +
@@ -64,7 +64,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     '<style>' +
     css +
     '</style>' +
-    '<section hidden><h1>서재 앞 복도</h1><div class="cast"></div><p>누구와 이야기할까?</p></section>' +
+    '<section hidden><h1>서재 앞 복도</h1><div class="cast"></div></section>' +
     '<div id="stage" hidden><figure><img alt="" draggable="false"></figure>' +
     '<div id="questions" role="group" aria-label="질문"><div id="options"></div><output aria-live="polite"></output></div>' +
     '<div id="speech"><div id="name"></div><div id="advance" aria-live="polite"><span></span></div><button id="replay" hidden></button></div><div id="proof" hidden></div></div>' +

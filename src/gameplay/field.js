@@ -1,4 +1,4 @@
-import { pointLabel } from '../presentation/commands'
+import { pointLabel, glyph, legend } from '../presentation/commands'
 import { focusObject } from '../engine/render/contour'
 import callout from '../presentation/callout.css?inline'
 import { findings } from '../cases/blake/conclusion.js'
@@ -26,13 +26,16 @@ export function field(ctx) {
   root.innerHTML =
     '<style>' +
     css + callout +
-    '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div></div><div id="time" hidden><figure></figure><strong></strong><output></output><footer></footer></div><div id="modal"></div>'
+    '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div><footer id="tools">' +
+    legend([['clock','Q','시간 조사'], ['witness','I','면담'], ['notes','N','수첩']]) +
+    '</footer></div><div id="time" hidden><figure></figure><strong></strong><output class="callout"></output><footer></footer></div><div id="modal"></div>'
   document.body.append(host)
   const get = (id) => root.getElementById(id),
     hud = get('hud'),
     modal = get('modal')
   const hit = get('hit'),
     objective = get('objective'),
+    tools = get('tools'),
     timeLabel = get('time').querySelector('output')
   const fx = folioAudio(snd.muted, () => {})
   let mode = '',
@@ -47,6 +50,7 @@ export function field(ctx) {
     arrived = false,
     finishCount = 0,
     phase = '',
+    introduction = 4,
     life = 0
   const reportSheet = createReport(seen, heard, ctx.progress),
     v = new T.Vector3()
@@ -138,8 +142,8 @@ export function field(ctx) {
       yaw = 0
     modal.innerHTML =
       '<div class="caption">' +
-      (bank ? btn('start', 'E　전표 꺼내기') : '') +
-      btn('back', '우클릭') +
+      (bank ? btn('start', '전표 꺼내기 <kbd>E</kbd>') : '') +
+      btn('back', glyph('back') + '<kbd>우클릭</kbd>') +
       '</div>'
     const start = modal.querySelector('[data-act=start]')
     function take() {
@@ -287,7 +291,7 @@ export function field(ctx) {
     resume = relock
     sceneTime = 0
     modal.innerHTML =
-      '<div id="sceneText"><em>THE BLAKE AFFAIR　 /　 사건 재현</em><div class="caption"><strong></strong></div></div>'
+      '<div id="sceneText"><div class="caption"><strong></strong></div></div>'
     const line = modal.querySelector('strong')
     tray.tray.visible = false
     const scene = reconstruction(study, snd, reportSheet.sealed, tray.drop)
@@ -307,7 +311,7 @@ export function field(ctx) {
     const paragraphs = (items) => items.map((item) => '<p>' + item + '</p>').join('')
     modal.innerHTML = pages(
       title('14 SEPTEMBER', '문이 열리기 전') + paragraphs(before),
-      title('CASE CLOSED', '사건 종결') +
+      title('E. HAWTHORNE', '사건 종결') +
         paragraphs(after) +
         '<hr><p>경찰은 마틴 베일을 체포했다. 로즈는 그날 저녁 풀려났다.</p><nav>' +
         btn('return', 'Enter　열차로 돌아가기', 'primary') +
@@ -322,7 +326,7 @@ export function field(ctx) {
     platform = station()
     sceneTime = 0
     modal.innerHTML =
-      '<div id="sceneText"><em>14 OCTOBER　 /　 모로펜역</em><div id="arrival"><h1>VESTIGE</h1><h2>첫 번째 의뢰　·　모로펜 저택</h2><p>“호손 탐정님이시죠? 저택으로 모시겠습니다. 아가씨가 유품을 직접 보여 드리겠답니다.”</p>' +
+      '<div id="sceneText"><em>모로펜역</em><div id="arrival"><h1>VESTIGE</h1><h2>첫 번째 의뢰　·　모로펜 저택</h2><p>“호손 탐정님이시죠? 저택으로 모시겠습니다. 아가씨가 유품을 직접 보여 드리겠답니다.”</p>' +
       btn('restart', '처음부터 다시 시작') +
       '</div></div>'
     update = (dt) => {
@@ -437,20 +441,17 @@ export function field(ctx) {
   function tick(dt, visible, active, room) {
     if (active && visible && !mode) {
       if (!time.active) swing(dt)
-      const label = timeLabel
-      if (time.active && !ctx.freeLook()) {
-        const [x, y] = ctx.aim()
-        label.style.left = clamp(x, innerWidth * 0.16, innerWidth * 0.84) + 'px'
-        label.style.top = Math.min(y + 20, innerHeight - 56) + 'px'
-      } else if (label.style.left) {
-        label.style.left = label.style.top = ''
-      }
       if (time.active) get('time').hidden = false
       time.tick(dt)
     }
     hud.hidden = time.active || !(visible && !mode && (active || (room && solved)))
     update?.(dt)
     if (hud.hidden) return
+    tools.hidden = !active || introduction <= 0
+    if (!tools.hidden) {
+      introduction -= dt
+      tools.style.opacity = String(smoothstep(introduction, 0, 0.9))
+    }
     life -= dt
     get('sight').hidden = !active || !ctx.freeLook()
     if (active) {
@@ -463,14 +464,14 @@ export function field(ctx) {
       show(
         objective,
         !ctx.letterRead()
-          ? 'E　모로펜에서 온 편지 확인하기'
+          ? 'E　편지 읽기'
           : phase === 'return'
-            ? 'E　여행 가방 챙기기'
+            ? 'E　가방 챙기기'
             : phase === 'bag'
-              ? 'E　객실 문 열기'
+              ? 'E　문 열기'
               : life > 0
-                ? '모로펜역에 도착하고 있다.'
-                : 'E　모로펜역에 내리기',
+                ? ''
+                : 'E　모로펜역에서 내리기',
       )
     }
   }
