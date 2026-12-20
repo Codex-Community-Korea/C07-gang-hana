@@ -2,6 +2,7 @@ import * as T from 'three'
 import { contact } from '../../engine/geometry/kit'
 import { hall } from './hall'
 import { weather } from './weather'
+import { travellers } from './travellers'
 import { coachman } from './coachman'
 
 const { clamp, smoothstep } = T.MathUtils
@@ -27,6 +28,7 @@ export function station() {
   scene.add(train)
   const air = weather(scene)
   hall(scene)
+  const passengers = travellers(scene)
   const driver = coachman(scene)
   const eye = new T.Vector3(1.2, 1.61, 4.95),
     mark = driver.body.position
@@ -79,6 +81,7 @@ export function station() {
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    passengers(t)
     driver.update(t, camera.position, conversation)
     air.step(t, camera)
     return walking
