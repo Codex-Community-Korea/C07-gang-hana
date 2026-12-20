@@ -1,12 +1,11 @@
 import { bindBack } from '../../app/back'
 import * as T from 'three'
 import { witnesses } from '../../cases/blake/witnesses.js'
-import { painted } from './materials'
+import { painted, stock } from './materials'
 import { answers, greetings as greetingCues, questions } from '../../cases/blake/dialogue.js'
 import { voiceUrl } from '../voice'
 
 import css from './parlour.css?inline'
-import { stock } from './materials'
 import { folioAudio } from './sound'
 import { cabinet, stamped, exhibit, choiceInk } from './engraving'
 import { presentGlasses } from './exhibit'
@@ -50,6 +49,15 @@ function entrance(el, from, ms = 280, delay = 0) {
       { duration: ms, delay, fill: 'backwards', easing: 'cubic-bezier(.22,.62,.3,1)' },
     )
 }
+let prepared
+export function prepareInterview(images) {
+  choiceInk()
+  prepared = {
+    cards: witnesses.map((w, i) => cabinet(images, w, i)),
+    photo: exhibit(images),
+  }
+}
+
 export function visit(study, initial, heard, seen, muted, complete) {
   const { lens } = study,
     restore = lens.clone()
@@ -87,14 +95,17 @@ export function visit(study, initial, heard, seen, muted, complete) {
     point = 0,
     sound,
     last = '',
-    ended = false,
-    prints = null
+    ended = false
   let display
   const eye = new T.Vector3(4.93, 1.545, 0.542),
     target = new T.Vector3(1.28, 1.112, 0.016)
-  const light = new T.PointLight(0xffc47d, 1.07, 3.14, 1.8)
+  const light = study.inquiryLight
+  const priorLight = light.clone()
+  light.color.setHex(0xffc47d)
+  light.intensity = 1.07
+  light.distance = 3.14
+  light.decay = 1.8
   light.position.set(4.24, 2.133, -0.48)
-  study.study.add(light)
   function position() {
     const wide = innerWidth > innerHeight
     lens.position.copy(eye)
@@ -248,7 +259,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       } else {
         b.style.setProperty('--tilt', ['-4.1deg', '.75deg', '4.6deg'][i])
         b.innerHTML = '<span class="who">' + t + '</span><span class="role">' + w.role + '</span>'
-        if (prints) b.prepend(prints.cards[i])
+        if (prepared) b.prepend(prepared.cards[i])
         if (heard.has(w.id + '0') && heard.has(w.id + '1')) {
           const seal = stamped()
           seal.className = 'noted'
@@ -278,8 +289,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     panel.remove()
     fx.dispose()
     display?.dispose()
-    study.study.remove(light)
-    light.dispose()
+    light.copy(priorLight)
     lens.copy(restore)
     lens.updateMatrixWorld()
     complete(last, open)
@@ -321,14 +331,17 @@ export function visit(study, initial, heard, seen, muted, complete) {
   )
   bindBack(panel, () => who ? present('') : leave(), signal)
   document.body.append(panel)
-  present(initial)
-  stock().then((images) => {
+  function attachPhoto() {
+    prepared.photo.hidden = proof.classList.contains('model')
+    proof.prepend(prepared.photo)
+  }
+  if (prepared) attachPhoto()
+  else stock().then((images) => {
     if (ended) return
-    prints = { cards: witnesses.map((w, i) => cabinet(images, w, i)) }
-    const photo = exhibit(images)
-    photo.hidden = proof.classList.contains('model')
-    proof.prepend(photo)
-    if (!who) Array.from(cast.children).forEach((b, i) => b.prepend(prints.cards[i]))
+    prepareInterview(images)
+    attachPhoto()
+    if (!who) Array.from(cast.children).forEach((b, i) => b.prepend(prepared.cards[i]))
   })
+  present(initial)
   return leave
 }

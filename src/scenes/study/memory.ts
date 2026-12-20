@@ -194,6 +194,7 @@ export function memory() {
   }
   const daylight = { value: 1.83 },
     reflected = { value: 11.8 }
+  const inquiryLight = new T.PointLight(0xffecca, 0, 2.12)
   const walk = studyLook(lens, props.door, personal.blocks)
   const update = (aspect: number, time: number) => {
     if (walk.active) return
@@ -334,5 +335,5 @@ export function memory() {
     c.putImageData(data, 0, 0)
     return a
   }
-  return { study, lens, print, mount, update, key, props, personal, walk, daylight, reflected, ambient, lights }
+  return { study, lens, print, mount, update, key, props, personal, walk, daylight, reflected, ambient, lights, inquiryLight }
 }

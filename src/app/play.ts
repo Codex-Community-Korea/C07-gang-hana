@@ -29,7 +29,7 @@ import { fieldNotes } from '../presentation/notebook'
 import { ink } from '../presentation/folio/ink'
 import { field } from '../gameplay/field'
 import { openFolio, prepareFolio } from '../presentation/folio/folio'
-import { visit } from '../presentation/folio/interview'
+import { prepareInterview, visit } from '../presentation/folio/interview'
 import { intermission } from '../presentation/folio/intermission'
 import { Rail } from '../presentation/audio'
 import { recallClue, reminderClock } from '../cases/blake/reminder'
@@ -1802,6 +1802,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
           muted: snd.muted,
         }, stock),
         inquiry.time.warmup(),
+        Promise.resolve().then(() => prepareInterview(stock)),
       ])
     },
     preferences,

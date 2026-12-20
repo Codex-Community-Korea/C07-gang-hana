@@ -118,7 +118,7 @@ export function field(ctx) {
   }
   const handle = ['handle', '문손잡이']
   const plate = ['D', '황동판']
-  const lamp = new T.PointLight(0xffecca, 0, 2.12)
+  const lamp = study.inquiryLight
   study.study.add(lamp)
   const time = temporal(ctx, root, tray, timepiece, record, fx, target, lamp)
   let hingeMoving = false
