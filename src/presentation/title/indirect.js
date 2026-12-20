@@ -62,7 +62,7 @@ export function indirect(scene, clock) {
           vec4 bounce = indirectLight(transformNormalByInverseViewMatrix(geometryNormal, viewMatrix));
           irradiance *= bounce.a;
           iblIrradiance *= bounce.a;
-          radiance *= mix(.18,1.,bounce.a);
+          radiance *= mix(.18,1.,bounce.a) * mix(1.,4.8,metalnessFactor);
           irradiance += bounce.rgb * 1.45;
         `)
     }

@@ -7,6 +7,7 @@ import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
 import { railway } from './railway'
 import { watch } from './watch'
+import { study } from './reflections'
 import './title.css'
 
 export function titleScreen(renderer, img) {
@@ -23,7 +24,7 @@ export function titleScreen(renderer, img) {
   left.drawImage(printed.canvas,0,0,W,H)
   let shown = printed
   heading(home)
-  const desk = makeScene(renderer, img, left, right, false)
+  const desk = makeScene(renderer, img, left, right, study())
   const { scene, camera, book, pose, fold, back, dispose } = desk
   const folded = paint(W,H)
   folded.drawImage(printed.canvas,0,0,W,H)

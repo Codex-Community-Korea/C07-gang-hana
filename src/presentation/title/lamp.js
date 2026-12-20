@@ -3,7 +3,16 @@ import { group, mesh, batch } from '../folio/bindery'
 import { barrel, turned, tube, rim } from './workshop'
 
 function petals(hood, frame) {
-  const glass = new T.MeshBasicMaterial({ vertexColors:true, side:T.DoubleSide })
+  const glass = new T.MeshStandardMaterial({
+    vertexColors:true, side:T.DoubleSide, roughness:.29,
+  })
+  glass.onBeforeCompile = shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb*.73;
+      diffuseColor.rgb *= .26;
+    `)
+  }
   const count = 12, step = Math.PI*2/count
   const vertex = (a,t) => {
     const radius = 21 + 94*Math.sin(t*1.49)

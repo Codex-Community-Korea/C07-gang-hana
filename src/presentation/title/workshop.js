@@ -1,34 +1,76 @@
 import * as T from 'three'
 import { mat, mesh, plane } from '../folio/bindery'
-import { paint, tex } from '../folio/materials'
+import { paint, tex, line, rng } from '../folio/materials'
+
+function patina() {
+  const rand=rng(327)
+  const c=paint(512,512,1)
+  c.fillStyle='#808080'
+  c.fillRect(0,0,512,512)
+  for (const n of [5,13,36,92,256,512]) {
+    const field=paint(n,n,1)
+    const pixels=field.createImageData(n,n)
+    for(let i=0;i<pixels.data.length;i+=4) {
+      pixels.data[i]=rand()*255
+      pixels.data[i+1]=rand()*255
+      pixels.data[i+2]=128
+      pixels.data[i+3]=255
+    }
+    field.putImageData(pixels,0,0)
+    c.globalAlpha=n===512 ? .26 : .33
+    c.drawImage(field.canvas,0,0,512,512)
+  }
+  c.globalAlpha=1
+  for(let i=0;i<530;i++) {
+    const x=rand()*512,y=rand()*512, a=i%3 ? rand()*.12 : rand()*6.28
+    const r=4+rand()**3*90
+    line(c,x,y,x+r*Math.cos(a),y+r*Math.sin(a),i%4 ? '#cbdbff8a' : '#0c3147bd',.5+rand())
+  }
+  const map=tex(c)
+  map.colorSpace=T.NoColorSpace
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  return map
+}
 
 export function finishes() {
   const metals = {
-    bronze: mat('#896347', .39, .83),
-    gold: mat('#dbb47a', .27, .86),
-    black: mat('#19191d', .27, .43),
-    enamel: mat('#1d292b', .23, .33),
-    rubber: mat('#100e12', .78),
-    nickel: mat('#ada9a1', .32, .82),
+    bronze: mat('#a27248', .35, .84),
+    gold: mat('#e4bc81', .235, .92),
+    black: mat('#241c22', .2, .26),
+    enamel: mat('#1a3030', .215, .18),
+    rubber: mat('#181519', .79),
+    nickel: mat('#c1bdb5', .295, .93),
   }
+  const surface = patina()
   for (const material of Object.values(metals)) {
     material.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying vec3 metalPoint;\n' + shader.vertexShader.replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nmetalPoint = (modelMatrix*vec4(transformed,1.)).xyz;')
-      shader.fragmentShader = 'varying vec3 metalPoint;\n' + shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>', `
-          #include <roughnessmap_fragment>
-          float groove=dot(metalPoint,vec3(.13,.23,4.53));
-          float brushed=sin(groove)*(1.-smoothstep(1.,3.,fwidth(groove)));
-          vec3 h=fract(metalPoint*.286);
-          h+=dot(h,h.yzx+31.3);
-          float grit=fract((h.x+h.y)*h.z);
-          roughnessFactor=clamp(roughnessFactor+.09*(grit-.3)+.04*brushed,.14,1.);
-          diffuseColor.rgb*=.84+.16*grit;
+      shader.uniforms.patina={value:surface}
+      shader.fragmentShader = 'uniform sampler2D patina;\n' + shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>', `
+          #include <normal_fragment_maps>
+          vec3 axis=transformNormalByInverseViewMatrix(normal,viewMatrix);
+          vec3 weight=pow(abs(axis),vec3(4.));
+          weight/=max(.001,dot(weight,vec3(1.)));
+          vec3 p=deskPosition/253.;
+          vec3 wear=texture2D(patina,p.yz).rgb*weight.x
+                   +texture2D(patina,p.xz).rgb*weight.y
+                   +texture2D(patina,p.xy).rgb*weight.z;
+          float brass=smoothstep(.48,.8,metalnessFactor);
+          float coat=1.-smoothstep(.5,.74,roughnessFactor);
+          float scratch=max(0.,wear.b-.505);
+          float tarnish=smoothstep(.48,.78,wear.r);
+          float ridge=length(fwidth(axis))*(1.-smoothstep(.4,1.4,length(fwidth(axis))));
+          roughnessFactor=clamp(roughnessFactor+.36*(wear.g-.5)+.12*tarnish+.42*scratch-.14*ridge,.13,.91);
+          diffuseColor.rgb*=1.+.32*(wear.g-.5)-.22*tarnish;
+          diffuseColor.rgb+=coat*mix(vec3(.13,.075,.04),vec3(.35,.28,.17),brass)*scratch;
+          diffuseColor.rgb+=coat*vec3(.065,.041,.022)*ridge*smoothstep(.52,.65,wear.r);
+          metalnessFactor*=1.-.16*tarnish;
+          vec3 slope=vec3(wear.rg-.5,wear.b-.5);
+          normal=normalize(normal+(.11+.12*brass)*slope);
         `)
     }
   }
+  metals.dispose=()=>surface.dispose()
   return metals
 }
 

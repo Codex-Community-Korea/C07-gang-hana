@@ -123,6 +123,7 @@ export function evening(desk) {
   }
   function dispose() {
     volume.dispose()
+    metal.dispose()
     edge.shadow.dispose()
     lamp.shadow.dispose()
   }
