@@ -309,10 +309,20 @@ export function field(ctx) {
       scene.dispose()
       tray.reset()
     }
+    let index = 0, elapsed = 0
     update = (dt) => {
-      sceneTime += dt
-      show(line, scene.step(sceneTime))
-      if (sceneTime >= scene.duration) conclusion()
+      const [end, cue, seconds, subtitle] = scene.lines[index]
+      const from = index ? scene.lines[index - 1][0] : 0
+      if (!elapsed) {
+        show(line, subtitle)
+        if (!snd.muted) ctx.narrator.say(cue)
+      }
+      elapsed += dt
+      sceneTime = from + (end - from) * Math.min(1, elapsed / seconds)
+      scene.step(sceneTime)
+      if (elapsed < seconds || (ctx.narrator.active === cue && elapsed < seconds + 2)) return
+      elapsed = 0
+      if (++index === scene.lines.length) conclusion()
     }
   }
   function conclusion() {

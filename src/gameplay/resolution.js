@@ -292,18 +292,24 @@ export function reconstruction(study, snd, outcome, drop) {
     lens.aspect = innerWidth / innerHeight
     lens.fov = Math.min(99, fov * Math.max(1, 1.51 / lens.aspect))
     lens.updateProjectionMatrix()
-    if (motive && time >= desk) return '수령증에는 로즈의 이름이, 은행 전표에는 마틴의 이름이 있었다.'
-    if (t < 2.4) return knife ? '마틴이 서 있던 경의 가슴을 찔렀다.' : '경과 단둘이 있던 마틴의 안경이다.'
-    if (t < 5.48)
-      return blood ? '경의 가슴에서 튄 피가 안경테에 닿았다.' : '피 묻은 안경이 문 안쪽에 떨어졌다.'
-    if (t < 9.58) return '로즈가 문을 열자 황동판이 안경을 밀었다.'
-    if (t < 12.41) return '경은 이미 양탄자에 쓰러져 있었다.'
-    if (t < 15)
-      return heardRose ? '로즈는 아버지를 살리려고 칼을 뽑았다.' : '칼이 빠진 높이는 마루에서 한 뼘이었다.'
-    return '집사가 문턱에서 본 것은 칼을 든 로즈였다.'
   }
+  const lines = [
+    knife
+      ? [2.4, 84, 4.14, '마틴이 서 있던 경의 가슴을 찔렀다.']
+      : [2.4, 85, 3.68, '경과 단둘이 있던 마틴의 안경이다.'],
+    blood
+      ? [5.48, 86, 3.86, '경의 가슴에서 튄 피가 안경테에 닿았다.']
+      : [5.48, 87, 3.31, '피 묻은 안경이 문 안쪽에 떨어졌다.'],
+    [9.58, 88, 4.1, '로즈가 문을 열자 황동판이 안경을 밀었다.'],
+    [withdrawal ? 12.41 : end, 89, 3.44, '경은 이미 양탄자에 쓰러져 있었다.'],
+  ]
+  if (withdrawal) lines.push(heardRose
+    ? [end, 90, 3.08, '로즈는 아버지를 살리려고 칼을 뽑았다.']
+    : [end, 91, 3.37, '칼이 빠진 높이는 마루에서 한 뼘이었다.'])
+  if (witness) lines.push([desk, 92, 3.61, '집사가 문턱에서 본 것은 칼을 든 로즈였다.'])
+  if (motive) lines.push([duration, 93, 3.58, '수령증에는 로즈의 이름이, 은행 전표에는 마틴의 이름이 있었다.'])
   return {
-    duration,
+    lines,
     step,
     dispose() {
       shadows.forEach((o) => (o.visible = true))
