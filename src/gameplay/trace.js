@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, box, flat, canvas, ball, PI } from '../engine/geometry/kit'
+import { group, box, surface, canvas, ball, wire, combine, wear, dark, old, PI } from '../engine/geometry/kit'
 const V = T.Vector3,
   mix = T.MathUtils.lerp,
   ease = (v, a, b) => T.MathUtils.smoothstep(v, a, b)
@@ -42,11 +42,30 @@ export function fall(props, t) {
 export function knifeStand(study) {
   const { props, study: scene } = study,
     k = props.knife
-  const tray = group(scene, 0.874, 0.0164, 0.928)
+  const tray = group(scene, 0.881, 0.0164, 0.964)
   tray.rotation.y = 0.19
-  const walnut = new T.MeshStandardMaterial({ color: 0x4a2b20, roughness: 0.52 })
-  const linen = new T.MeshStandardMaterial({ color: 0xcab791, roughness: 0.99 })
-  const brass = new T.MeshStandardMaterial({ color: 0xb58b4c, metalness: 0.75, roughness: 0.4 })
+  const walnut = dark.clone()
+  const weave = canvas(128, 128, (c) => {
+    c.fillStyle = '#ceb990'
+    c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 128; i += 4) {
+      c.fillStyle = '#604d3b49'
+      c.fillRect(i, 0, 1, 128)
+      c.fillStyle = '#fff3da64'
+      c.fillRect(0, i, 128, 1)
+    }
+  })
+  weave.repeat.set(13, 9)
+  const linen = new T.MeshStandardMaterial({
+    map: weave,
+    roughness: 0.94,
+    bumpMap: weave,
+    bumpScale: 0.00019,
+  })
+  const brass = old.clone()
+  brass.color.set('#c69553')
+  brass.bumpMap = wear
+  brass.bumpScale = 0.00012
   function plaque() {
     const sheet = canvas(800, 1080, (c) => {
       c.fillStyle = '#ede0c4'
@@ -54,6 +73,18 @@ export function knifeStand(study) {
       c.fillStyle = c.strokeStyle = '#52412e'
       c.lineWidth = 3
       c.strokeRect(32, 35, 736, 1010)
+      c.lineWidth = 1.5
+      c.strokeRect(40, 43, 720, 994)
+      for (const v of [360, 720]) {
+        const fade = c.createLinearGradient(0, v - 13, 0, v + 13)
+        fade.addColorStop(0, '#5a321500')
+        fade.addColorStop(0.44, '#5a321525')
+        fade.addColorStop(0.5, '#fff8d87f')
+        fade.addColorStop(1, '#fff8d800')
+        c.fillStyle = fade
+        c.fillRect(0, v - 13, 800, 26)
+      }
+      c.fillStyle = '#52412e'
       c.textAlign = 'center'
       c.font = 'bold 47px Georgia'
       c.fillText('MEDICAL REPORT', 400, 138)
@@ -83,25 +114,66 @@ export function knifeStand(study) {
       c.font = 'bold 24px Georgia'
       c.fillText('FILED', 142, 881)
     })
-    const report = flat(
-      tray,
-      new T.MeshStandardMaterial({ map: sheet, roughness: 0.89 }),
-      -0.122,
-      0.017,
-      0,
-      0.222,
-      0.302,
+    const file = group(tray, -0.122, 0.017, 0)
+    file.rotation.y = 0.061
+    const paper = new T.MeshStandardMaterial({ color: '#b59574', roughness: 0.95 })
+    for (let i = 0; i < 3; i++) {
+      const page = box(file, paper, i * 0.001, -0.00128 + 0.00044 * i, -0.002, 0.222, 0.00041, 0.302)
+      page.rotation.y = -0.076 + i * 0.024
+    }
+    const front = new T.MeshStandardMaterial({
+      map: sheet,
+      roughness: 0.89,
+      bumpMap: wear,
+      bumpScale: 0.00013,
+    })
+    surface(file, front, 18, 54, (u, v) => [
+      0.222 * (u - 0.5),
+      0.0038 * (u * (1 - v)) ** 9 + 0.00059 * Math.exp(-Math.abs(Math.sin(v * 3 * PI)) * 6),
+      0.302 * (0.5 - v),
+    ])
+    wire(
+      file,
+      brass,
+      [
+        [-0.086, 0.0008, -0.15],
+        [-0.086, 0.0008, -0.123],
+        [-0.079, 0.0008, -0.12],
+        [-0.076, 0.0008, -0.124],
+        [-0.076, 0.0008, -0.153],
+        [-0.082, 0, -0.156],
+        [-0.09, -0.001, -0.153],
+        [-0.09, -0.001, -0.135],
+      ],
+      0.00073,
+      false,
+      36,
+      7,
     )
-    report.rotation.set(-PI / 2, 0, 0.061)
   }
   box(tray, walnut, 0, 0.006, 0, 0.54, 0.012, 0.4, 0.005)
   box(tray, linen, 0, 0.0135, 0, 0.52, 0.004, 0.38, 0.002)
   for (const s of [-1, 1]) {
     box(tray, walnut, s * 0.265, 0.018, 0, 0.01, 0.027, 0.4, 0.003)
     box(tray, walnut, 0, 0.018, s * 0.195, 0.53, 0.027, 0.01, 0.003)
-    for (const z of [-0.18, 0.18]) ball(tray, brass, 0.25 * s, 0.016, z, 0.004, 0.002, 0.004)
+    box(tray, brass, 0.265 * s, 0.0315, 0, 0.0014, 0.00042, 0.386)
+    box(tray, brass, 0, 0.0315, 0.195 * s, 0.524, 0.00042, 0.0014)
+    for (const z of [-1, 1]) {
+      box(tray, brass, s * 0.265, 0.0318, z * 0.181, 0.0104, 0.0015, 0.038, 0.00065, 1)
+      box(tray, brass, s * 0.244, 0.0318, z * 0.195, 0.032, 0.0015, 0.0104, 0.00065, 1)
+      ball(tray, brass, s * 0.265, 0.0325, z * 0.17, 0.0026, 0.001, 0.0026, 12)
+      box(tray, walnut, s * 0.265, 0.03345, z * 0.17, 0.0038, 0.00019, 0.00048).rotation.y = s * z * 0.47
+    }
   }
+  box(tray, walnut, 0.017, 0.02, 0, 0.008, 0.014, 0.383, 0.002)
+  box(tray, brass, 0.017, 0.027, 0, 0.0014, 0.00042, 0.378)
+  const restBlock = group(tray, 0.151, 0.0155, 0.048)
+  restBlock.rotation.y = 0.19
+  box(restBlock, walnut, 0, 0.0052, 0, 0.065, 0.0104, 0.018, 0.003)
+  box(restBlock, linen, 0, 0.0111, 0, 0.054, 0.0035, 0.017, 0.0015)
+  for (const s of [-1, 1]) box(restBlock, brass, s * 0.026, 0.01, 0, 0.005, 0.012, 0.018, 0.002)
   plaque()
+  combine(tray)
   const drop = ball(scene, ink, 0, 0, 0, 0.005, 0.005, 0.005)
   function rest() {
     props.poseDoor(1)
