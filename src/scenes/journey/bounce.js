@@ -146,7 +146,9 @@ export function bounceLight(room, parts, bounds, divide, aperture) {
         float distanceToWall=max(0.,min(hit.x,min(hit.y,hit.z)));
         vec3 mirror=clamp((roomPos+distanceToWall*dir-lower)/(upper-lower),edge,1.-edge);
         float lobe = hit.x<=min(hit.y,hit.z) ? high.x : (hit.y<hit.z ? high.y+2. : high.z+4.);
-        radiance = (radiance*.78+readLight(mirror,lobe)*.34*(1.-roughnessFactor))*ao;
+        float nextWall=min(max(hit.x,hit.y),min(max(hit.z,hit.x),max(hit.z,hit.y)));
+        float edgeFade=smoothstep(0.,.36,nextWall-distanceToWall)*smoothstep(0.,.12,distanceToWall);
+        radiance = (radiance*.78+readLight(mirror,lobe)*.34*(1.-roughnessFactor)*edgeFade)*ao;
       `)
     }
   }
