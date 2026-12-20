@@ -249,8 +249,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     locked: following,
     unlock,
     lock: resumeLook,
-    book: (resume: boolean, transcript: boolean) => void showFolio(true, resume, transcript),
-    meet: (resume: boolean, who: string) => corridor(resume, who),
+    book: (resume: boolean) => void showFolio(true, resume),
     returnTrain: () => {
       reset()
       reveal = 0.925
@@ -333,7 +332,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       else if (resume) resumeLook()
     })
   }
-  async function showFolio(inStudy: boolean, restoreLook = false, transcript = false) {
+  async function showFolio(inStudy: boolean, restoreLook = false) {
     if (openingFolio || folio) return
     let report = false,
       temporal = ''
@@ -356,7 +355,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     try {
       folio = await openFolio({
-        transcript,
         time: inStudy ? (item: string) => (temporal = item) : null,
         report: inStudy
           ? () => {
@@ -1188,7 +1186,6 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       if (state === 'room') el('hint').textContent = '드래그로 둘러보기 · 클릭으로 조사'
       return true
     },
-    transcript: () => void showFolio(true, false, true),
     interview: () => corridor(),
     journal: () => void showFolio(true),
     enterStudy,

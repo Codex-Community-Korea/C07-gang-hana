@@ -52,7 +52,6 @@ export function field(ctx) {
   const remaining = () => pending(seen, heard, ctx.progress())
   const title = (s, t) => '<em>' + s + '</em><h2>' + t + '</h2>'
   const pages = (l, r) => '<div class="pages"><section>' + l + '</section><section>' + r + '</section></div>'
-  const closeBtn = () => btn('back', '우클릭 / Esc　현장으로')
   const speaker = () => fx.mute(snd.muted)
   const note = (id) => exhibits.find((x) => x[0] === id)
   function change(m) {
@@ -73,57 +72,13 @@ export function field(ctx) {
   function leave(next = '') {
     const relock = resume
     change('')
-    if (next === 'N' || next === 'T') ctx.book(relock, next === 'T')
-    else if (next.startsWith('i')) ctx.meet(relock, next.slice(1))
+    if (next === 'N') ctx.book(relock)
     else if (relock) ctx.lock()
   }
   function record(id) {
     if (seen.has(id)) return
     seen.add(id)
     fx.foley('write')
-  }
-  function board() {
-    change('index')
-    modal.innerHTML = pages(
-      title('BLAKE HOUSE', '현장 조사') +
-        '<p>안경이 떨어졌을 때, 누가 방 안에 있었을까?</p>' +
-        exhibits
-          .map(([id, n, l], i) =>
-            btn(id, num(i + 1) + n + '　<small>' + (seen.has(id) ? '✓ 기록함' : l) + '</small>'),
-          )
-          .join('') +
-        '<nav>' +
-        closeBtn() +
-        '</nav>',
-      title('THE BLAKE AFFAIR', '문이 열린 동안') +
-        '<p>물건을 고르거나 방을 걸으며 직접 살핀다. Q로 시계를 든다. 붉은 물건을 골라 휠을 위로 돌리거나 R을 누른다. 끝까지 되감으면 수첩에 기록된다.</p><hr>' +
-        btn('i', 'I　복도에서 면담하기　' + heard.size + ' / 6') +
-        btn('T', 'T　진술록 읽기') +
-        btn('N', 'N　수첩에서 단서 연결　' + ctx.progress() + ' / 3') +
-        '<nav>' +
-        btn('V', 'V　물증 검토와 결론', 'primary') +
-        '</nav><aside>' +
-        hint() +
-        '</aside>',
-    )
-  }
-  function hint() {
-    if (!seen.has('G') || !seen.has('D')) return 'Q로 시계를 들고 안경과 문을 각각 끝까지 되감아 보자.'
-    if (heard.size < 6) return '복도에서 세 사람에게 두 가지씩 묻자. 흰 실을 마틴에게 보여 주자.'
-    if (ctx.progress() < 3)
-      return [
-        '수첩에서 같은 길을 지나간 두 물건을 연결하자.',
-        '문을 누가 열었는지 본 사람과 첫 추론을 연결하자.',
-        '로즈의 입장에 관한 추론을 안경 주인의 말과 대조하자.',
-      ][ctx.progress()]
-    if (remaining().length)
-      return (
-        '아직 살필 곳　·　' +
-        remaining()
-          .map((q) => q[1])
-          .join(' / ')
-      )
-    return '기록이 모였다. V를 눌러 사건의 결론을 검토하자.'
   }
   function timepiece() {
     if (!clock) {
@@ -300,25 +255,16 @@ export function field(ctx) {
       (notes.map(([id, n, , , , s]) => '<p><b>' + n + '</b>　' + s + '</p>').join('') ||
         '<p>아직 기록한 물증이 없다.</p>') +
       '</div><nav>' +
-      btn('index', 'Tab　현장 조사') +
-      closeBtn() +
+      btn('N', 'Esc　수첩으로') +
       '</nav>'
     const right =
-      title('THE BLAKE AFFAIR', tasks.length ? '남은 조사' : '최종 보고서') +
-      (tasks.length
-        ? tasks.map(([id, n]) => btn(id, n)).join('') + '<aside>' + hint() + '</aside>'
-        : questionPage()) +
-      '<nav>' +
-      btn('i', 'I　면담') +
-      btn('T', 'T　진술록') +
-      btn('N', 'N　수첩') +
-      '</nav>'
+      title('THE BLAKE AFFAIR', '최종 보고서') +
+      (tasks.length ? '<p>조사 중</p>' : questionPage())
     modal.innerHTML = pages(left, right)
   }
   function questionPage() {
     if (verifying)
       return (
-        '<p>수사 기록을 제출하기 전에 각 항목을 눌러 수정할 수 있다.</p>' +
         rubric
           .map((r, i) =>
             btn(
@@ -370,7 +316,7 @@ export function field(ctx) {
       (step ? btn('prev', '이전') : '') +
       (pair.every((i) => reportSheet.selected(questions[i]))
         ? btn('next', step === 3 ? '전체 검토' : '다음 장', 'primary')
-        : '두 항목을 클릭하거나 숫자로 선택하자.') +
+        : '') +
       '</nav>'
     )
   }
@@ -393,24 +339,8 @@ export function field(ctx) {
       view(k)
       return
     }
-    if (k === 'back') {
-      leave()
-      return
-    }
-    if (k === 'index') {
-      board()
-      return
-    }
-    if (k === 'V') {
-      report()
-      return
-    }
-    if (k === 'N' || k === 'T' || k.startsWith('i')) {
-      leave(k)
-      return
-    }
-    if (note(k)) {
-      inspect(k)
+    if (k === 'back' || k === 'N') {
+      leave('N')
       return
     }
     if (mode !== 'report' || remaining().length || solved) return
@@ -551,20 +481,18 @@ export function field(ctx) {
       return true
     }
     if (active) {
-      if ((mode && k === 'Escape') || (mode === 'index' && k === 'Tab') || (mode === 'report' && k === 'KeyV'))
-        act('back')
-      else if (k === 'Tab') board()
-      else if (k === 'KeyV') report()
-      else if (mode && ['KeyN', 'KeyI', 'KeyT'].includes(k)) act(k === 'KeyI' ? 'i' : k.slice(-1))
-      else if (mode === 'report') {
-        if (k === 'Enter' && !verifying) act('next')
+      if (mode === 'report') {
+        if (['Escape', 'KeyN', 'KeyV'].includes(k)) act('N')
+        else if (remaining().length) return true
+        else if (k === 'Enter' && !verifying) act('next')
         else if (k === 'ArrowLeft' && (step || verifying)) act('prev')
         else if (k === 'ArrowRight' && !verifying) act('next')
         else if (!verifying && /^Digit[1-6]$/.test(k)) {
           const n = +k.slice(-1) - 1
           act('q' + (step * 2 + Math.floor(n / 3)) + (n % 3))
         }
-      } else if (/^Digit[1-6]$/.test(k)) inspect(exhibits[+k.slice(-1) - 1][0])
+      } else if (k === 'Tab') return true
+      else if (/^Digit[1-6]$/.test(k)) inspect(exhibits[+k.slice(-1) - 1][0])
       else if (k === 'KeyE') pick()
       else return !!mode
       return true

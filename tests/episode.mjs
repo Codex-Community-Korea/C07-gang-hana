@@ -3,6 +3,14 @@ import { strict as assert } from 'node:assert'
 import { exhibits, questions, pending } from '../src/cases/blake/proof.js'
 import { investigation } from '../src/cases/blake/case.js'
 
+const notebook = investigation()
+notebook.seen = new Set()
+assert.deepEqual(notebook.available, ['M', 'B'])
+notebook.seen.add('D')
+assert.deepEqual(notebook.available, ['M', 'B', 'D'])
+notebook.seen.add('G')
+assert.deepEqual(notebook.available, ['G', 'M', 'B', 'D'])
+
 const evidence = exhibits.map(([id]) => id),
   testimony = ['R0', 'R1', 'M0', 'M1', 'B0', 'B1']
 let unlocked = 0,

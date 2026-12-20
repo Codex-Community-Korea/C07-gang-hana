@@ -163,15 +163,18 @@ try {
     assert(!(await read()).heard.includes('M1'))
     await key('Escape')
     await key('Tab')
-    await shot('index')
-    assert.equal(await lock(), '')
-    await act('K')
+    assert.equal((await read()).inquiry.mode, '')
+    await key('v')
+    await key('t')
+    assert.equal((await read()).inquiry.mode, '')
+    assert.equal((await read()).folio, undefined)
+    await key('4')
+    await mode('K')
     await key('Escape')
   }
   async function desk() {
-    await key('v')
-    await shot('pending')
-    await act('A')
+    await key('6')
+    await mode('A')
     await wait(450)
     await shot('bank0')
     await key('e', 750)
@@ -216,23 +219,9 @@ try {
   }
   for (const [i, id] of [...order].entries()) {
     const n = 'GDFK'.indexOf(id) + 1
-    if (method === 1 && 'GD'.includes(id)) {
-      await key('n')
-      await test(() => window.audit().folio?.angle === 1)
-      await wait(450)
-      await fol(id)
-      await test(() => !window.audit().folio)
-    } else if (method === 0) await key('' + n, 680)
+    if (method === 0) await key('' + n, 680)
     else {
-      if (method === 2) {
-        await key('Tab')
-        await mode('index')
-        await act(id)
-      } else if (method === 3) {
-        await key('v')
-        await mode('report')
-        await act(id)
-      } else await key('' + n, 510)
+      await key('' + n, 510)
       await mode(id)
       await key('q', 450)
     }
@@ -284,8 +273,11 @@ try {
   }
   await key('Escape')
   assert.equal((await read()).heard.length, 6)
-  await key('t')
+  await key('n')
   await test(() => window.audit().folio?.angle === 1)
+  await key('t')
+  await test(() => window.audit().folio?.page === 2 && window.audit().folio.angle === 1)
+  assert.equal((await read()).folio.page, 2)
   await shot('transcript')
   await key('n')
   await test(() => !window.audit().folio)
@@ -311,6 +303,8 @@ try {
     await key('n')
     await test(() => !window.audit().folio)
     await desk()
+    await key('n')
+    await test(() => window.audit().folio?.angle === 1)
   }
   await key('v')
   await mode('report')
@@ -328,7 +322,9 @@ try {
   assert(!a.inquiry.solved)
   assert(a.inquiry.feedback)
   await key('Escape')
+  await test(() => window.audit().folio?.angle === 1)
   await key('v')
+  await mode('report')
   await act('q42')
   await act('next')
   await act('next')

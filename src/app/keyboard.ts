@@ -11,7 +11,6 @@ export interface KeyboardContext {
   studyReady(): boolean
   walking(): boolean
   leaveLook(): boolean
-  transcript(): void
   interview(): void
   journal(): void
   enterStudy(): void
@@ -64,7 +63,6 @@ export function bindKeyboard(c: KeyboardContext) {
       }
       if (stage === 'memory' && c.studyReady()) {
         if (c.walking()) {
-          if (k === 'KeyT') return c.transcript()
           if (k === 'KeyL' && c.leaveLook()) return
           if (k === 'KeyI') return c.interview()
           if (k === 'KeyN') return c.journal()

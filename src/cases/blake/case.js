@@ -120,7 +120,8 @@ export function investigation(count = 0) {
       return match(this.selected, this.target)
     },
     get available() {
-      return order.slice(0, 4 + this.count)
+      const entries = order.slice(0, 4 + this.count)
+      return this.seen ? entries.filter((id) => (id !== 'G' && id !== 'D') || this.seen.has(id)) : entries
     },
     conclude() {
       const q = this.rule

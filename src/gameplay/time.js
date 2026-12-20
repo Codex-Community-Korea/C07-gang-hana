@@ -342,7 +342,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx) {
       gripped = false
       return false
     }
-    if (['KeyN', 'KeyV', 'KeyT', 'KeyI', 'Tab', 'Digit5', 'Digit6'].includes(k)) lower(true)
+    if (['KeyN', 'KeyI', 'Digit5', 'Digit6'].includes(k)) lower(true)
     return false
   }
   function tick(dt) {

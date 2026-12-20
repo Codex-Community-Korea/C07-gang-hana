@@ -453,10 +453,6 @@ output {
   word-break: keep-all;
   text-wrap: pretty;
 }
-#advance mark {
-  color: inherit;
-  background: none;
-}
 #replay {
   position: absolute;
   top: 12%;
@@ -470,26 +466,6 @@ output {
 }
 #replay svg {
   width: 0.98em;
-}
-#record {
-  position: absolute;
-  bottom: -2.85em;
-  left: 25.5%;
-  color: #dac6a4;
-  font-size: 0.64em;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  animation: note 3.6s both;
-}
-@keyframes note {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  12%,
-  80% {
-    opacity: 1;
-  }
 }
 @keyframes appear {
   from {
@@ -515,8 +491,7 @@ output {
     font-size: 2.4vw;
   }
   #name,
-  #advance,
-  #record {
+  #advance {
     left: 15%;
   }
   #advance {
@@ -582,11 +557,6 @@ output {
   #replay {
     top: -28%;
     right: 4%;
-  }
-  #record {
-    bottom: 0.7em;
-    left: 6%;
-    font-size: 0.72em;
   }
   #questions {
     width: 96vw;

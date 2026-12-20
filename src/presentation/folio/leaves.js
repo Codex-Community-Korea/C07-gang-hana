@@ -148,18 +148,7 @@ export function index(c, template, s) {
   for (let x of [74, 370]) ellipse(c, x, 211, 35 + 6 * rand(), 21, '#74241775', 1, -0.48)
   if (!s.count) {
     ornament(c, 57, 535, 0.72)
-    text(
-      c,
-      s.missing('G') || s.missing('D')
-        ? '안경과 문을 눌러 따로 되감아 보자.'
-        : s.missing('M') || s.missing('B')
-          ? '사진을 눌러 진술을 들어 보자.'
-          : '서재 문이 열렸을 때, 누가 안에 있었지?',
-      80,
-      541,
-      17,
-      weak,
-    )
+    text(c, '서재 문이 열렸을 때, 누가 안에 있었지?', 80, 541, 17, weak)
   }
   footing(c, 18)
   label(c, 'FIELD NOTES', 41, 593, 13, 'left', weak, 1.55)
@@ -295,7 +284,6 @@ export function detail(c, img, template, s, hot, action) {
         text(c, '그렇다면 경이 다친 건 언제였을까?', 52, 519, 18, red)
         button('ledger', '추론 보기', 349, 496, 111)
       } else {
-        text(c, a === 'a' ? '문을 연 사람은 누구였나?' : '안경 주인은 뭐라고 했지?', 52, 525, 16, red)
         if (!s.selected) button('pick', '이 추론에 실 걸기', 295, 499, 165)
       }
     }
@@ -508,7 +496,7 @@ function proof(c, s, hot, action) {
       if (i === s.count) {
         ornament(c, x, y, 0.68)
         text(c, '풀지 못한 물음', 107, y + 6, 15, weak)
-        text(c, i === 0 && s.missing('G') ? '문 뒤에 무엇이 떨어져 있지?' : q.question, 107, y + 45, 17, ink)
+        if (!q.ids.some((id) => s.missing(id))) text(c, q.question, 107, y + 45, 17, ink)
         line(c, 108, y + 63, 452, y + 63, dim, 0.7)
       } else {
         ellipse(c, x, y, 3, 3, dim, 1)

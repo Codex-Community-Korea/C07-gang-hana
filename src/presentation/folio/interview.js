@@ -36,14 +36,6 @@ const greetings = {
   R: '다들 제가 한 짓이라고 하겠죠. 하지만 제 얘기도 들어 주세요.',
   B: '그날 저녁엔 줄곧 식당에 있었습니다. 무엇이 궁금하신지요?',
 }
-const keyPhrases = [
-  '양탄자에 누워',
-  '손잡이만',
-  '가슴을 찔렀습니다',
-  '칼을 빼앗으려다',
-  '칼을 쥐고',
-  '로즈 아가씨뿐이에요',
-]
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 function entrance(el, from, ms = 280, delay = 0) {
   if (!reduce())
@@ -72,7 +64,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     '<section hidden><h1>서재 앞 복도</h1><div class="cast"></div><p>누구와 이야기할까?</p></section>' +
     '<div id="stage" hidden><figure><img alt="" draggable="false"></figure>' +
     '<div id="questions" role="group" aria-label="질문"><div id="options"></div><output aria-live="polite"></output></div>' +
-    '<div id="speech"><div id="name"></div><div id="advance" aria-live="polite"><span></span></div><button id="replay" hidden></button><div id="record" role="status"></div></div><div id="proof" hidden></div></div>' +
+    '<div id="speech"><div id="name"></div><div id="advance" aria-live="polite"><span></span></div><button id="replay" hidden></button></div><div id="proof" hidden></div></div>' +
     '<aside>' +
     command('list', '관계자　I') +
     command('log', '수첩　N') +
@@ -158,7 +150,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
     const buttons = who ? menu : cast
     for (const [k, b] of [...buttons.children].entries()) b.classList.toggle('focus', k === i)
     if (who) {
-      q('output').textContent = locked(i) ? '수첩에서 금테 안경을 먼저 되감아 보자.' : ''
+      q('output').textContent = locked(i) ? '아직 물어볼 수 없다.' : ''
       const up = who.id === 'M' && active === 1
       const preview = who.id === 'M' && point === 1 && seen.has('G')
       const was = proof.hidden
@@ -190,26 +182,9 @@ export function visit(study, initial, heard, seen, muted, complete) {
       last = who.id
     }
     stamp(i)
-    q('#record').textContent = fresh ? '진술을 기록했습니다' : ''
-    caption.replaceChildren()
-    const line = who.lines[i],
-      word = keyPhrases.find((t) => line.includes(t))
-    if (word) {
-      const [head, tail] = line.split(word),
-        mark = document.createElement('mark')
-      mark.textContent = word
-      caption.append(head, mark, tail)
-    } else caption.textContent = line
+    caption.textContent = who.lines[i]
     entrance(caption, '0 .36em')
-    if (fresh) {
-      q('#record')
-        .getAnimations()
-        .forEach((a) => {
-          a.cancel()
-          a.play()
-        })
-      fx.foley('write')
-    }
+    if (fresh) fx.foley('write')
     select(i)
     play()
   }
@@ -220,7 +195,6 @@ export function visit(study, initial, heard, seen, muted, complete) {
     panel.dataset.vestigeInterview = who?.id || 'hall'
     q('section').hidden = !!who
     q('#stage').hidden = q('#list').hidden = !who
-    q('#record').textContent = ''
     q('output').textContent = ''
     menu.replaceChildren()
     cast.replaceChildren()
@@ -242,7 +216,7 @@ export function visit(study, initial, heard, seen, muted, complete) {
       b.className = who ? 'strip' : 'card'
       const w = witnesses[i]
       if (who) {
-        const text = locked(i) ? '금테 안경에 관해 묻는다' : t
+        const text = locked(i) ? '다른 질문' : t
         b.innerHTML = '<i aria-hidden="true">' + (i + 1) + '</i><span>' + text + '</span>'
         if (locked(i)) b.setAttribute('aria-disabled', 'true')
         menu.append(b)

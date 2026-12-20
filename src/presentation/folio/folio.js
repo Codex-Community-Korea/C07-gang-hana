@@ -79,7 +79,6 @@ function build(frame, img, options) {
   if (s.missing('G')) s.view = ['D', 'M', 'B'].find((id) => !s.missing(id)) || 'G'
   let inspecting = false
   if (!trip && options.draft) Object.assign(s, options.draft)
-  if (options.transcript) s.page = 2
   if (options.latest && !s.selected) s.view = options.latest
   let quick = false,
     closed = false,
@@ -887,7 +886,7 @@ function build(frame, img, options) {
     quick = true
     closed = closing = land = saved = manual = moving = false
     t = angle = flip = last = auto = focus = aim = raf = 0
-    s.page = next.transcript ? 2 : 0
+    s.page = 0
     s.mark = null
     s.retract = false
     scale = zoom = 1
@@ -1028,7 +1027,7 @@ function build(frame, img, options) {
     project(id) {
       const q = cards[id] || tabs[id]?.tab,
         a = actionRects.find((e) => e.id === id)
-      if (!q && !a) return null
+      if ((!q && !a) || (cards[id] && !s.available.includes(id))) return null
       const v = q
         ? q.getWorldPosition(new V())
         : new V(a.x + a.w / 2 - (a.side ? 0 : W), H / 2 - a.y - a.h / 2, 9).applyMatrix4(

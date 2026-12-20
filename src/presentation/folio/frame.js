@@ -56,27 +56,14 @@ export function mount(options) {
           '　 · 　' +
           (records[id] && id !== anchor ? records[id].name + '에 실 걸기' : '대조할 기록 위에 놓기')
       else if (id === 'corner') msg = s.page ? '오른쪽으로 넘겨 단서 보기' : '왼쪽으로 넘겨 추론 보기'
-      else if (s.missing(id))
-        msg = records[id].name + '　 · 　' + (id === 'M' || id === 'B' ? '복도에서 면담' : '현장에서 되감기')
-      else if (!s.page && !busy && (s.missing('G') || s.missing('D')))
-        msg = '안경과 문을 되감아 두 흔적을 모은다.'
-      else if (!s.page && !busy && (s.missing('M') || s.missing('B')))
-        msg = '마틴과 집사의 사진을 눌러 복도에서 만난다.'
-      else if (s.page === 2) msg = '질문을 고르면 들었던 답을 확인할 수 있다.'
-      else if (s.page)
-        msg = s.count ? '기록을 누르면 근거를 다시 살펴볼 수 있다.' : '단서 두 개를 연결해 추론을 남긴다.'
+      else if (s.missing(id)) msg = records[id].name + '　 · 　복도에서 면담'
       else if (s.target) msg = records[s.selected].name + '　 × 　' + records[s.target].name
       else if (busy)
         msg =
           records[busy].name +
           '　 · 　' +
           (records[id] && id !== busy ? records[id].name + '에 연결' : '대조할 기록을 선택')
-      else if (s.count === 3) msg = '진술의 모순을 찾았다.　V로 물증을 대조하자.'
-      else if (id && records[id]) msg = records[id].label + '　 · 　클릭하거나 실을 끌어 연결'
-      else
-        msg = s.count
-          ? '추론에 실을 걸어 다른 기록과 대조할 수 있다.'
-          : '사진 두 장을 차례로 누르거나 실을 끌어 연결'
+      else if (id && records[id]) msg = records[id].label
       if (signal.textContent !== msg) signal.textContent = msg
       signal.style.opacity = shown ? '1' : '0'
       get('#back').hidden = !busy && !s?.page
