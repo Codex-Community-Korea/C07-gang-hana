@@ -13,8 +13,7 @@ function copyObject(source) {
   return model
 }
 
-export function inHand(source, id, carriage) {
-  const paper = id === 'A' || id === 'L'
+export function inHand(source, id, carriage, paper) {
   const origin = paper ? source.parent : source
   const visible = origin.visible
   const previous = carriage.visible

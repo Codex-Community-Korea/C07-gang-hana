@@ -127,7 +127,7 @@ export function knifeStand(study) {
       bumpMap: wear,
       bumpScale: 0.00013,
     })
-    surface(file, front, 18, 54, (u, v) => [
+    const report = surface(file, front, 18, 54, (u, v) => [
       0.222 * (u - 0.5),
       0.0038 * (u * (1 - v)) ** 9 + 0.00059 * Math.exp(-Math.abs(Math.sin(v * 3 * PI)) * 6),
       0.302 * (0.5 - v),
@@ -150,6 +150,7 @@ export function knifeStand(study) {
       36,
       7,
     )
+    return report
   }
   box(tray, walnut, 0, 0.006, 0, 0.54, 0.012, 0.4, 0.005)
   box(tray, linen, 0, 0.0135, 0, 0.52, 0.004, 0.38, 0.002)
@@ -172,7 +173,7 @@ export function knifeStand(study) {
   box(restBlock, walnut, 0, 0.0052, 0, 0.065, 0.0104, 0.018, 0.003)
   box(restBlock, linen, 0, 0.0111, 0, 0.054, 0.0035, 0.017, 0.0015)
   for (const s of [-1, 1]) box(restBlock, brass, s * 0.026, 0.01, 0, 0.005, 0.012, 0.018, 0.002)
-  plaque()
+  const report = plaque()
   combine(tray)
   const drop = ball(scene, ink, 0, 0, 0, 0.005, 0.005, 0.005)
   function rest() {
@@ -185,5 +186,5 @@ export function knifeStand(study) {
     drop.visible = false
   }
   rest()
-  return { tray, drop, reset: rest }
+  return { tray, report, drop, reset: rest }
 }

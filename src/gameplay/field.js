@@ -57,7 +57,8 @@ export function field(ctx) {
   const title = (s, t) => '<em>' + s + '</em><h2>' + t + '</h2>'
   const pages = (l, r) => '<div class="pages"><section>' + l + '</section><section>' + r + '</section></div>'
   const speaker = () => fx.mute(snd.muted)
-  const note = (id) => exhibits.find((x) => x[0] === id)
+  const medical = ['medical', '검시서']
+  const note = (id) => (id === 'medical' ? medical : exhibits.find((x) => x[0] === id))
   function change(m) {
     if (m) time.lower(true)
     if (!mode) {
@@ -99,13 +100,17 @@ export function field(ctx) {
     fx.foley('rustle')
     const saved = lens.clone()
     const bank = id === 'A'
-    const paper = bank || id === 'L'
+    const exam = id === 'medical'
+    const paper = bank || id === 'L' || exam
+    const lines = exam ? text.K : text[id]
     const fixed = id === 'D' || id === 'F'
-    const source = paper
-      ? study.study.getObjectByName(bank ? 'transfer' : 'letterToPolice')
-      : id === 'G'
-        ? props.glasses
-        : props.knife
+    const source = exam
+      ? tray.report
+      : paper
+        ? study.study.getObjectByName(bank ? 'transfer' : 'letterToPolice')
+        : id === 'G'
+          ? props.glasses
+          : props.knife
     const lamp = fixed ? new T.PointLight(0xffe1bc, id === 'F' ? 0.467 : 0.084, 0.92) : null
     if (lamp) study.study.add(lamp)
     const glassesVisible = props.glasses.visible
@@ -128,24 +133,24 @@ export function field(ctx) {
         source.position.copy(origin)
         edges.forEach((o) => (o.visible = true))
       }
-      hand = inHand(source, id, ctx.carriage)
+      hand = inHand(source, id, ctx.carriage, paper)
       modal.querySelector('.caption').hidden = true
       const label = bank ? '은행 이체 전표' : id === 'K' ? '단검' : note(id)[1]
       ctx.holdItem({
         title: label,
-        lines: text[id] && [id === 'K' ? '검시서' : label, ...text[id].slice(1)],
+        lines: lines && [id === 'K' ? '검시서' : label, ...lines.slice(1)],
         paper,
         action: view,
       })
     }
     view = (k) => {
       if (k === 'back' || (k === 'save' && (hand || fixed))) {
-        if (paper && hand) record(id)
+        if (paper && hand && !exam) record(id)
         leave()
       } else if (k === 'watch') {
         leave()
         time.select(id)
-      } else if (k === 'read' && hand && text[id]) ctx.read()
+      } else if (k === 'read' && hand && lines) ctx.read()
       else if (k === 'translate' && hand && paper) ctx.toggleTranslation()
       else if (k === 'resetZoom') hand.resetZoom()
       else if (k === 'start' || k === 'save') {
@@ -427,6 +432,10 @@ export function field(ctx) {
     screen.set((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight)
     ray.setFromCamera(screen, lens)
     const door = ray.intersectObject(props.door, true)[0]
+    if (!temporalOnly) {
+      const page = ray.intersectObject(tray.report, false)[0]
+      if (page && (!door || page.distance < door.distance)) return medical
+    }
     let found = door ? note('D') : null
     let best = Infinity
     const scale = innerHeight / (2 * Math.tan((lens.fov * Math.PI) / 360))
@@ -434,6 +443,7 @@ export function field(ctx) {
       const [id, , , position, radius] = item
       if (id === 'D' || (temporalOnly && !'GDFK'.includes(id))) continue
       v.fromArray(position)
+      if (id === 'K') v.copy(props.knife.position)
       if (id === 'G') v.copy(props.glasses.position)
       const distance = v.distanceTo(lens.position)
       if (door && distance > door.distance + 0.05) continue
@@ -477,7 +487,8 @@ export function field(ctx) {
       if (k === 'Escape') act('back')
       if (k === 'KeyT') view('translate')
       if (k === 'KeyR') view('read')
-      if (hand && 'AL'.includes(mode) && ['ArrowRight', 'ArrowLeft'].includes(k)) ctx.turnPage()
+      if (hand && ['A', 'L', 'medical'].includes(mode) && ['ArrowRight', 'ArrowLeft'].includes(k))
+        ctx.turnPage()
       if (['KeyE', 'Space'].includes(k) || (hand && k === 'KeyF')) view('start')
       if (k === 'Enter') view('save')
       return true
@@ -583,8 +594,12 @@ export function field(ctx) {
         targets:
           study.walk.active && !mode
             ? Object.fromEntries(
-                exhibits.map(([id, , , position]) => {
-                  const p = new T.Vector3().fromArray(position)
+                [...exhibits, medical].map(([id, , , position]) => {
+                  const p =
+                    id === 'medical'
+                      ? tray.report.getWorldPosition(new T.Vector3())
+                      : new T.Vector3().fromArray(position)
+                  if (id === 'K') p.copy(props.knife.position)
                   if (id === 'G') p.copy(props.glasses.position)
                   p.project(lens)
                   return [id, [((1 + p.x) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2]]

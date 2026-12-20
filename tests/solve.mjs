@@ -157,7 +157,16 @@ try {
     assert(Math.abs(before[5] - (await pose())[5]) > 0.04)
   }
   if (!simulate && !lean) {
-    const [x, y] = (await read()).inquiry.targets.K
+    const targets = (await read()).inquiry.targets
+    await p.mouse.click(...targets.medical)
+    await mode('medical')
+    await test(() => document.querySelector('#verso h3')?.textContent === '검시서')
+    await wait(1300)
+    await shot('reportSheet')
+    await key('Escape')
+    await mode('')
+    assert.deepEqual((await read()).seenEvidence, [])
+    const [x, y] = targets.K
     await p.mouse.move(x, y)
     await test(() => window.audit().inquiry.hover === 'K')
     await key('e')
