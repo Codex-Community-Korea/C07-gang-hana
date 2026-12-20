@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { ball, box, canvas, combine, cylinder, flat, group, PI, rod, wire, wear, lathe, ring } from '../../engine/geometry/kit'
+import { ball, box, canvas, combine, cylinder, flat, group, PI, rod, wire, wear, lathe, ring, mesh } from '../../engine/geometry/kit'
 import { bloom } from './interior'
 
 function masonry() {
@@ -165,7 +165,30 @@ function travertine() {
   return new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: 0.003, specular: 0x1d1b18 })
 }
 
-function panes(warm) {
+function slate() {
+  const map = canvas(512, 384, (c) => {
+    c.fillStyle = '#141718'
+    c.fillRect(0, 0, 512, 384)
+    for (let j = 0; j < 16; j++) {
+      const y = j * 24
+      for (let i = -1; i < 16; i++) {
+        const value = Math.round(Math.sin(i * 64 - j * 811) * 5) + 44
+        const x = i * 32 + 16 * (j % 2)
+        const grad = c.createLinearGradient(x, y, x, y + 24)
+        for (const [stop, t] of [[0, -26], [0.37, -10], [0.88, 3], [1, 17]]) {
+          const v = value + t
+          grad.addColorStop(stop, 'rgb(' + [v - 6, v, v + 5] + ')')
+        }
+        c.fillStyle = grad
+        c.fillRect(x + 1, y, 31, 22)
+      }
+    }
+  })
+  map.repeat.x = 2
+  return new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: 0.019, specular: 0x2e343a })
+}
+
+function panes(warm, open = false) {
   const map = canvas(128, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 256)
     g.addColorStop(0, warm ? '#80553b' : '#4b4f51')
@@ -174,6 +197,32 @@ function panes(warm) {
     g.addColorStop(1, warm ? '#846038' : '#1c1e1e')
     c.fillStyle = g
     c.fillRect(0, 0, 128, 256)
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(side > 0 ? 0 : 128, 0)
+      c.scale(side * (open ? 0.38 : 0.89), 1)
+      const drape = c.createLinearGradient(0, 0, 43, 0)
+      for (const [stop, hue] of [[0, '#231519'], [0.3, '#6f4032'], [0.45, '#351619'],
+        [0.7, '#8e5440'], [1, '#361c1b']]) drape.addColorStop(stop, hue)
+      c.fillStyle = drape
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(39, 0)
+      c.bezierCurveTo(44, 65, 32, 109, 10, 142)
+      c.lineTo(32, 256)
+      c.lineTo(0, 256)
+      c.fill()
+      c.restore()
+    }
+    if (warm) {
+      const haze = c.createLinearGradient(0, 0, 0, 256)
+      haze.addColorStop(0, '#1d1005a4')
+      haze.addColorStop(0.38, '#67341959')
+      haze.addColorStop(0.68, '#e57c1c16')
+      haze.addColorStop(1, '#190e046e')
+      c.fillStyle = haze
+      c.fillRect(0, 0, 128, 256)
+    }
     c.fillStyle = '#1e1816'
     for (const x of [0, 42, 83, 123]) c.fillRect(x, 0, 5, 256)
     for (const y of [0, 48, 94, 163, 227, 250]) c.fillRect(0, y, 128, 6)
@@ -188,7 +237,7 @@ function panes(warm) {
       c.stroke()
     }
   })
-  return new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(warm ? 2.1 : 1) })
+  return new T.MeshBasicMaterial({ map, color: new T.Color().setScalar(warm ? 2.61 : 1) })
 }
 
 export function estate(world) {
@@ -198,7 +247,8 @@ export function estate(world) {
     gilt = new T.MeshPhongMaterial({ color: '#aa783c', shininess: 32, specular: 0xdaba75 }),
     ivy = climbingIvy(),
     trim = travertine(),
-    roof = new T.MeshPhongMaterial({ color: '#25272d', specular: 0x32363c }),
+    roof = slate(),
+    timber = new T.MeshPhongMaterial({ color: '#552f1c', specular: 0x412d1b }),
     iron = new T.MeshPhongMaterial({ color: '#171e20', specular: 0x413c33 }),
     light = new T.MeshBasicMaterial({
       color: new T.Color().setScalar(3.4),
@@ -211,7 +261,9 @@ export function estate(world) {
       }),
     }),
     window = panes(false),
-    lit = panes(true)
+    lit = panes(true),
+    openGlass = panes(false, true),
+    openLit = panes(true, true)
   const glow = bloom(0xffad50, 0.84)
   const house = group(world, 0, 0, -32)
   function lamp(p, x, y, z) {
@@ -245,6 +297,13 @@ export function estate(world) {
   function wing(x, z, w, h, d, rows, columns) {
     const m = group(house, x, 0, z)
     box(m, stone, 0, h / 2, -d * 0.5, w, h, d)
+    for (let at = 0.36; at < w; at += 0.421)
+      box(m, trim, at - w / 2, h - 0.395, 0.084, 0.127, 0.32, 0.23)
+    for (const sign of [-1, 1]) {
+      if (x !== 0)
+        rod(m, iron, [sign * (w / 2 - 0.51), 0.15, 0.137], [sign * (w / 2 - 0.51), h - 0.26, 0.137],
+          0.046, 7)
+    }
     for (const y of [0.56, h - 0.22, h, h + 0.18]) {
       box(m, trim, 0, y, -d * 0.5, w + 0.32, 0.18, d + 0.29)
     }
@@ -257,7 +316,12 @@ export function estate(world) {
       box(m, trim, dx, h / 2, 0.06, 0.41, h, 0.39)
       box(m, stone, dx * 0.69, h + 1.92, -d * 0.318, 0.69, 5.32, 0.76)
       box(m, trim, dx * 0.69, h + 4.53, -d * 0.318, 0.834, 0.26, 0.91)
-      for (const s of [-1, 1]) cylinder(m, stone, dx * 0.69 + 0.179 * s, h + 4.92, -d * 0.318, 0.138, 0.54, 0.141, 7)
+      for (const s of [-1, 1]) {
+        const at = dx * 0.69 + 0.179 * s
+        cylinder(m, stone, at, h + 4.92, -d * 0.318, 0.138, 0.54, 0.141, 7)
+        cylinder(m, trim, at, h + 5.177, -d * 0.318, 0.168, 0.077, 0.168, 7)
+      }
+      box(m, trim, dx * 0.69, h + 4.18, -d * 0.318, 0.735, 0.126, 0.842)
       for (let i = 0; i < h; i++) box(m, trim, dx, i + 0.16, 0.088, 0.63, 0.34, 0.42)
     }
     for (let j = 0; j < rows; j++) {
@@ -271,13 +335,26 @@ export function estate(world) {
         if (shines) sources.push({
           p: [x + px, y, z - 31.58], n: [0, 0, 1], area: margin * 4.2 / PI, light: [5.6, 2.4, 0.57],
         })
-        flat(m, shines ? lit : window, px, y, 0.055, margin * 2, 2.1)
+        const open = (k + j * 3 + Math.floor(x * 0.3)) % 3 === 0
+        const glass = shines ? (open ? openLit : lit) : (open ? openGlass : window)
+        flat(m, glass, px, y, 0.055, margin * 2, 2.1)
         for (const sign of [-1, 1]) box(m, trim, px + margin * sign, y, 0.105, 0.121, 2.14, 0.203)
         for (const sign of [-1, 1]) box(m, trim, px, y + sign * 1.081, 0.133, margin * 2.46, 0.168, 0.295)
+        box(m, trim, px, y + 1.205, 0.154, margin * 2.7, 0.094, 0.366)
+        box(m, iron, px, y + 0.336, 0.112, margin * 2, 0.067, 0.134)
+        box(m, iron, px, y, 0.109, 0.052, 2.061, 0.117)
+        for (const sign of [-1, 1]) {
+          box(m, trim, px + sign * margin * 0.77, y - 1.224, 0.139, 0.16, 0.279, 0.253)
+          if (j === 1) box(m, trim, px + sign * 0.35, y + 1.329, 0.184, 0.836, 0.101,
+            0.291).rotation.z = -sign * 0.268
+        }
         if (j === rows - 1) {
           const y = h + 0.59
           box(m, stone, px, y, -0.26, 1.44, 1.27, 0.56)
-          flat(m, window, px, y, 0.045, 0.98, 1.05)
+          flat(m, openGlass, px, y, 0.045, 0.98, 1.05)
+          box(m, trim, px, y - 0.51, 0.105, 1.254, 0.115, 0.264)
+          for (const s of [-1, 1])
+            box(m, trim, px + s * 0.526, y, 0.083, 0.095, 1.145, 0.117)
           for (const sign of [-1, 1])
             box(m, roof, px + sign * 0.448, y + 1.03, -0.27, 1.43, 0.12, 1.36).rotation.z = -sign * 0.73
         }
@@ -291,32 +368,99 @@ export function estate(world) {
     wing(side * 14, -1.73, 5.1, 11.64, 5.3, 3, 2)
     const tower = group(house, side * 4.36, 0, -2.25)
     cylinder(tower, stone, 0, 6.15, 0, 1.16, 12.3, 1.16, 8)
-    for (const h of [0.43, 4, 7.54, 11.25, 11.83, 12.15]) cylinder(tower, trim, 0, h, 0, 1.27, 0.16, 1.24, 8)
-    cylinder(tower, roof, 0, 14.38, 0, 0.05, 4.31, 1.49, 8)
+    for (const h of [0.43, 4, 7.54, 11.25, 11.83, 12.15]) {
+      cylinder(tower, trim, 0, h, 0, 1.27, 0.16, 1.24, 8)
+      cylinder(tower, trim, 0, h + 0.125, 0, 1.337, 0.082, 1.288, 8)
+    }
+    cylinder(tower, roof, 0, 14.417, 0, 0.041, 4.254, 1.482, 8)
+    cylinder(tower, roof, 0, 12.476, 0, 1.319, 0.372, 1.639, 8)
+    for (let i = 0; i < 8; i++) {
+      const a = i * PI / 4
+      rod(tower, iron, [1.49 * Math.sin(a), 12.297, 1.49 * Math.cos(a)], [0, 16.59, 0], 0.029, 6)
+      box(tower, trim, 1.175 * Math.sin(a), 11.62, 1.175 * Math.cos(a), 0.156, 0.427, 0.189)
+    }
     rod(tower, iron, [0, 15.96, 0], [0, 17.39, 0], 0.034)
+    ball(tower, gilt, 0, 16.69, 0, 0.139, 0.2, 0.139, 9)
     for (let i = 0; i < 3; i++) {
       const panel = group(tower)
       panel.rotation.y = ((i - 1) * PI) / 4 + PI / 8
-      for (let j = 0; j < 3; j++) flat(panel, i === 1 && j === 1 ? lit : window, 0, 2.27 + j * 3.5, 1.081, 0.55, 1.94)
+      for (let j = 0; j < 3; j++) {
+        const y = 2.27 + j * 3.5
+        flat(panel, i === 1 && j === 1 ? lit : window, 0, y, 1.081, 0.55, 1.94)
+        box(panel, iron, 0, y, 1.096, 0.036, 1.94, 0.084)
+        box(panel, iron, 0, y + 0.39, 1.103, 0.558, 0.069, 0.073)
+        for (const s of [-1, 1]) {
+          box(panel, trim, s * 0.289, y, 1.093, 0.079, 2.004, 0.093)
+          box(panel, trim, 0, y + s * 1.042, 1.107, 0.791, 0.132, 0.147)
+        }
+      }
     }
     for (const x of [1.39, 2.4]) {
-      cylinder(house, trim, side * x, 1.83, -0.78, 0.168, 3.53, 0.226, 10)
-      box(house, trim, side * x, 0.31, -0.78, 0.57, 0.62, 0.57)
+      lathe(house, trim, x * side, 0, -0.47, [
+        [0.29, 0.598], [0.29, 0.692], [0.233, 0.723], [0.244, 0.745], [0.236, 0.76],
+        [0.205, 0.789], [0.189, 0.896], [0.164, 3.119], [0.19, 3.148], [0.195, 3.21],
+        [0.161, 3.262], [0.192, 3.328], [0.268, 3.399], [0.269, 3.435], [0.295, 3.472],
+      ], 14)
+      box(house, trim, side * x, 0.31, -0.47, 0.59, 0.62, 0.59)
+      box(house, trim, side * x, 3.472, -0.47, 0.605, 0.115, 0.605)
     }
-    lamp(house, side * 1.92, 2.49, -0.63)
+    rod(house, iron, [side * 1.92, 2.945, -0.466], [side * 1.92, 3.54, -0.466], 0.024, 7)
+    lamp(house, side * 1.92, 2.393, -0.466)
+    const panel = group(house, 0.53 * side, 0, -1.99)
+    box(panel, timber, 0, 1.958, 0, 1.053, 2.843, 0.16)
+    for (const [y, h] of [[1.085, 0.798], [2.054, 0.958], [2.97, 0.557]]) {
+      box(panel, iron, 0, y, 0.077, 0.849, h, 0.037)
+      box(panel, timber, 0, y, 0.099, 0.737, h - 0.1, 0.054)
+      if (y > 2.7) flat(panel, lit, 0, y, 0.137, 0.642, h - 0.189)
+    }
+    for (const edge of [-1, 1]) {
+      box(panel, gilt, 0.455 * edge, 1.948, 0.082, 0.015, 2.63, 0.018)
+      box(panel, gilt, 0, 1.948 + 1.315 * edge, 0.082, 0.927, 0.015, 0.018)
+    }
+    ball(panel, gilt, -0.386 * side, 1.685, 0.157, 0.059, 0.069, 0.067, 9)
+    ring(panel, gilt, 0, 2.1, 0.149, 0.101, 0.019, 12)
+    ball(panel, gilt, 0, 2.209, 0.144, 0.069, 0.078, 0.043, 8)
+    box(house, trim, side * 1.159, 2.034, -2.028, 0.151, 3.162, 0.431)
+    for (const y of [0.63, 3.34])
+      box(house, trim, side * 1.159, y, -2.018, 0.296, 0.343, 0.559)
   }
-  for (let i = 0; i < 4; i++) box(house, trim, 0, 0.072 + i * 0.143, -i * 0.23, 5.4 - 0.18 * i, 0.147, 2.83 - 0.16 * i)
+  for (let i = 0; i < 4; i++) {
+    const h = 0.072 + i * 0.143
+    box(house, trim, 0, h, -i * 0.23, 5.4 - 0.18 * i, 0.147, 2.83 - 0.16 * i)
+    box(house, trim, 0, h + 0.048, 1.42 - 0.31 * i, 5.48 - 0.18 * i, 0.049, 0.098)
+  }
   box(house, roof, 0, 1.82, -2.19, 2.16, 3.49, 0.33)
-  for (const s of [-1, 1]) {
-    box(house, trim, s * 0.53, 1.92, -2.013, 0.981, 2.82, 0.039)
-    for (const h of [1.16, 2.22, 3.02])
-      box(house, iron, s * 0.53, h, -1.975, 0.84, h === 1.16 ? 0.981 : h < 3 ? 0.923 : 0.41, 0.061)
-    ball(house, trim, s * 0.133, 1.76, -1.926, 0.052, 0.066, 0.066, 9)
-  }
-  box(house, trim, 0, 3.72, -1.153, 5.6, 0.45, 2.89)
-  const canopy = cylinder(house, roof, 0, 4.46, -1.31, 0.05, 1.37, 0.722, 4)
+  box(house, trim, 0, 3.711, -1.153, 5.59, 0.45, 2.89)
+  for (const [y, w] of [[3.552, 5.76], [3.828, 5.781], [3.941, 5.931]])
+    box(house, trim, 0, y, -1.12, w, 0.084, 3.011)
+  for (let i = -10; i <= 10; i++)
+    box(house, trim, i * 0.254, 3.716, 0.339, 0.098, 0.163, 0.138)
+  const canopy = cylinder(house, roof, 0, 4.5, -1.31, 0.04, 1.291, 0.719, 4)
   canopy.geometry.rotateY(PI / 4)
   canopy.scale.set(5.9, 1, 2.9)
+  const pediment = new T.Shape()
+  pediment.moveTo(-1.73, 0)
+  pediment.lineTo(1.73, 0)
+  pediment.lineTo(0, 1.12)
+  pediment.closePath()
+  mesh(house, new T.ExtrudeGeometry(pediment, { depth: 0.52, bevelEnabled: false }), trim,
+    0, 3.929, -0.156)
+  flat(house, badge, 0, 4.345, 0.404, 0.511, 0.671)
+  for (const side of [-1, 1]) {
+    box(house, trim, side * 0.865, 4.513, -0.122, 2.19, 0.168, 1.107).rotation.z = -side * 0.575
+    box(house, roof, side * 0.87, 4.603, -0.122, 2.253, 0.093, 1.203).rotation.z = -side * 0.575
+    for (let i = 0; i < 3; i++) {
+      const rack = group(house, side * (0.464 + i * 0.256), 4.203, 0.383)
+      box(rack, iron, 0, 0, 0, 0.084, 0.397 - i * 0.131, 0.038)
+    }
+    const height = side < 0 ? 3.426 : 4.819
+    flat(house, ivy, side * 4.37, height * 0.47, -1.048, 1.94, height).scale.x = side
+    for (let j = 0; j < 3; j++) {
+      const length = 1.92 + 4.2 * Math.sin((j + 2) * 76.3 + side) ** 2
+      const vine = flat(house, ivy, side * (6.719 + 2.389 * j), length * 0.48, -3.524, 2.14, length)
+      vine.scale.x = j % 2 === 0 ? side : -side
+    }
+  }
   dressStone(house, stone)
   combine(house)
   const fence = group(world, 0, 0, -5.77)
