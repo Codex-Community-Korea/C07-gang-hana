@@ -5,7 +5,7 @@ import { hall } from '../scenes/station/hall'
 import { room } from '../engine/geometry/kit'
 import { carriage } from '../scenes/journey/carriage'
 import { manor, prepareManor } from '../scenes/journey/manor'
-import { station } from './resolution'
+import { prepareStation } from '../scenes/station/platform'
 
 const { smoothstep } = MathUtils
 export function prepareCorridor() {
@@ -30,6 +30,7 @@ export function journey(ctx, modal, enterCorridor) {
     voice = 0,
     speechTime = 0,
     scene = enterCorridor ? enterCorridor() : corridor(hall)
+  const platform = prepareStation()
   function enter(next, create) {
     scene.dispose()
     scene = create()
@@ -83,7 +84,8 @@ export function journey(ctx, modal, enterCorridor) {
     let cover = 0
     if (stage === 'corridor') {
       cover = Math.max(1 - smoothstep(elapsed, 0, 0.54), smoothstep(scene.exit, 0.88, 1.41))
-      if (scene.exit > 1.48) enter('platform', station)
+      platform.advance()
+      if (scene.exit > 1.48) enter('platform', platform.take)
     } else if (stage === 'platform') {
       cover = 1 - smoothstep(elapsed, 0, 0.38)
     } else if (stage === 'greeting') {

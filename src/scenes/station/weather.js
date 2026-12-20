@@ -1,31 +1,33 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
-import { canvas, flat, PI } from '../../engine/geometry/kit'
+import { canvas, flat, PI, tune } from '../../engine/geometry/kit'
 
 function grain() {
-  return canvas(512, 512, (c) => {
-    c.fillStyle = '#808080'
-    c.fillRect(0, 0, 512, 512)
-    const tile = document.createElement('canvas')
-    for (let n = 6; n <= 512; n *= 3) {
-      tile.width = tile.height = n + 2
-      const brush = tile.getContext('2d')
-      const noise = brush.createImageData(n + 2, n + 2)
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          const value = Math.random() * 255
-          noise.data.set([value, value, value, 255], 4 * ((n + 2) * (y + 1) + x + 1))
-        }
+  const buffer = document.createElement('canvas')
+  buffer.width = buffer.height = 512
+  const c = buffer.getContext('2d', { willReadFrequently: true })
+  c.fillStyle = '#808080'
+  c.fillRect(0, 0, 512, 512)
+  const tile = document.createElement('canvas')
+  for (let n = 6; n <= 512; n *= 3) {
+    tile.width = tile.height = n + 2
+    const brush = tile.getContext('2d')
+    const noise = brush.createImageData(n + 2, n + 2)
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const value = Math.random() * 255
+        noise.data.set([value, value, value, 255], 4 * ((n + 2) * (y + 1) + x + 1))
       }
-      brush.putImageData(noise, 0, 0)
-      for (const edge of [0, n + 1]) {
-        brush.drawImage(tile, edge ? 1 : n, 1, 1, n, edge, 1, 1, n)
-        brush.drawImage(tile, 0, edge ? 1 : n, n + 2, 1, 0, edge, n + 2, 1)
-      }
-      c.globalAlpha = 0.35 - Math.log(n) * 0.03
-      c.drawImage(tile, 1, 1, n, n, 0, 0, 512, 512)
     }
-  })
+    brush.putImageData(noise, 0, 0)
+    for (const edge of [0, n + 1]) {
+      brush.drawImage(tile, edge ? 1 : n, 1, 1, n, edge, 1, 1, n)
+      brush.drawImage(tile, 0, edge ? 1 : n, n + 2, 1, 0, edge, n + 2, 1)
+    }
+    c.globalAlpha = 0.35 - Math.log(n) * 0.03
+    c.drawImage(tile, 1, 1, n, n, 0, 0, 512, 512)
+  }
+  return tune(new T.CanvasTexture(buffer))
 }
 
 export function stoneFloor(scene, noise = grain()) {
@@ -78,9 +80,11 @@ export function stoneFloor(scene, noise = grain()) {
   })
   flat(scene, floor, -0.5, 0, -14, 8, 80).rotation.x = -PI / 2
 }
-export function weather(scene) {
+export function* weather(scene) {
   const noise = grain()
+  yield
   stoneFloor(scene, noise)
+  yield
   const shader = {
     ...Reflector.ReflectorShader,
     uniforms: { ...Reflector.ReflectorShader.uniforms, rain: { value: null } },
@@ -119,19 +123,20 @@ export function weather(scene) {
   film.position.set(-0.5, 0.002, -14)
   scene.add(film)
   const mist = canvas(256, 256, (c) => {
-    const gradient = c.createRadialGradient(128, 128, 0, 128, 128, 128)
-    gradient.addColorStop(0, '#fff')
-    gradient.addColorStop(0.46, '#f1f9ff9a')
-    gradient.addColorStop(1, '#fff0')
-    c.fillStyle = gradient
-    c.fillRect(0, 0, 256, 256)
     const field = noise.image.getContext('2d').getImageData(0, 0, 512, 512)
-    const image = c.getImageData(0, 0, 256, 256)
+    const image = c.createImageData(256, 256)
     for (let y = 0; y < 256; y++)
       for (let x = 0; x < 256; x++) {
         const coarse = field.data[4 * (y * 512 + x)]
         const fine = field.data[4 * (((y * 5) % 512) * 512 + ((x * 5) % 512))]
-        image.data[4 * (y * 256 + x) + 3] *= 0.28 + 0.72 * T.MathUtils.smoothstep(coarse * 0.94 + fine * 0.06, 48, 193)
+        const radius = (x - 128) ** 2 + (y - 128) ** 2
+        const profile = 1 - T.MathUtils.smoothstep(Math.sqrt(radius), 0, 128)
+        const turbulence = 0.28 + 0.72 * T.MathUtils.smoothstep(coarse * 0.94 + fine * 0.06, 48, 193)
+        const offset = 4 * (y * 256 + x)
+        image.data[offset] = 239
+        image.data[offset + 1] = 246
+        image.data[offset + 2] = 255
+        image.data[offset + 3] = 255 * profile * turbulence
       }
     c.putImageData(image, 0, 0)
   })

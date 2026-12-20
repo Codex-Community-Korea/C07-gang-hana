@@ -109,7 +109,7 @@ function papers(parent, wool) {
   })
 }
 
-export function coachman(scene) {
+export function* coachman(scene) {
   const body = group(scene, -0.5, 0, -3.8)
   const wool = finish(tweed, '#415469'),
     band = finish(tweed, '#25282b'),
@@ -145,6 +145,7 @@ export function coachman(scene) {
     0.014,
   )
   for (const s of [-1, 1]) {
+    yield
     const leg = group(body, s * 0.103, 0, s * 0.044)
     leg.rotation.y = s * 0.185
     garment(
@@ -253,6 +254,7 @@ export function coachman(scene) {
     ],
     0.005,
   )
+  yield
   const lapel = band.clone()
   lapel.side = T.DoubleSide
   for (const s of [-1, 1]) {
@@ -373,9 +375,12 @@ export function coachman(scene) {
       0.004,
     )
   }
+  yield
   combine(chest)
   combine(arms)
-  const face = portrait(chest, wool, band, gold)
+  yield
+  const face = yield* portrait(chest, wool, band, gold)
+  yield
   papers(arms, wool)
   return {
     body,

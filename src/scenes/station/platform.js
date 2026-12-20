@@ -1,22 +1,45 @@
 import * as T from 'three'
 import { contact } from '../../engine/geometry/kit'
 import { lighting } from './lighting'
-import { hall } from './hall'
+import { buildHall } from './hall'
 import { weather } from './weather'
 import { travellers } from './travellers'
 import { coachman } from './coachman'
 
 const { clamp, smoothstep } = T.MathUtils
 export function station() {
+  return prepareStation().take()
+}
+
+export function prepareStation() {
+  const pending = buildStation()
+  let stage
+  function advance() {
+    if (!stage?.done) stage = pending.next()
+  }
+  function take() {
+    while (!stage?.done) advance()
+    const result = stage.value
+    stage.value = null
+    return result
+  }
+  return { advance, take }
+}
+
+function* buildStation() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(55, 1, 0.035, 92)
   scene.background = new T.Color('#d5e3e9')
   scene.fog = new T.FogExp2('#c2ced4', 0.046)
   const releaseLighting = lighting(scene)
-  const air = weather(scene)
-  hall(scene)
-  const passengers = travellers(scene)
-  const driver = coachman(scene)
+  yield
+  const air = yield* weather(scene)
+  yield
+  yield* buildHall(scene)
+  yield
+  const passengers = yield* travellers(scene)
+  yield
+  const driver = yield* coachman(scene)
   const eye = new T.Vector3(1.2, 1.61, 4.95),
     mark = driver.body.position
   const aim = new T.Raycaster(),
