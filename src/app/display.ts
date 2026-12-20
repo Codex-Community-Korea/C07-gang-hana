@@ -11,6 +11,7 @@ export function unavailable(message: string) {
   info.textContent = message
   const retry = document.querySelector<HTMLButtonElement>('#start')!
   retry.removeAttribute('style')
+  retry.hidden = false
   retry.before(info)
   retry.textContent = '다시 시작'
   retry.disabled = false

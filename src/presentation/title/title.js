@@ -1,63 +1,149 @@
 import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
+import { folioAudio } from '../folio/sound'
 import { leaf, frontispiece, heading, option } from './print'
+import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
 import './title.css'
 
-export function titleScreen(renderer, img) {
+export function titleScreen(renderer, img, prefs) {
   const splash = document.getElementById('splash')
   const start = document.getElementById('start')
   const full = document.getElementById('fullStart')
-  const left = leaf(img, true), base = leaf(img, false), right = paint(W, H)
+  const { base, settings } = preferencesPage(img, prefs, !full.hidden)
+  full.hidden = true
+  const audio = folioAudio(prefs.muted, () => {})
+  const left = leaf(img, true), home = leaf(img, false), right = paint(W, H)
   frontispiece(left)
-  heading(base)
+  heading(home)
   const desk = makeScene(renderer, img, left, right)
-  const { scene, camera, book, pose, back, dispose } = desk
+  const { scene, camera, book, pose, fold, back, dispose } = desk
   const lighting = evening(desk)
   const events = new AbortController()
-  const listen = (node, name, fn) => node.addEventListener(name, fn, { signal: events.signal })
-  const rows = [[start, 403], [full, 486]]
+  const listen = (node, name, fn, capture = false) =>
+    node.addEventListener(name, fn, { signal: events.signal, capture })
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const smooth = T.MathUtils.smoothstep
+  let dirty = true, page = 0, target = 0, last = 0, focusAfterTurn = false
+
+  function button(label) {
+    const el = document.createElement('button')
+    el.textContent = label
+    splash.append(el)
+    return el
+  }
   start.textContent = '게임 시작'
+  const menu = [{ el: start, y: 399 }, { el: button('설정'), y: 480 }]
+  const options = settings.map(row => ({ ...row, el: button(row.label) }))
+  options.push({ el: button('돌아가기'), y: 503 })
+  const controls = [...menu, ...options]
+  const current = () => target ? options : menu
   splash.classList.add('desk')
-  let dirty = true
+
   function print() {
-    right.drawImage(base.canvas, 0, 0, W, H)
-    for (const [button, y] of rows) {
-      if (!button.hidden)
-        option(right, button.textContent, y, button.matches(':hover,:focus-visible'), button === start ? 33 : 22)
+    right.drawImage((target ? base : home).canvas, 0, 0, W, H)
+    for (const row of current()) {
+      const hot = page === target && row.el.matches(':hover,:focus-visible')
+      if (row.change) {
+        setting(right, row, hot)
+        row.el.setAttribute('aria-label', row.label + ' ' + row.value())
+      } else option(right, row.el.textContent, row.y, hot, target ? 24 : 33)
     }
     back.redraw()
     dirty = true
   }
-  for (const [button] of rows)
-    for (const event of ['pointerenter','pointerleave','focus','blur']) listen(button, event, print)
+  function reveal() {
+    for (const row of controls) row.el.hidden = !current().includes(row)
+    if (focusAfterTurn) current()[target ? 0 : 1].el.focus({preventScroll:true})
+    print()
+  }
+  function turn(to, keyboard) {
+    if (page !== target || target === to) return
+    focusAfterTurn = keyboard
+    for (const { el } of controls) el.hidden = true
+    if (to) fold.use(right.canvas, left.canvas)
+    target = to
+    if (to) print()
+    audio.foley('turn')
+  }
+  function change(row, direction) {
+    row.change(direction)
+    audio.mute(prefs.muted)
+    audio.foley('tick')
+    print()
+  }
+  listen(menu[1].el, 'click', e => turn(1, !e.detail))
+  listen(options.at(-1).el, 'click', e => turn(0, !e.detail))
+  for (const row of controls) {
+    if (row.change) listen(row.el, 'click', e =>
+      change(row, e.detail && e.clientX < row.el.getBoundingClientRect().left + row.el.offsetWidth*.67 ? -1 : 1))
+    for (const event of ['pointerenter','pointerleave','focus','blur'])
+      listen(row.el, event, () => { if (page === target) print() })
+  }
   listen(window, 'resize', () => { dirty = true })
-  print()
+  listen(window, 'keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || splash.hidden || !splash.classList.contains('desk')) return
+    const key = e.code
+    if (!['Enter','Space','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(key)) return
+    e.stopImmediatePropagation()
+    if (key === 'Tab') return
+    e.preventDefault()
+    if (page !== target || e.repeat) return
+    const rows = current(), i = rows.findIndex(row => row.el === document.activeElement)
+    const row = rows[Math.max(0,i)]
+    if (key === 'Escape') return turn(0,true)
+    if (key === 'Enter' || key === 'Space') return row.el.click()
+    const step = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (row.change) {
+        row.el.focus()
+        change(row,step)
+      } else turn(+(step === 1),true)
+    } else rows[(i + step + rows.length) % rows.length].el.focus()
+  }, true)
+  reveal()
 
-  function align(button, y) {
+  function align(el, y) {
     const pt = (x, offset) => new T.Vector3(x, H/2-y+offset, 14).applyMatrix4(book.matrixWorld).project(camera)
-    const a = pt(76, 33), b = pt(W-76, -33)
-    Object.assign(button.style, {
+    const a = pt(63, 34), b = pt(W-63, -34)
+    Object.assign(el.style, {
       left: (1+a.x)*50 + '%', top: (1-a.y)*50 + '%',
       width: (b.x-a.x)*50 + '%', height: (a.y-b.y)*50 + '%',
     })
   }
-  function draw(now) {
-    if (!lighting(now, dirty)) return
-    dirty = false
-    const aspect = innerWidth / innerHeight
-    pose(1, 0, aspect)
-    camera.fov = 31
+  function frame(aspect) {
     const portrait = aspect < 1.03
-    const height = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
-    const d = height / (2*Math.tan(camera.fov*Math.PI/360))
-    const x = portrait ? 251 : 0
-    camera.position.set(x+70, -d*0.53, d*0.848)
-    camera.lookAt(x, 67, -14)
+    const far = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
+    const f = smooth(page,.32,1)
+    const lift = Math.sin(page*Math.PI)
+    const height = T.MathUtils.lerp(far, Math.max(706,596/aspect),f) + 105*lift
+    const d = height / (2*Math.tan(31*Math.PI/360))
+    const x = T.MathUtils.lerp(portrait ? 251 : 0, 254, f)
+    camera.fov = 31
+    camera.position.set(x+70+92*f+91*lift, -d*(.53-.32*f+.14*lift), d*(.848+.115*f))
+    camera.lookAt(x, 67-49*f+67*lift, -14)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    for (const [button,y] of rows) align(button,y)
+  }
+  function draw(now) {
+    const moving = page !== target
+    if (!lighting(now, dirty || moving)) return
+    const dt = Math.min(.064, (now-last)/1000)
+    last = now
+    if (moving) {
+      const step = reduced.matches ? 1 : dt / 1.05
+      page = target ? Math.min(1, page+step) : Math.max(0, page-step)
+      if (target === page) reveal()
+    }
+    if (dirty || moving) {
+      const aspect = innerWidth / innerHeight
+      pose(1, smooth(page,0,.8), aspect)
+      desk.lights.key.shadow.needsUpdate = true
+      frame(aspect)
+      if (page === target) for (const { el, y } of current()) align(el,y)
+      dirty = false
+    }
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)
@@ -68,8 +154,10 @@ export function titleScreen(renderer, img) {
     draw,
     dispose() {
       events.abort()
+      audio.dispose()
       splash.classList.remove('desk')
-      for (const [button] of rows) button.removeAttribute('style')
+      start.removeAttribute('style')
+      for (const { el } of controls) if (el !== start) el.remove()
       dispose()
     },
   }

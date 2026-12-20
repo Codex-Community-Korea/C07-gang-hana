@@ -74,7 +74,7 @@ async function begin() {
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
   const step = frameLoop(renderer, camera, world, game, travel, render)
-  let title = paperStock && titleScreen(renderer, paperStock)
+  let title = paperStock && titleScreen(renderer, paperStock, game.preferences)
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [
