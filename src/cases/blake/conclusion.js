@@ -62,3 +62,20 @@ export function judge(placement, seen, heard, progress) {
     witness: heard.has('B0'),
   }
 }
+
+export function findings({ motive, blood, knife, rose, witness }) {
+  const before = [
+    '로즈가 문을 열었을 때, 문에 밀린 안경에는 이미 피가 묻어 있었다. 그 전에 경과 단둘이 있던 사람은 마틴 베일뿐이었다.',
+  ]
+  if (blood) before.push('안경테로 튄 핏방울을 거슬러 올라가면, 서 있던 경의 가슴에 닿는다.')
+  if (knife) before.push('칼이 들어간 곳은 가슴 높이였다. 빠진 곳은 마루에서 겨우 한 뼘 위였다.')
+  const after = []
+  if (rose) after.push('로즈는 칼을 빼면 아버지가 다시 숨을 쉴 수 있으리라 믿었다.')
+  if (witness) after.push('집사가 문간에 다다랐을 때는 이미 로즈의 손에 칼이 들려 있었다.')
+  after.push(
+    motive
+      ? '로즈 명의의 수령증과 달리 구호금 800파운드는 마틴에게 갔다. 경은 이튿날 아침 그 횡령을 고발할 참이었다.'
+      : '마틴이 경을 살해한 동기는 끝내 밝혀지지 않았다.',
+  )
+  return { before, after }
+}

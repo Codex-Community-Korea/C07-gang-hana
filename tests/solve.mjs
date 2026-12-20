@@ -425,13 +425,20 @@ try {
   await fol('seal')
   await mode('replay')
   assert.equal((await read()).inquiry.outcome.motive, !core)
-  for (const t of lean ? [2.1, 7.5, 14.1] : [1.35, 4.4, 6.55, 7.65, 8.76, 10.7, 13.6, 16.8]) {
+  const times = lean ? [2.1, 7.5] : [1.35, 4.4, 6.55, 7.65, 8.76, 10.7]
+  if (!core) times.push(13.6, 16.8, 19.3)
+  for (const t of times) {
     await test((s) => window.audit().inquiry.sceneTime > s, t)
     if (t > 6.3) assert((await read()).inquiry.alignment < 0.0001, 'door/glasses mismatch')
     await shot('replay' + Math.floor(t))
     await key('Escape', 50)
   }
   await mode('closing')
+  const ending = await p.evaluate(
+    () => document.querySelector('[data-inquiry]').shadowRoot.getElementById('modal').textContent,
+  )
+  for (const detail of ['횡령', '한 뼘', '다시 숨', '문간', '핏방울'])
+    assert.equal(ending.includes(detail), !core, detail)
   await shot('closed')
   await key('Enter', 900)
   if (simulate) assert.equal(await lock(), 'scene')

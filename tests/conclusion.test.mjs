@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canConclude, collectCards, judge } from '../src/cases/blake/conclusion.js'
+import { canConclude, collectCards, judge, findings } from '../src/cases/blake/conclusion.js'
 
 const seen = new Set(['G', 'D'])
 const heard = new Set(['B1', 'M1'])
@@ -36,5 +36,16 @@ test('only supported accusations can be sealed', () => {
   for (const inference of ['b', 'c']) {
     const result = judge({ ...core, inference, first: 'F', second: 'B1', ...motive }, all, heard, 3)
     assert(result.motive && result.blood && result.knife)
+  }
+})
+
+test('the closing account only describes substantiated details', () => {
+  const details = { motive: '횡령', knife: '한 뼘', blood: '핏방울', rose: '다시 숨', witness: '문간' }
+  for (let mask = 0; mask < 32; mask++) {
+    const outcome = Object.fromEntries(Object.keys(details).map((key, i) => [key, !!(mask & (1 << i))]))
+    const { before, after } = findings(outcome)
+    const account = before.concat(after).join(' ')
+    for (const [key, word] of Object.entries(details)) assert.equal(account.includes(word), outcome[key])
+    assert.equal(account.includes('밝혀지지'), !outcome.motive)
   }
 })

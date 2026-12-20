@@ -1,3 +1,4 @@
+import { findings } from '../cases/blake/conclusion.js'
 import { createReport } from './report.js'
 import * as T from 'three'
 import css from './field.css?inline'
@@ -272,7 +273,7 @@ export function field(ctx) {
       '<div id="sceneText"><em>THE BLAKE AFFAIR　 /　 사건 재현</em><div class="caption"><strong></strong></div></div>'
     const line = modal.querySelector('strong')
     tray.tray.visible = false
-    const scene = reconstruction(study, snd)
+    const scene = reconstruction(study, snd, reportSheet.sealed, tray.drop)
     cleanup = () => {
       scene.dispose()
       tray.reset()
@@ -280,19 +281,18 @@ export function field(ctx) {
     update = (dt) => {
       sceneTime += dt
       show(line, scene.step(sceneTime))
-      if (sceneTime >= 18) conclusion()
+      if (sceneTime >= scene.duration) conclusion()
     }
   }
   function conclusion() {
     change('closing')
+    const { before, after } = findings(reportSheet.sealed)
+    const paragraphs = (items) => items.map((item) => '<p>' + item + '</p>').join('')
     modal.innerHTML = pages(
-      title('14 SEPTEMBER', '문이 열린 동안') +
-        (reportSheet.sealed.motive
-          ? '<p>블레이크 경은 이튿날 구호금 횡령을 고발할 참이었다. 로즈가 받았다고 꾸민 돈은 비서 마틴 베일에게 넘어갔다.</p>'
-          : '<p>마틴 베일이 블레이크 경을 살해한 동기는 밝혀지지 않았다.</p>') +
-        '<p>마틴은 경과 단둘이 남자 정면에서 가슴을 찔렀다. 칼날이 심장을 다쳤다. 안경테에는 그때 튄 피가 묻었다.</p>',
-      title('CASE CLOSED', '열린 문이 남긴 증거') +
-        '<p>로즈가 연 문이 피 묻은 안경을 밀었다. 로즈는 이미 쓰러져 있던 아버지에게서 칼을 뽑았다. 집사가 본 것은 그 직후였다.</p><hr><p>경찰은 마틴 베일을 체포했다. 로즈는 그날 저녁 풀려났다.</p><nav>' +
+      title('14 SEPTEMBER', '문이 열리기 전') + paragraphs(before),
+      title('CASE CLOSED', '사건 종결') +
+        paragraphs(after) +
+        '<hr><p>경찰은 마틴 베일을 체포했다. 로즈는 그날 저녁 풀려났다.</p><nav>' +
         btn('return', 'Enter　열차로 돌아가기', 'primary') +
         '</nav>',
     )

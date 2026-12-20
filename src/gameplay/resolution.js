@@ -152,7 +152,12 @@ function actor(parent, role, tone) {
     },
   }
 }
-export function reconstruction(study, snd) {
+export function reconstruction(study, snd, outcome, drop) {
+  const { knife, rose: heardRose, blood, witness, motive } = outcome
+  const withdrawal = knife || heardRose
+  const end = withdrawal ? 15 : 12
+  const desk = end + (witness ? 3 : 0)
+  const duration = desk + (motive ? 3.5 : 0)
   const { lens, props } = study,
     saved = lens.clone(),
     stage = group(study.study)
@@ -178,14 +183,15 @@ export function reconstruction(study, snd) {
   })
   let beat = 0
   const cues = [
-    [1.26, 'zip'],
+    knife && [1.26, 'zip'],
     [4.4, 'watch'],
     [5.59, 'door'],
-    [12.7, 'zip'],
-    [14.9, 'rise'],
-  ]
+    withdrawal && [12.7, 'zip'],
+    witness && [end, 'rise'],
+  ].filter(Boolean)
   snd.sound('memory')
-  function step(t) {
+  function step(time) {
+    const t = !withdrawal && witness && time >= end ? time + 3 : time
     const fallTime = Math.min(0.659, t * 0.117),
       slide = e(t, 6.3, 9.7)
     const q = slide > 0 ? 0.68 + slide * 0.32 : fallTime
@@ -201,7 +207,14 @@ export function reconstruction(study, snd) {
     trace.geometry.setDrawRange(0, Math.round(64 * slide) * 36)
     spot.position.copy(props.glasses.position)
     spot.position.y = 0.006
-    props.stains.visible = slide > 0
+    props.stains.visible = blood && slide > 0
+    drop.visible = blood && t > 1.3 && t < 2.07
+    if (drop.visible) {
+      const contact = props.glasses.localToWorld(point.set(0.0001, 0.001, -0.031))
+      drop.position.set(1.965, 1.314, 0.56).lerp(contact, e(t, 1.3, 1.94))
+      drop.scale.setScalar(0.0072)
+    }
+    props.knife.visible = knife || (heardRose && t > 11.98) || (witness && t >= 15)
     props.poseDoor(props.firstContact * e(t, 5.44, 6.3) + (1 - props.firstContact) * slide)
     bladeAt(props.knife, Math.min(fallTime, 0.6) + 0.4 * draw)
     props.knife.updateMatrixWorld()
@@ -210,12 +223,15 @@ export function reconstruction(study, snd) {
     blake.body.rotation.z = PI * 0.5 * turn
     blake.head.rotation.z = -0.18 * turn
     const catchFrame = e(t, 1.37, 1.92) * (1 - e(t, 2.06, 2.72))
-    const hand = new V(1.96 - 1.14 * turn, 0.816 - 0.69 * turn, 0.21).lerp(new V(2.37, 1.58, 0.505), catchFrame)
+    const hand = new V(1.96 - 1.14 * turn, 0.816 - 0.69 * turn, 0.21).lerp(
+      new V(2.37, 1.58, 0.505),
+      catchFrame,
+    )
     blake.pose(hand, new V(1.83 - 1.016 * turn, 0.84 - 0.724 * turn, 0.901))
     martin.body.position.set(2.505 - exit * 3.91, 0, 0.55 - 1.15 * e(t, 4.52, 5.89))
     martin.body.rotation.y = PI - 0.78 * e(t, 3.9, 5.7) + 0.78 * e(t, 5.7, 7) - 2.81 * e(t, 9, 10.56)
     martin.pose(
-      t < 3.21
+      knife && t < 3.21
         ? handle.clone().lerp(new V(2.42, 0.82, 0.785), e(t, 2, 3.21))
         : t > 13.8
           ? new V(-0.786, 1.21, -0.26)
@@ -228,14 +244,24 @@ export function reconstruction(study, snd) {
     rose.body.scale.y = 1 - 0.358 * bend
     rose.chest.rotation.z = -0.89 * bend
     rose.head.rotation.z = -0.328 * bend
-    rose.pose(t > 11.77 ? handle : null, t > 11.77 ? new V(0.35, 0.232, 0.705) : null)
-    butler.body.visible = t > 14
+    rose.pose(props.knife.visible && t > 11.77 ? handle : null, t > 11.77 ? new V(0.35, 0.232, 0.705) : null)
+    butler.body.visible = witness && t > 14
     butler.body.position.set(4.32 - 0.776 * e(t, 14, 16), 0, 0.37)
     butler.body.rotation.y = PI
     butler.pose()
     brassLight.intensity = 0
     let fov
-    if (t < 4.78) {
+    if (motive && time >= desk) {
+      const pan = e(time - desk, 0, 3.5)
+      lens.position.set(-1.65, 1.48, -0.59 - 0.2 * pan)
+      point.set(-2.18, 0.83, -0.62 - 0.16 * pan)
+      fov = 49
+    } else if (!knife && t < 4.78) {
+      const g = props.glasses.position
+      point.copy(g)
+      lens.position.set(g.x - 0.22, g.y + 0.14, g.z + 0.59)
+      fov = 34
+    } else if (t < 4.78) {
       const fallView = e(t, 1.96, 4.33)
       lens.position.set(2.123 - 0.348 * fallView, 1.465 + 0.242 * fallView, 1.782 - 0.031 * fallView)
       point.set(2.076 - 0.275 * fallView, 1.276 - 0.936 * fallView, 0.51)
@@ -272,19 +298,18 @@ export function reconstruction(study, snd) {
     lens.aspect = innerWidth / innerHeight
     lens.fov = Math.min(99, fov * Math.max(1, 1.51 / lens.aspect))
     lens.updateProjectionMatrix()
-    return t < 2.4
-      ? '경과 단둘이 남은 마틴이 가슴을 찔렀다.'
-      : t < 5.48
-        ? '피가 튄 안경이 문 안쪽에 떨어졌다.'
-        : t < 9.58
-          ? '뒤늦게 로즈가 문을 열었다. 황동판이 안경을 밀었다.'
-          : t < 12.41
-            ? '경은 이미 러그에 쓰러져 있었다.'
-            : t < 15
-              ? '로즈가 아버지를 살리려고 칼을 뽑았다.'
-              : '집사가 문턱에서 본 것은 칼을 든 로즈였다.'
+    if (motive && time >= desk) return '수령증에는 로즈의 이름이, 은행 전표에는 마틴의 이름이 있었다.'
+    if (t < 2.4) return knife ? '마틴이 서 있던 경의 가슴을 찔렀다.' : '경과 단둘이 있던 마틴의 안경이다.'
+    if (t < 5.48)
+      return blood ? '경의 가슴에서 튄 피가 안경테에 닿았다.' : '피 묻은 안경이 문 안쪽에 떨어졌다.'
+    if (t < 9.58) return '로즈가 문을 열자 황동판이 안경을 밀었다.'
+    if (t < 12.41) return '경은 이미 양탄자에 쓰러져 있었다.'
+    if (t < 15)
+      return heardRose ? '로즈는 아버지를 살리려고 칼을 뽑았다.' : '칼이 빠진 높이는 마루에서 한 뼘이었다.'
+    return '집사가 문턱에서 본 것은 칼을 든 로즈였다.'
   }
   return {
+    duration,
     step,
     dispose() {
       shadows.forEach((o) => (o.visible = true))
@@ -473,7 +498,8 @@ export function station() {
     halo.position.set(-1.88, 3.086, z + 0.11)
     halo.scale.setScalar(1.49)
     roof.add(halo)
-    for (let j = 0; j < 4; j++) box(roof, wood, -2.46, 0.647 + j * 0.129, z + 0.218, 0.053, 0.116, 0.647, 0.011)
+    for (let j = 0; j < 4; j++)
+      box(roof, wood, -2.46, 0.647 + j * 0.129, z + 0.218, 0.053, 0.116, 0.647, 0.011)
     flat(roof, shade, -2.192, 0.007, z + 0.211, 1.93, 1.5).rotation.x = -PI / 2
     for (let j = 0; j < 5; j++) box(roof, wood, -2.21, 0.477, z + 0.108 * j, 0.64, 0.058, 0.093, 0.009)
     for (const x of [-2.469, -1.992])
