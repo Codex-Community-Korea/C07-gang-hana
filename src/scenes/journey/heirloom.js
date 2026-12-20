@@ -240,15 +240,21 @@ function pressboard() {
       c.fillStyle = g
       c.fillRect(x - r, y - r, r * 2, r * 2)
     }
-    c.globalCompositeOperation = 'destination-out'
-    c.fillStyle = '#fff'
     c.beginPath()
     c.moveTo(268, 400)
     c.bezierCurveTo(342, 298, 561, 218, 600, 76)
     c.lineTo(600, 400)
+    c.lineWidth = 11
+    c.strokeStyle = '#70432266'
+    c.stroke()
+    c.lineWidth = 7
+    c.strokeStyle = '#ffedbc'
+    c.stroke()
+    c.globalCompositeOperation = 'destination-out'
+    c.fillStyle = '#fff'
     c.fill()
   })
-  return material('#fff4e5', { map, alphaTest: 0.4, roughness: 0.83 })
+  return material('#fff4e5', { map, alphaTest: 0.4, roughness: 0.83, side: T.DoubleSide })
 }
 
 function mount(base, palette) {
@@ -264,7 +270,8 @@ function mount(base, palette) {
     [0.039, gold, 0.004, 0.011],
   ])
     trim(p, m, 0, 0, 0.438 - inset, 0.302 - inset, t, z)
-  const board = flat(p, pressboard(), 0, 0, 0.013, 0.399, 0.268)
+  const board = flat(p, pressboard(), -0.1995, 0, 0.013, 0.399, 0.268)
+  board.geometry.translate(0.1995, 0, 0)
   for (const s of [-1, 1]) {
     for (const v of [-1, 1]) {
       const x = s * 0.208,
@@ -289,7 +296,7 @@ function photograph(scene, url, width) {
   map.anisotropy = 8
   const height = width * 0.679
   const border = material('#f3dfb9', { roughness: 0.61 })
-  box(print, border, 0, 0, 0, width, height, 0.0012, 0.0006, 1)
+  box(print, border, 0, 0, 0, width, height, 0.0012, 0.0006, 1).castShadow = false
   const photo = new T.MeshBasicMaterial({ map, color: '#fff1df', toneMapped: false })
   flat(print, photo, 0, width * 0.004, 0.00067, width * 0.944, width * 0.609)
   return { print, map, width, height }
