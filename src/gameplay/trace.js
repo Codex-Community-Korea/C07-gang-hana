@@ -114,13 +114,8 @@ export function knifeStand(study) {
       c.font = 'bold 24px Georgia'
       c.fillText('FILED', 142, 881)
     })
-    const file = group(tray, -0.122, 0.017, 0)
+    const file = group(tray, -0.122, 0.01584, 0)
     file.rotation.y = 0.061
-    const paper = new T.MeshStandardMaterial({ color: '#b59574', roughness: 0.95 })
-    for (let i = 0; i < 3; i++) {
-      const page = box(file, paper, i * 0.001, -0.00128 + 0.00044 * i, -0.002, 0.222, 0.00041, 0.302)
-      page.rotation.y = -0.076 + i * 0.024
-    }
     const front = new T.MeshStandardMaterial({
       map: sheet,
       roughness: 0.89,
@@ -142,8 +137,8 @@ export function knifeStand(study) {
         [-0.076, 0.0008, -0.124],
         [-0.076, 0.0008, -0.153],
         [-0.082, 0, -0.156],
-        [-0.09, -0.001, -0.153],
-        [-0.09, -0.001, -0.135],
+        [-0.09, -0.00022, -0.153],
+        [-0.09, -0.00022, -0.135],
       ],
       0.00073,
       false,
