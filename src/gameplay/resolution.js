@@ -3,8 +3,6 @@ import {
   group,
   ball,
   lathe,
-  box,
-  cylinder,
   ring,
   wire,
   PI,
@@ -108,14 +106,37 @@ function actor(parent, role, tone, faces) {
   }
   if (rose) ball(face, dark, 0, 5, -102, 56, 58, 48)
   const arms = [-1, 1].map((s) => {
-    const shoulder = new V(0, 0.529, 0.212 * s),
-      palm = ball(chest, light, 0, 0, 0, 0.053, 0.072, 0.042)
-    const segment = (mat, r) => cylinder(chest, mat, 0, 0, 0, r, 1, r * 0.78)
-    const arm = segment(coat, 0.082),
-      sleeve = segment(coat, 0.067),
-      cuff = segment(light, 0.054)
-    ball(chest, coat, ...shoulder.toArray(), 0.094, 0.089, 0.093)
-    const elbow = ball(chest, coat, 0, 0, 0, 0.066)
+    const shoulder = new V(0, 0.523, (rose ? 0.176 : 0.202) * s)
+    const arm = lathe(chest, coat, 0, 0, 0, [
+      [0.003, -0.675], [0.049, -0.61], [0.064, -0.51], [0.068, -0.44],
+      [0.064, -0.405], [0.071, -0.37], [0.069, -0.306], [0.08, 0.045],
+      [0.084, 0.326], [0.079, 0.466], [0.066, 0.575], [0.039, 0.65], [0, 0.674],
+    ], 22)
+    const sleeve = lathe(chest, coat, 0, 0, 0, [
+      [0.039, -0.511], [0.056, -0.51], [0.058, -0.484], [0.055, -0.441],
+      [0.058, -0.141], [0.068, 0.198], [0.064, 0.29], [0.07, 0.34],
+      [0.065, 0.382], [0.067, 0.443], [0.064, 0.537], [0.051, 0.636], [0, 0.71],
+    ], 22)
+    const cuff = lathe(chest, light, 0, 0, 0, [
+      [0.028, -0.4], [0.034, -0.28], [0.036, 0.14], [0.047, 0.15],
+      [0.048, 0.46], [0.045, 0.59], [0.032, 0.59],
+    ], 18)
+    const hand = group(chest)
+    const grip = group(hand)
+    const size = rose ? 0.88 : 1
+    grip.scale.setScalar(size)
+    ball(grip, light, 0, 0, 0, 0.042, 0.056, 0.024, 14)
+    ball(grip, light, 0.033, 0.004, -0.016 * s, 0.016, 0.039, 0.014, 12).rotation.x = s * 0.5
+    const fingers = group(grip, 0, -0.031, 0)
+    for (let i = 0; i < 4; i++) {
+      const x = 0.028 - i * 0.018
+      const length = [0.064, 0.072, 0.065, 0.052][i]
+      const finger = group(fingers, x, 0, 0)
+      finger.rotation.z = x * 2.7
+      ball(finger, light, 0, -length * 0.24, -s * 0.006, 0.01, length * 0.42, 0.011, 9).rotation.x = s * 0.34
+      ball(finger, light, 0, -length * 0.77, -s * 0.023, 0.009, length * 0.35, 0.009, 9).rotation.x = s * 0.68
+    }
+    const mid = new V()
     function join(m, a, b) {
       const dir = b.clone().sub(a)
       m.scale.y = dir.length() + 0.013
@@ -127,14 +148,17 @@ function actor(parent, role, tone, faces) {
       const d = end.clone().sub(shoulder),
         length = d.length()
       const bend = new V(-0.65, -1, s * 0.61).projectOnPlane(d).normalize()
-      const mid = elbow.position
-        .lerpVectors(shoulder, end, 0.5)
+      if (master) bend.lerp(new V(-0.18, 0, s).projectOnPlane(d).normalize(), e(body.rotation.z, 0.76, 1.5))
+      mid.lerpVectors(shoulder, end, 0.5)
         .addScaledVector(bend, Math.sqrt(Math.max(0, 0.106 - length * length * 0.25)))
-      const wrist = mid.clone().lerp(end, 0.812)
+      const wrist = mid.clone().lerp(end, 0.76)
       join(arm, mid, shoulder)
       join(sleeve, wrist, mid)
       join(cuff, end, wrist)
-      palm.position.copy(end)
+      hand.position.copy(end)
+      hand.quaternion.copy(cuff.quaternion)
+      grip.rotation.y = s * (master ? 0.45 : 0.12)
+      fingers.rotation.x = s * (point && !master ? 1.54 : 0.18)
     }
   })
   return {
