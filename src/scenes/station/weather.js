@@ -32,15 +32,20 @@ function grain() {
 
 export function stoneFloor(scene, noise = grain()) {
   const paving = canvas(1024, 1024, (c) => {
-    c.fillStyle = '#1a1b1c'
+    c.fillStyle = '#292625'
     c.fillRect(0, 0, 1024, 1024)
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 8; x++) {
-        const shade = Math.random() * 16 + 54
+        const shade = Math.random() * 14 + 69
         for (const d of [0, -1024]) {
           c.beginPath()
-          c.roundRect(x * 128 + (y % 2) * 64 + d + 1, y * 64 + 1, 126, 62, 3)
-          c.fillStyle = 'rgb(' + [shade, shade + 2, shade + 4] + ')'
+          c.roundRect(x * 128 + (y % 2) * 64 + d + 1.1, y * 64 + 1.1, 125.8, 61.8, 2)
+          const bevel = c.createLinearGradient(0, y * 64, 0, y * 64 + 64)
+          for (const [t, v] of [[0, 29], [0.06, 1], [0.91, 0], [1, -24]]) {
+            const a = shade + v
+            bevel.addColorStop(t, 'rgb(' + [a + 6, a + 4, a + 2] + ')')
+          }
+          c.fillStyle = bevel
           c.fill()
           c.strokeStyle = '#807d79'
           c.lineWidth = 0.7
@@ -49,12 +54,12 @@ export function stoneFloor(scene, noise = grain()) {
       }
     }
     c.globalCompositeOperation = 'overlay'
-    c.globalAlpha = 0.14
+    c.globalAlpha = 0.22
     for (let i = 0; i < 2; i++) c.drawImage(noise.image, 0, 0, 1024, 1024)
     c.globalAlpha = 0.22
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) c.drawImage(noise.image, x * 256, y * 256, 256, 256)
   })
-  paving.repeat.set(2, 20)
+  paving.repeat.set(1.5, 15)
   const edge = canvas(256, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 256, 0)
     for (const [t, color] of [
@@ -74,7 +79,7 @@ export function stoneFloor(scene, noise = grain()) {
     map: paving,
     aoMap: edge,
     bumpMap: paving,
-    bumpScale: 0.019,
+    bumpScale: 0.013,
     roughness: 0.83,
     metalness: 0.08,
   })
@@ -97,13 +102,15 @@ export function* weather(scene) {
       varying vec2 floorUV;
       void main(){
         vec2 grit = vec2(texture2D(rain, floorUV*3.).r,texture2D(rain, floorUV*5.).r) - .23;
-        float pool = smoothstep(.15,.315,texture2D(rain, floorUV*.7).r);
-        vec2 offset = grit * mix(.135,.018,pool);
+        float edge = smoothstep(1.29,1.95,floorUV.x);
+        float wet = texture2D(rain, floorUV*.48).r + .18*grit.x;
+        float pool = smoothstep(.219,.338,wet + .079*edge);
+        vec2 offset = grit * mix(.084,.009,pool);
         vec2 uv = vUv.xy/vUv.w + offset * vec2(.37,1.);
         vec2 d = vec2(.0015,.004) * (1.1-pool);
         vec3 light = (texture2D(tDiffuse,uv + d).rgb + texture2D(tDiffuse,uv - d).rgb
                     + texture2D(tDiffuse,uv + vec2(d.x,-d.y)).rgb + texture2D(tDiffuse,uv - vec2(d.x,-d.y)).rgb)*.25;
-        gl_FragColor = vec4(light*vec3(.56,.66,.72), .055+.49*pool);
+        gl_FragColor = vec4(light*vec3(.61,.68,.73), .027+(.235+.098*edge)*pool);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -140,6 +147,7 @@ export function* weather(scene) {
       }
     c.putImageData(image, 0, 0)
   })
+  scene.fog.color.set('#8c9499')
   const clouds = []
   for (let i = 0; i < 32; i++) {
     const m = new T.SpriteMaterial({ map: mist, depthWrite: false, transparent: true, fog: false })
@@ -150,7 +158,7 @@ export function* weather(scene) {
   return {
     step(t, camera) {
       const clear = T.MathUtils.smoothstep(t, 0.05, 1.2)
-      scene.fog.density = 0.059 + (1 - clear) ** 3 * 4
+      scene.fog.density = 0.037 + (1 - clear) ** 3 * 1.9
       clouds.forEach((sprite, i) => {
         const phase = (i * 0.371 + t * (0.09 + 0.03 * Math.cos(i))) % 1
         if (i < 7) {
@@ -159,9 +167,9 @@ export function* weather(scene) {
           sprite.visible = clear < 1
           sprite.scale.set(5, 4, 1)
         } else {
-          sprite.position.set(3.22 - phase * 1.86, 0.03 + phase * 1.08, 8 - (i - 7) * 1.2 + phase * 1.6)
-          sprite.material.opacity = (0.15 + 0.22 * Math.cos(i) ** 2) * Math.sin(PI * phase)
-          sprite.scale.set(2 + phase * 4, 1 + phase * 2, 1)
+          sprite.position.set(3.26 - phase * 1.33, 0.03 + phase * 0.94, 8 - (i - 7) * 1.2 + phase * 1.6)
+          sprite.material.opacity = (0.084 + 0.136 * Math.cos(i) ** 2) * Math.sin(PI * phase)
+          sprite.scale.set(1.4 + phase * 3.21, 0.62 + phase * 1.37, 1)
         }
         sprite.material.rotation = t * 0.08 + i
       })
