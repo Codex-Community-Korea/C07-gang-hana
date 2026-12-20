@@ -23,7 +23,7 @@ import { createLightAtlas } from '../../engine/render/atlas'
 export function memory() {
   const study = new T.Scene()
   const lens = new T.PerspectiveCamera(48, 16 / 9, 0.05, 27)
-  const entrance = new V(3.055, 1.548, 0.827),
+  const entrance = new V(2.78, 1.548, 0.94),
     aim = new V(-0.68, 0.48, -0.851)
   lens.fov = 66
   lens.position.copy(entrance)
@@ -200,7 +200,7 @@ export function memory() {
     lens.aspect = aspect
     lens.fov = Math.min(91, 66 * Math.max(1, 1.59 / aspect))
     const u = 1 - Math.exp(-time * 0.521)
-    lens.position.copy(entrance).addScaledVector(new V(-0.39, -0.038, 0.144), u)
+    lens.position.copy(entrance).addScaledVector(new V(-0.115, -0.038, 0.031), u)
     lens.lookAt(aim)
     lens.updateProjectionMatrix()
   }

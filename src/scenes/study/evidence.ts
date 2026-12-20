@@ -579,6 +579,7 @@ export function evidence(study: T.Scene) {
       })
       return bounds
     }
+    const angle = door.rotation.y
     const swept = local(door)
     const rim = local(glasses)
     const gap = -0.029 - (offset + rim.max.x)
@@ -592,7 +593,8 @@ export function evidence(study: T.Scene) {
       wood = Math.min(wood, q.setFromObject(glasses, true).min.x - 2.18)
       feet = Math.min(feet, q.setFromObject(door, true).min.x - 1.93)
     }
-    poseDoor(1)
+    door.rotation.y = angle
+    door.updateMatrixWorld()
     poseGlasses(1)
     const entry = point(start)
     const traceGap = low - bounds.min.y

@@ -24,7 +24,7 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
   const [speaker, hint] = panel.children
   const [portrait, words] = speaker.children
   let index = -1, age = 0, waiting = false, look = 0, asked = false, elapsed = 0
-  let listening = false, returned = false
+  let listening = false
   function think(cue) {
     narrator.say(cue, 0, true, { subtitle: thoughts[cue], muted: snd.muted || !voiceUrl(cue) })
   }
@@ -53,6 +53,7 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
     panel.hidden = speaker.hidden && hint.hidden
   }
   const lesson = {
+    revealed: false,
     owner: false,
     inscribed: false,
     get guided() { return !this.owner || !heard.has('M1') },
@@ -60,10 +61,11 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
     get introducedTime() { return waiting || traced.size > 0 },
     get opening() { return index >= 0 && index < exchange.length },
     get turning() { return index === exchange.length && look < 1 },
-    get seeking() { return !this.inscribed && !this.opening && !this.turning },
+    get seeking() { return this.revealed && !this.inscribed && !this.turning },
     get phase() {
       if (this.opening) return 'dialogue'
       if (this.turning) return 'pan'
+      if (!this.revealed) return 'door'
       if (!this.inscribed) return 'glasses'
       if (!this.owner) return 'link'
       if (this.guided) return 'question'
@@ -72,6 +74,14 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
     },
     enter() {
       if (index < 0) advance()
+    },
+    reveal() {
+      this.revealed = true
+      origin.copy(lens)
+      look = 0
+    },
+    aim(out) {
+      return this.revealed ? props.glasses.getWorldPosition(out) : props.door.localToWorld(out.set(0.067, 1.085, 1.05))
     },
     ask() {
       if (!asked) {
@@ -98,12 +108,13 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
         return guide('')
       }
       if (this.turning) {
-        look = Math.min(1, look + dt * 0.58)
+        look = Math.min(1, look + dt * 0.83)
         const u = MathUtils.smoothstep(look, 0, 1)
-        lens.position.copy(origin.position).lerp(point.set(2.07, 1.19, -0.98), u)
-        lens.position.x -= 0.53 * Math.sin(Math.PI * u)
-        lens.lookAt(props.glasses.getWorldPosition(point))
+        lens.position.copy(origin.position)
+        lens.lookAt(this.aim(point))
         lens.quaternion.slerp(origin.quaternion, 1 - u)
+        lens.aspect = innerWidth / innerHeight
+        lens.updateProjectionMatrix()
         lens.updateMatrixWorld()
         if (look === 1) walk.align()
         return guide('')
@@ -115,17 +126,12 @@ export function chapter(panel, study, narrator, snd, heard, traced) {
         } else return guide('안경 뒤집기　 F')
       }
       if (mode) return guide(mode === 'G' && !this.owner ? '수첩　 N' : '')
-      if (this.seeking) return guide('금테 안경 조사　 E')
+      if (!this.revealed) return guide('문 닫기　 클릭 또는 E')
+      if (this.seeking) return guide('금테 안경　 클릭 또는 E')
       if (!this.owner) return guide('수첩　 N')
       if (this.guided) {
         this.ask()
         return guide('마틴 베일 심문　 I')
-      }
-      if (!returned && !time.active) {
-        lens.copy(origin)
-        lens.updateMatrixWorld()
-        walk.align()
-        returned = true
       }
       if (time.active) {
         waiting = true

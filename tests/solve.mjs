@@ -130,9 +130,14 @@ try {
   await wait(450)
   await shot('welcome')
   for (let i = 0; i < 3; i++) await key('e', 420)
+  await intro('door')
+  await shot('handle')
+  if (simulate) await key('e')
+  else await p.mouse.click(width / 2, height / 2)
   await intro('glasses')
   await shot('glasses')
-  await key('e')
+  if (simulate) await key('e')
+  else await p.mouse.click(width / 2, height / 2)
   await mode('G')
   await key('f', 620)
   await intro('link')
@@ -184,7 +189,7 @@ try {
     await p.keyboard.down('w')
     await wait(560)
     await p.keyboard.up('w')
-    assert(Math.abs(before[1] - (await pose())[1]) > 0.12)
+    assert(Math.hypot(...(await pose()).slice(1, 4).map((v, i) => v - before[i + 1])) > 0.12)
     await p.evaluate(() =>
       document.dispatchEvent(new MouseEvent('mousemove', { movementX: 57, movementY: -34 })),
     )
@@ -192,6 +197,11 @@ try {
     assert(Math.abs(before[5] - (await pose())[5]) > 0.04)
   }
   if (!simulate && !lean && !core) {
+    await p.mouse.move(width * 0.8, height * 0.68)
+    await p.mouse.down()
+    await p.mouse.move(width * 0.8 - 585, height * 0.68 - 110, { steps: 12 })
+    await p.mouse.up()
+    await wait(320)
     const targets = (await read()).inquiry.targets
     await p.mouse.click(...targets.medical)
     await mode('medical')

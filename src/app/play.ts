@@ -155,7 +155,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       }
       if (
         !inquiry.busy &&
-        !lesson.guided &&
+        (!lesson.guided || lesson.seeking) &&
         !folio &&
         !meeting &&
         !paused &&
@@ -1271,7 +1271,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     px = a
     py = b
     if (walk.active || state === 'station') {
-      if (drag && (state === 'station' || !lesson.guided)) {
+      if (drag && (state === 'station' || !lesson.guided || lesson.seeking)) {
         if (Math.hypot(px - sx, py - sy) > 4) moved = true
         const stage = state === 'station' ? inquiry.platform : walk
         stage.look(dx * preferences.sensitivity, dy * preferences.sensitivity)
@@ -1613,6 +1613,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       walk.active,
       !id && state === 'room' && el('leaf').hidden,
     )
+    if (studyItem?.id === 'G') el('turn')?.classList.toggle('guided', lesson.seeking)
     if (reminder.textContent && (paused || meeting || inquiry.solved || openingFolio)) reminder.textContent = ''
     const exploring = (state === 'room' && !id || walk.active && !lesson.guided) &&
       !paused && !folio && !meeting && !openingFolio && !inquiry.busy && !inquiry.solved &&
@@ -1651,7 +1652,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       if (walk.active) {
         const { position } = obj.study.lens
         const { x, z } = position
-        if (!lesson.guided && !folio && !openingFolio && !meeting && !inquiry.busy && !inquiry.time.assist)
+        if ((!lesson.guided || lesson.seeking) && !folio && !openingFolio && !meeting && !inquiry.busy && !inquiry.time.assist)
           walk.move(keys, dt, cam.aspect)
         snd.journey('study', dt, position.x !== x || position.z !== z)
       }

@@ -396,6 +396,11 @@ export function field(ctx) {
     }
     return found
   }
+  function revealGlasses() {
+    destination = 0
+    snd.sound('door')
+    lesson.reveal()
+  }
   function pick(x, y) {
     if (route) return route.act(x, y)
     if (time.active) {
@@ -406,6 +411,10 @@ export function field(ctx) {
     if (lesson.opening) return lesson.next()
     if (lesson.turning) return
     const item = target(x, y)
+    if (lesson.phase === 'door') {
+      if (item === handle) revealGlasses()
+      return
+    }
     if (lesson.guided && item?.[0] !== 'G') return
     if (item === personal.drawer) {
       personal.toggle()
@@ -419,6 +428,10 @@ export function field(ctx) {
     if (active && lesson.guided && k !== 'KeyP') {
       if (lesson.opening || lesson.turning) {
         if (['KeyE', 'Enter', 'Space'].includes(k)) lesson.next()
+        return true
+      }
+      if (lesson.phase === 'door') {
+        if (k === 'KeyE') revealGlasses()
         return true
       }
       if (k === 'KeyQ' || /^Digit[2-6]$/.test(k)) return true
@@ -511,6 +524,16 @@ export function field(ctx) {
     if (active) {
       const pointed = target()
       const item = lesson.guided && pointed?.[0] !== 'G' ? null : pointed
+      if (lesson.phase === 'door' || lesson.seeking) {
+        lesson.aim(v).project(lens)
+        const x = (v.x + 1) * innerWidth / 2
+        const y = (1 - v.y) * innerHeight / 2
+        focusObject.current = lesson.revealed ? props.glasses : props.handle
+        const label = lesson.revealed ? '금테 안경' : '문손잡이'
+        pointLabel(hit, v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 ? label : '', x, y)
+        show(objective, '')
+        return
+      }
       focusObject.current = item ? marks[item[0]] : null
       pointLabel(hit, item ? item[1] : '', ...ctx.aim())
       show(objective, '')

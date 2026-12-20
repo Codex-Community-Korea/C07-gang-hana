@@ -685,3 +685,18 @@ small,
 }
 
 #back kbd,#close kbd,#return kbd {font-family:MuseumKey,serif;font-size:.87em}
+
+#actions button.guided {
+  color: #ffda87;
+  filter: drop-shadow(0 0 5px #c7832a);
+  outline: 1px solid #edbe70;
+  outline-offset: 4px;
+  animation: cueGlow 1.4s ease-in-out infinite alternate;
+}
+@keyframes cueGlow {
+  from { outline-color: #edbe7044; }
+  to { outline-color: #ffda87; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #actions button.guided { animation: none; }
+}

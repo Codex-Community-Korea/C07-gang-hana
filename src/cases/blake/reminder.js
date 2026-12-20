@@ -1,4 +1,5 @@
 export function recallClue({ phase, seen, heard, traced, progress, selected, rewinding, report }) {
+  if (phase === 'door') return '열린 문 뒤가 잘 안 보이는군. 문을 닫아 보자.'
   if (phase === 'glasses') return '문 뒤에서 반짝이던 걸 살펴보자.'
   if (phase === 'link') return '안경다리에 새겨진 이름을 수첩의 인물 기록과 대조해 보자.'
   if (phase === 'question') return '안경을 언제 떨어뜨렸는지 주인에게 물어봐야겠다.'
