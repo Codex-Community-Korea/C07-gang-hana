@@ -4,6 +4,7 @@ import { corridor } from '../scenes/journey/corridor'
 import { hall } from '../scenes/station/hall'
 import { room } from '../engine/geometry/kit'
 import { carriage } from '../scenes/journey/carriage'
+import { manor } from '../scenes/journey/manor'
 import { station } from './resolution'
 
 const { smoothstep } = MathUtils
@@ -47,10 +48,13 @@ export function journey(ctx, modal, enterCorridor) {
     if (stage === 'platform') return aimed ? '마부' : ''
     return typeof aimed === 'string' ? aimed : ''
   }
+  function aim() {
+    return (ctx.freeLook() && scene.pointer) || ctx.aim()
+  }
   function act(x, y) {
     if (x === undefined) {
-      ;[x, y] = ctx.aim()
-      if (!target(x, y)) [x, y] = [innerWidth / 2, innerHeight / 2]
+      ;[x, y] = aim()
+      if (!ctx.freeLook() && !target(x, y)) [x, y] = [innerWidth / 2, innerHeight / 2]
     }
     if (!target(x, y)) return
     if (stage === 'corridor') {
@@ -91,12 +95,23 @@ export function journey(ctx, modal, enterCorridor) {
       if (elapsed > 8.16) enter('carriage', carriage)
     } else if (stage === 'carriage') {
       cover = 1 - smoothstep(elapsed, 0, 0.94)
+      cover = Math.max(cover, smoothstep(elapsed, 10.55, 11.52))
+      if (elapsed > 11.6) {
+        keys.clear()
+        enter('manor', () => manor({ sound, say }))
+      }
+    } else if (stage === 'manor') {
+      cover = 1 - smoothstep(elapsed, 0, 0.85)
     }
     fade.style.opacity = String(cover)
     const amount = stage === 'platform' ? smoothstep(elapsed, 0.84, 1.78) * (1 - smoothstep(elapsed, 2.72, 4.6)) : 0
     title.style.opacity = String(amount)
     title.style.letterSpacing = 0.23 + 0.1 * smoothstep(elapsed, 0.92, 4.9) + 'em'
-    const [x, y] = ctx.aim()
+    const [x, y] = aim()
+    if (ctx.freeLook()) {
+      sight.style.left = x + 'px'
+      sight.style.top = y + 'px'
+    }
     const label = target(x, y)
     pointLabel(hit, label, x, y)
     sight.hidden = !ctx.freeLook() || amount > 0.2 || stage === 'greeting' || stage === 'carriage'
