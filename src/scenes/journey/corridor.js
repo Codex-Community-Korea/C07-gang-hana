@@ -228,6 +228,16 @@ export function corridor(hall) {
   step(0, 0, new Set())
   return {
     ...room,
+    outside(train) {
+      const position = flank.position.clone()
+      flank.position.x -= 1.585
+      flank.position.z -= 0.595
+      train.add(flank)
+      return () => {
+        flank.position.copy(position)
+        scene.add(flank)
+      }
+    },
     step,
     look(dx, dy) {
       if (!exit) {

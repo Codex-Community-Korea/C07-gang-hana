@@ -2,10 +2,20 @@ import { MathUtils } from 'three'
 import { pointLabel } from '../presentation/commands'
 import { corridor } from '../scenes/journey/corridor'
 import { hall } from '../scenes/station/hall'
+import { room } from '../engine/geometry/kit'
 import { station } from './resolution'
 
 const { smoothstep } = MathUtils
-export function journey(ctx, modal) {
+export function prepareCorridor() {
+  const ready = corridor(hall)
+  const restore = ready.outside(room)
+  return () => {
+    restore()
+    return ready
+  }
+}
+
+export function journey(ctx, modal, enterCorridor) {
   const { snd, keys, narrator } = ctx
   const sound = (id) => snd.sound(id)
   modal.innerHTML =
@@ -16,7 +26,7 @@ export function journey(ctx, modal) {
     walking = false,
     voice = 0,
     speechTime = 0,
-    scene = corridor(hall)
+    scene = enterCorridor ? enterCorridor() : corridor(hall)
   function enter(next, create) {
     scene.dispose()
     scene = create()

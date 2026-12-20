@@ -12,7 +12,7 @@ import { temporal } from './time'
 import { folioAudio } from '../presentation/folio/sound'
 import { text, exhibits } from '../cases/blake/proof'
 import { reconstruction } from './resolution'
-import { journey } from './journey'
+import { prepareCorridor, journey } from './journey'
 import journeyStyle from './journey.css?inline'
 const { smoothstep, clamp } = T.MathUtils
 const btn = (id, label, cls = '') =>
@@ -318,13 +318,14 @@ export function field(ctx) {
         '</nav>',
     )
   }
-  let route
+  let route, enterCorridor
   function arrive() {
     arrived = true
     mode = host.dataset.inquiry = 'arrival'
     hud.hidden = true
     ctx.land()
-    route = journey(ctx, modal)
+    route = journey(ctx, modal, enterCorridor)
+    enterCorridor = null
     route.step(0, true)
   }
   const ray = new T.Raycaster()
@@ -418,6 +419,7 @@ export function field(ctx) {
     if (solved && room && !arrived && k === 'KeyE') {
       if (!ctx.letterRead()) ctx.readLetter()
       else if (phase === 'return') {
+        enterCorridor = prepareCorridor()
         ctx.bag()
         phase = 'bag'
       } else if (phase === 'bag') {
