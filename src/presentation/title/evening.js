@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'
+import { archive } from './archive'
 import { telephone } from './telephone'
 import { typewriter } from './typewriter'
 import { writingDesk } from './table'
@@ -117,6 +118,7 @@ export function evening(desk) {
   readingLamp(desk, metal)
   typewriter(desk, metal)
   telephone(desk, metal)
+  archive(desk, metal)
   const fly = moth(scene)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let last = -Infinity
