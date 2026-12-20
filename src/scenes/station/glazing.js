@@ -7,7 +7,7 @@ function light(c, x, y, r, color, power) {
   g.addColorStop(1, '#f4994300')
   c.fillStyle = g
   c.globalAlpha = power
-  c.fillRect(0, 0, 512, 512)
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height)
 }
 
 function drape(c, width, reverse) {
@@ -42,61 +42,57 @@ function drape(c, width, reverse) {
   c.restore()
 }
 
-function lobby(c, variation) {
-  const rng = Math.random
-  c.fillStyle = '#493126'
-  c.fillRect(0, 0, 512, 512)
-  const x = variation === 0 ? 255 : variation === 1 ? 155 : 336
-  light(c, x, 220, 376, '#ffc986', 1)
-  c.fillStyle = '#543622'
-  c.fillRect(0, 340, 512, 172)
-  for (let i = 0; i < 12; i++) {
-    c.fillStyle = '#855637'
-    c.fillRect(i * 48, 348, 6, 164)
-  }
-  c.fillStyle = '#261c15'
-  c.fillRect(0, 338, 512, 13)
-  c.fillRect(x - 3, 0, 6, 209)
-  c.beginPath()
-  c.ellipse(x, 208, 58, 23, 0, 0, PI * 2)
-  c.fill()
-  c.fillStyle = '#ffde94'
-  c.beginPath()
-  c.arc(x, 221, 27, 0, PI)
-  c.fill()
-  light(c, x, 232, 174, '#ffeb9f', 0.9)
-  if (variation !== 0) {
-    c.save()
-    c.translate(variation === 2 ? 180 : 317, 279)
-    c.fillStyle = '#190e0b'
-    c.beginPath()
-    c.ellipse(0, 7, 39, 49, -0.1, 0, 2 * PI)
-    c.fill()
-    c.fillRect(-22, 48, 47, 28)
-    c.beginPath()
-    c.moveTo(-101, 258)
-    c.bezierCurveTo(-117, 87, -66, 59, -20, 58)
-    c.bezierCurveTo(83, 62, 77, 174, 79, 256)
-    c.fill()
-    if (variation === 2) {
-      c.fillRect(-43, -86, 87, 59)
-      c.fillRect(-67, -35, 144, 12)
-    } else {
-      c.beginPath()
-      c.arc(-31, 19, 29, 0, 2 * PI)
-      c.fill()
+function lobby() {
+  const wall = canvas(768, 512, (c) => {
+    c.fillStyle = '#644333'
+    c.fillRect(0, 0, 768, 512)
+    for (let x = 0; x < 768; x += 12) {
+      c.fillStyle = '#e4b67214'
+      c.fillRect(x, 0, 4, 512)
     }
-    c.restore()
-  }
-  c.fillStyle = '#2e2119'
-  c.fillRect(0, 392, 512, 120)
-  c.filter = 'blur(13px)'
-  c.drawImage(c.canvas, 0, 0)
-  c.filter = 'none'
-  for (let i = 0; i < 510; i++) {
-    c.fillStyle = 'rgba(255,214,160,' + rng() * 0.094 + ')'
-    c.fillRect(rng() * 512, 0, rng() * 3, 512)
-  }
+    for (const x of [204, 550]) light(c, x, 146, 286, '#f4aa51', 0.84)
+    c.globalAlpha = 1
+    c.fillStyle = '#311f15'
+    c.fillRect(0, 333, 768, 179)
+    c.fillStyle = '#a87b52'
+    c.fillRect(0, 333, 768, 6)
+    c.globalCompositeOperation = 'overlay'
+    c.filter = 'grayscale(1)'
+    c.globalAlpha = 0.42
+    c.drawImage(wear.image, 0, 0, 768, 512)
+  })
+  const lead = canvas(512, 240, (c) => {
+    c.fillStyle = '#544a36'
+    c.fillRect(0, 0, 512, 240)
+    for (let j = 0; j < 5; j++) {
+      for (let i = -1; i < 9; i++) {
+        c.fillStyle = (i + j) % 5 === 0 ? '#734729' : j % 2 ? '#817555' : '#4b5040'
+        const x = i * 64 + (j % 2) * 32
+        c.beginPath()
+        c.moveTo(x, j * 60)
+        c.lineTo(x + 32, j * 60 - 60)
+        c.lineTo(x + 64, j * 60)
+        c.lineTo(x + 32, j * 60 + 60)
+        c.closePath()
+        c.fill()
+        c.lineWidth = 3
+        c.strokeStyle = '#2c2118'
+        c.stroke()
+      }
+    }
+    c.globalCompositeOperation = 'overlay'
+    c.filter = 'grayscale(1)'
+    c.globalAlpha = 0.46
+    c.drawImage(wear.image, 0, 0, 512, 240)
+  })
+  const clear = new T.MeshStandardMaterial({
+    color: '#887b63', transparent: true, depthWrite: false, opacity: 0.19, roughness: 0.43,
+  })
+  return [
+    new T.MeshBasicMaterial({ map: wall, color: '#af907a' }),
+    new T.MeshStandardMaterial({ map: lead, emissiveMap: lead, emissive: '#ffd59f', emissiveIntensity: 0.42 }),
+    clear,
+  ]
 }
 
 function seat(c) {
@@ -148,6 +144,7 @@ function seat(c) {
 }
 
 export function glazing(coach) {
+  if (!coach) return lobby()
   const rain = canvas(512, 512, (c) => {
     c.fillStyle = '#6b6b6b'
     c.fillRect(0, 0, 512, 512)
@@ -164,7 +161,7 @@ export function glazing(coach) {
   rain.colorSpace = T.NoColorSpace
   return [0, 1, 2].map((i) => {
     const panes = canvas(512, 512, (c) => {
-      if (coach) {
+      {
         c.fillStyle = '#171718'
         c.fillRect(0, 0, 512, 512)
         c.fillStyle = '#655240'
@@ -178,7 +175,7 @@ export function glazing(coach) {
         seat(c)
         drape(c, i === 2 ? 318 : 136, false)
         drape(c, i === 1 ? 224 : 156, true)
-      } else lobby(c, i)
+      }
       c.globalCompositeOperation = 'source-over'
       c.globalAlpha = 0.09
       c.drawImage(wear.image, 0, 0, 512, 512)
@@ -199,10 +196,10 @@ export function glazing(coach) {
       color: 0x574236,
       emissiveMap: panes,
       emissive: 0xffdeae,
-      emissiveIntensity: coach ? 0.65 : 1.38,
+      emissiveIntensity: 0.65,
       bumpMap: rain,
       bumpScale: 0.016,
-      roughness: coach ? 0.51 : 0.69,
+      roughness: 0.51,
       roughnessMap: rain,
       metalness: 0.21,
     })

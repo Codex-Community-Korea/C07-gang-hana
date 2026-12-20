@@ -272,9 +272,17 @@ export function* buildHall(scene, withTrain = true) {
   yield
   const wall = group(bay, -4.49, 0, 3)
   wall.rotation.y = PI / 2
-  box(wall, stone, 0, 2.26, -0.134, 6, 4.52, 0.26)
+  box(wall, stone, 0, 0.56, -0.134, 6, 1.12, 0.26)
+  box(wall, stone, 0, 3.864, -0.134, 6, 1.313, 0.26)
+  box(wall, wood, 0, 0.039, -1.148, 6, 0.08, 2.295)
+  box(wall, wood, 0, 3.342, -1.148, 6, 0.121, 2.295)
+  for (const s of [-1, 1]) {
+    box(wall, stone, s * 2.76, 2.132, -0.134, 0.48, 2.231, 0.26)
+    box(wall, oak, s * 2.922, 1.664, -1.144, 0.155, 3.328, 2.292)
+  }
+  flat(wall, panes[0], 0, 1.672, -2.196, 6, 3.344)
   for (const h of [0.18, 0.9, 3.32, 3.94, 4.28]) box(wall, limestone, 0, h, 0.04, 6, 0.14, 0.23)
-  for (const x of [-2.53, -1.65, -0.82, 0, 0.82, 1.65, 2.53]) {
+  for (const x of [-2.53, -1.65, -0.82, 0.82, 1.65, 2.53]) {
     box(wall, wood, x, 1.86, 0.05, 0.21, 2.8, 0.26)
     box(wall, oak, x, 1.92, 0.19, 0.083, 2.68, 0.042)
   }
@@ -284,10 +292,12 @@ export function* buildHall(scene, withTrain = true) {
     box(wall, wood, x, 0.639, 0.19, 1.62, 0.97, 0.12)
     box(wall, oak, x, 0.64, 0.257, 1.43, 0.75, 0.043)
     box(wall, wood, x, 0.64, 0.285, 1.28, 0.59, 0.023)
-    flat(wall, panes[1 + Math.sign(x)], x, 2.15, 0.114, 1.53, 2.17)
+    flat(wall, panes[1], x, 2.788, 0.114, 1.53, 0.771)
+    if (!x) continue
+    flat(wall, panes[2], x, 1.774, 0.114, 1.53, 1.264)
     for (const s of [-1, 1]) box(wall, wood, x + s * 0.25, 2.14, 0.154, 0.04, 2.28, 0.096)
   }
-  for (const h of [1.1, 1.26, 2.41, 3.14]) box(wall, wood, 0, h, 0.177, 4.97, 0.078, 0.145)
+  for (const h of [1.1, 2.41, 3.14]) box(wall, wood, 0, h, 0.177, 4.97, 0.078, 0.145)
   box(wall, oak, 0, 1.1, 0.29, 5.1, 0.093, 0.51)
   const bench = group(scene, -3.6, 0, 4)
   bench.rotation.y = PI / 2
