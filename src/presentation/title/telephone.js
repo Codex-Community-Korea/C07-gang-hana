@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { group, box, mesh, batch, contactShadow, mat } from '../folio/bindery'
+import { group, box, mesh, batch, mat } from '../folio/bindery'
 import { paint, tex, text, ellipse } from '../folio/materials'
-import { turned, tube, barrel, rim } from './workshop'
+import { turned, tube, barrel, footprint, rim } from './workshop'
 
 function dial(body, {gold, bronze, black, rubber}) {
   const disc = group(body,0,-62,125)
@@ -76,8 +76,7 @@ export function telephone({scene}, metal) {
   const {bronze,black,enamel} = metal
   const body=group(scene,702,661,-72)
   body.rotation.z=-.28
-  contactShadow(body,0,0,1,402,336,28,.9)
-  contactShadow(body,60,-35,1,384,301,63,.62)
+  footprint(body,402,336)
   box(body,404,338,31,black,0,0,18,14)
   box(body,396,330,6,bronze,0,0,34,3)
   const shell=new T.BoxGeometry(369,306,154,1,1,1)

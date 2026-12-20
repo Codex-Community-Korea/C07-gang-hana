@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { batch, box, contactShadow, group, mat, mesh, plane } from '../folio/bindery'
+import { batch, box, group, mat, mesh, plane } from '../folio/bindery'
 import { paint, paper, tex, text, line } from '../folio/materials'
-import { barrel, rim, tube } from './workshop'
+import { barrel, footprint, rim, tube } from './workshop'
 
 function keys(body, {gold, bronze, black, nickel}) {
   const bank = group(body,0,-148,66)
@@ -71,8 +71,7 @@ export function typewriter({scene,materials}, metal) {
   const {gold,bronze,black,enamel,rubber,nickel} = metal
   const body = group(scene,6,755,-72)
   body.rotation.z = .048
-  contactShadow(body,12,-9,1,684,546,49,.91)
-  contactShadow(body,57,-40,1,646,541,86,.55)
+  footprint(body,674,559)
   box(body,678,562,40,black,0,0,27,14)
   box(body,679,560,6,bronze,0,0,31,3)
   box(body,641,294,160,enamel,0,126,127,21)
