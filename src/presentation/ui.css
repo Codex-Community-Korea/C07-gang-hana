@@ -329,7 +329,7 @@ kbd {
   color: #753c24;
   margin: 0;
   font:
-    1em 'EB Garamond',
+    1em FolioKR,
     serif;
 }
 #readingVoice {
@@ -346,7 +346,7 @@ kbd {
   transition: opacity 0.32s;
 }
 body {
-  font-family: 'EB Garamond', FolioKR, serif;
+  font-family: FolioKR, 'EB Garamond', serif;
   word-break: keep-all;
 }
 h1 {
@@ -512,7 +512,7 @@ small,
   margin: 0;
   color: #e6c292;
   font:
-    0.94em 'EB Garamond',
+    0.94em FolioKR,
     serif;
 }
 #actions {
