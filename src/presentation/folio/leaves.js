@@ -1,3 +1,4 @@
+import { cameo, cord, flourish, scrap, strokeAction, tack } from './stationery'
 import { paint, paper, landscape, fit, text, line, ellipse, wash, rng } from './materials'
 import { witnesses } from '../../cases/blake/witnesses.js'
 import { sketch, panorama } from './journey'
@@ -63,24 +64,6 @@ export function seal(c, x, y, words, caption = 'E.  HAWTHORNE', r = 40) {
 export function stockPage(img, left, seed) {
   const c = paint(W, H, 3)
   paper(c, img, W, H, seed, true)
-  const rand = rng(seed)
-  c.save()
-  for (let i = 0; i < 60; i++) {
-    c.globalAlpha = 0.042
-    text(
-      c,
-      i % 2
-        ? 'a letter was laid upon his desk, or perhaps the familiar book'
-        : 'an account of the evening.   the testimony of the witnesses',
-      rand() * 130,
-      rand() * H,
-      9,
-      weak,
-      'left',
-      'Caslon',
-    )
-  }
-  c.restore()
   const g = c.createLinearGradient(left ? W : 0, 0, left ? W - 70 : 70, 0)
   ;[
     [0, '#3212019c'],
@@ -143,15 +126,8 @@ export function index(c, template, s) {
   rule(c, 103)
   const rand = rng(50)
   for (let k = 0; k < 14; k++) line(c, 45, 129 + k * 30, 464, 129 + k * 30, '#74522726', 0.75)
-  script(c, 'at the threshold', 59, 315, 23)
-  script(c, 'Study', 418, 483, 22, 'right')
   for (let x of [74, 370]) ellipse(c, x, 211, 35 + 6 * rand(), 21, '#74241775', 1, -0.48)
-  if (!s.count) {
-    ornament(c, 57, 535, 0.72)
-    text(c, '서재 문이 열렸을 때, 누가 안에 있었지?', 80, 541, 17, weak)
-  }
   footing(c, 18)
-  label(c, 'FIELD NOTES', 41, 593, 13, 'left', weak, 1.55)
 }
 function art(c, img, id) {
   c.save()
@@ -166,30 +142,29 @@ function art(c, img, id) {
     ellipse(c, 344, 232, 20, 14, '#882f218c', 1.6, -0.5)
     line(c, 356, 219, 397, 152, '#782f2078', 0.85)
     script(c, 'thread', 397, 145, 19, 'center', red)
-  } else if (id === 'M') {
-    c.translate(253, 226)
-    c.rotate(0.03)
-    c.globalCompositeOperation = 'multiply'
-    c.drawImage(img.M, -89, -116, 170, 255)
-    script(c, 'M. Vale', 76, 85, 26)
-    c.restore()
   } else {
-    c.translate(255, 221)
-    c.rotate(-0.025)
-    c.shadowColor = '#3c210997'
-    c.shadowBlur = 16
-    c.shadowOffsetY = 7
-    c.fillStyle = '#fff1cd'
-    c.fillRect(-161, -95, 322, 190)
-    c.shadowColor = 'transparent'
-    landscape(c, img[id], -154, -88, 308, 175)
+    const person = id === 'M' || id === 'B'
+    c.translate(254, 228)
+    c.rotate(person ? 0.037 : -0.033)
+    if (person) {
+      c.translate(-123, -101)
+      scrap(c, img, 166, 212, 18, false, '#fff1cd')
+      cameo(c, img, id, 7, 7, 152, 189)
+      tack(c, 122, 5, true)
+      script(c, id === 'M' ? 'M. Vale' : 'The Butler', 180, 163, 25)
+    } else {
+      c.translate(-171, -97)
+      scrap(c, img, 342, 198, 9, false, '#fff1cd')
+      landscape(c, img[id], 7, 7, 328, 182)
+      tack(c, 302, 4, true)
+    }
     c.restore()
   }
 }
 function section(c, a, b) {
   label(c, a, 51, 48, 14, 'left', red, 2.4)
   label(c, b, 464, 48, 14, 'right', weak, 1.4)
-  rule(c, 62)
+  flourish(c, 254, 63, 208)
 }
 function para(c, lines, y, s = 18, x = 52, dy = 30) {
   for (const [i, t] of lines.entries()) text(c, t, x, y + i * dy, s, ink)
@@ -211,20 +186,7 @@ export function detail(c, img, template, s, hot, action) {
     b = s.target,
     rule0 = s.rule
   const button = (id, words, x, y, w, highlight = true) => {
-    const on = id === hot
-    const color = on ? '#571508' : red
-    if (highlight || on) {
-      c.fillStyle = on ? '#4a1810' : '#712619'
-      c.fillRect(x, y, w, 38)
-      c.lineWidth = 0.8
-      c.strokeStyle = '#eac385'
-      c.strokeRect(x + 3, y + 3, w - 6, 32)
-    } else {
-      c.lineWidth = 0.85
-      c.strokeStyle = color
-      c.strokeRect(x, y, w, 38)
-    }
-    text(c, words, x + w / 2, y + 25, 16, highlight || on ? '#fff3cb' : color, 'center')
+    strokeAction(c, words, x, y, w, id === hot, highlight)
     action(id, x, y, w, 38)
   }
   const note = (msg, y = 477) => text(c, msg, 258, y, 15, red, 'center')
@@ -232,7 +194,7 @@ export function detail(c, img, template, s, hot, action) {
   if (s.selected) {
     mark(c, 'clear', action, 41, 571, 115, 35, hot === 'clear')
     text(c, '×   연결 풀기', 45, 594, 15, red)
-  } else label(c, 'OBSERVATIONS', 41, 593, 12, 'left', weak)
+  }
   if (!b) {
     if (s.missing(a)) {
       section(c, 'THE VESPER GAZETTE', '14  SEPT.')
@@ -244,7 +206,6 @@ export function detail(c, img, template, s, hot, action) {
       c.restore()
       para(c, ['집사가 달려왔을 때 로즈는 아버지 곁에', '무릎을 꿇고 칼을 쥐고 있었다.'], 346, 17)
       text(c, '집사가 도착하기 전에는 무슨 일이 있었을까?', 52, 435, 16, red)
-      text(c, '서재 밖에서 한 사람씩 만날 수 있다.', 52, 526, 15, weak)
       button('hall', '복도로 가기', 336, 500, 124)
       return
     }
@@ -252,11 +213,8 @@ export function detail(c, img, template, s, hot, action) {
       section(c, 'OBSERVATION', 'Nº  01')
       title(c, '금테 안경', 50, 105, 28)
       art(c, img, 'G')
-      script(c, 'Found behind the door.', 257, 345, 25, 'center')
       para(c, R.G.lines, 389)
-      rule(c, 475)
-      ornament(c, 65, 516, 0.87)
-      text(c, '안경을 다시 움직인 건 뭘까?', 90, 522, 18, red)
+      flourish(c, 254, 500, 112)
       return
     }
     const derived = a.toLowerCase() === a
@@ -265,12 +223,10 @@ export function detail(c, img, template, s, hot, action) {
     text(c, o.label, 461, 100, 15, weak, 'right')
     if (!derived) {
       art(c, img, a)
-      para(c, o.lines, 381, 17)
-      if (!witness && s.seen) button('trace', '↶   다시 되감기', 52, 502, 144, false)
-      if (witness && !s.muted)
-        button('voice', s.speaking ? '■   재생 중지' : '▷   진술 듣기', 52, 502, 135, false)
-      if (s.selected) text(c, '대조할 기록에 실을 걸자.', 462, 527, 16, red, 'right')
-      else button('pick', '다른 단서와 연결', 296, 502, 165)
+      para(c, o.lines, 375, 18)
+      if (!witness && s.seen) button('trace', '↶   되감기', 52, 502, 144, false)
+      if (witness && !s.muted) button('voice', s.speaking ? '■   정지' : '▷   듣기', 52, 502, 135, false)
+      if (!s.selected) button('pick', '연결', 336, 502, 118)
     } else {
       if (a === 'a') diagram(c, 1)
       if (a === 'b') timeline(c, 0)
@@ -281,10 +237,9 @@ export function detail(c, img, template, s, hot, action) {
       para(c, o.lines, 383, 17.3)
       if (a === 'c') {
         rule(c, 470)
-        text(c, '이제 누구의 말이 맞는지 가려 보자.', 52, 519, 17, red)
         button(s.heard ? 'conclusion' : 'ledger', s.heard ? '결론 쓰기' : '추론 보기', 349, 496, 111)
       } else {
-        if (!s.selected) button('pick', '이 추론에 실 걸기', 295, 499, 165)
+        if (!s.selected) button('pick', '연결', 336, 499, 118)
       }
     }
     return
@@ -300,7 +255,7 @@ export function detail(c, img, template, s, hot, action) {
     }
     if (!rule0) {
       text(c, compare(t, b), 51, 405, 15.6, ink)
-      button('retry', '다른 기록과 대조', 54, 494, 177, false)
+      button('retry', '다시 대조', 54, 494, 177, false)
       button('clear', '실 풀기', 339, 494, 118)
     } else {
       para(c, R[rule0.result].lines, 391, 17)
@@ -311,11 +266,18 @@ export function detail(c, img, template, s, hot, action) {
   title(c, rule0.question, 51, 111, 24)
   if (rule0.result === 'a') {
     diagram(c, s.sweep, true)
-    text(c, '안경테가 바닥에서 움직인 자리를 표시했다.', 51, 376, 17, ink)
-    text(c, '황동판의 흠집은 어디를 지나갈까?', 51, 405, 17, ink)
     action('sweep', 75, 138, 356, 205)
     if (s.sweep < 0.85) {
-      note('문 끝을 잡아 위로 밀어 보자.', 450)
+      const angle = (s.sweep * Math.PI) / 2
+      const px = 186 + 174 * Math.cos(angle),
+        py = 321 - 174 * Math.sin(angle)
+      c.save()
+      c.translate(px, py)
+      c.rotate(-angle)
+      c.strokeStyle = red
+      c.lineWidth = 2
+      c.stroke(new Path2D('M 0 -14 L 0 -36 M -6 -30 L 0 -36 L 6 -30'))
+      c.restore()
       button('sweepAuto', '문 열어 보기', 176, 494, 157, false)
     } else {
       button('bounce', '떨어지며 튀었다', 50, 495, 186, false)
@@ -324,16 +286,22 @@ export function detail(c, img, template, s, hot, action) {
   } else if (rule0.result === 'b') {
     timeline(c, s.decision, true, hot)
     para(c, ['“제가 식당에 있는 동안 문을 연 분은', '  로즈 아가씨뿐이에요.”'], 342, 18)
-    text(c, '집사의 진술 중에서', 459, 398, 15, weak, 'right')
     action('time0', 44, 135, 147, 153)
     action('time1', 319, 135, 147, 153)
     if (s.decision === -1) {
       action('sequence', 165, 408, 179, 98)
-      note('안경을 집어 문이 열리기 전이나 후에 놓자.', 539)
+      for (const sign of [-1, 1]) {
+        c.save()
+        c.translate(254, 454)
+        c.scale(sign, 1)
+        c.lineWidth = 1.65
+        c.strokeStyle = red
+        c.stroke(new Path2D('M 82 2 Q 116 2 126 -25 L 118 -19 M 126 -25 L 128 -15'))
+        c.restore()
+      }
       ellipse(c, 254, 453, 71, 40, hot === 'sequence' ? red : dim, 1.22, -0.06)
     } else {
       button('confirm', '순서 기록하기', 182, 511, 155)
-      if (!s.note) note('안경을 옮겨 순서를 바꿀 수 있다.', 460)
     }
   } else {
     text(c, '로즈가 들어오기 전에 이미 안경은 바닥에 있었다.', 51, 161, 17, ink)
@@ -347,8 +315,8 @@ export function detail(c, img, template, s, hot, action) {
       if (s.mark?.idx === i) swoop(c, s.mark.x, y + 9, s.mark.delta)
       else if (s.decision === i) swoop(c, x, y + 9, w - 15)
     }
-    if (s.decision === -1) note('반박할 문장을 누르거나 밑줄을 긋자.', 447)
-    if (!s.muted) button('voice', s.speaking ? '■   재생 중지' : '▷   진술 듣기', 52, 498, 137, false)
+    if (s.decision === -1) script(c, '?', 433, 246, 54, 'center', red)
+    if (!s.muted) button('voice', s.speaking ? '■   정지' : '▷   듣기', 52, 498, 137, false)
     if (s.decision !== -1) button('confirm', '이 말에 반박', 300, 498, 157)
   }
   if (s.note) note(s.note, rule0.result === 'b' ? 493 : 459)
@@ -463,23 +431,7 @@ function timeline(c, n, physical = false, hot = '') {
     )
   }
 }
-function filePin(c, x, y, accent = false) {
-  c.save()
-  c.shadowColor = '#230b07ab'
-  c.shadowBlur = 5
-  c.shadowOffsetY = 4
-  const g = c.createRadialGradient(x - 2, y - 3, 0.5, x, y, 7)
-  g.addColorStop(0, '#fff4cf')
-  g.addColorStop(0.23, accent ? '#cc5f37' : '#d59149')
-  g.addColorStop(0.68, accent ? '#8c231e' : '#94531f')
-  g.addColorStop(1, '#43230d')
-  c.beginPath()
-  c.arc(x, y, 6, 0, Math.PI * 2)
-  c.fillStyle = g
-  c.fill()
-  c.restore()
-}
-function proof(c, s, hot, action) {
+function proof(c, img, s, hot, action) {
   section(c, 'THE BLAKE AFFAIR', 'PROOF')
   title(c, '추론 기록', 51, 110)
   const x = 73
@@ -489,13 +441,13 @@ function proof(c, s, hot, action) {
       y = 153 + 135 * i,
       known = i < s.count
     if (i > 0) {
-      line(c, x + 1, y - 128, x + 1, y, '#68341b4a', 2.4)
-      line(c, x, y - 129, x, y, known ? red : '#98795877', known ? 2.1 : 1)
+      if (known) cord(c, x, y - 130, x, y)
+      else line(c, x, y - 130, x, y, dim, 0.8)
     }
     if (!known) {
       if (i === s.count) {
         ornament(c, x, y, 0.68)
-        text(c, '풀지 못한 물음', 107, y + 6, 15, weak)
+        script(c, '?', 120, y + 12, 35, 'center', red)
         if (!q.ids.some((id) => s.missing(id))) text(c, q.question, 107, y + 45, 17, ink)
         line(c, 108, y + 63, 452, y + 63, dim, 0.7)
       } else {
@@ -507,27 +459,17 @@ function proof(c, s, hot, action) {
     c.save()
     c.translate(104, y - 14)
     c.rotate([-0.026, 0.018, -0.02][i])
-    c.shadowColor = '#2a100466'
-    c.shadowOffsetY = 6
-    c.shadowOffsetX = 2
-    c.shadowBlur = 11
-    c.fillStyle = hot === key ? '#ffefc5' : i === 1 ? '#e3d6b6' : '#f5ebd4'
-    c.fillRect(0, 0, 351, 101)
-    c.shadowColor = 'transparent'
-    c.globalAlpha = 0.67
-    line(c, 0, 98, 350, 98, dim, 0.65)
-    c.globalAlpha = 1
-    c.fillStyle = red
-    c.fillRect(11, 10, 23, 23)
-    label(c, R[q.result].no, 23, 27, 16, 'center', '#fff3d2', 0)
+    scrap(c, img, 351, 101, 17 + i, hot === key, i === 1 ? '#ddd4ae' : '#fff1cd')
+    ellipse(c, 25, 23, 13, 13, red, 1.3)
+    label(c, R[q.result].no, 25, 29, 19, 'center', red, 0)
     text(c, R[q.ids[0]].name + '   ×   ' + R[q.ids[1]].name, 46, 27, 15, weak)
     line(c, 13, 41, 337, 41, dim, 0.7)
     text(c, R[q.result].short, 14, 72, 16, ink)
     if (hot === key) swoop(c, 14, 82, 274)
     c.restore()
-    line(c, x, y, 104, y + 2, red, 1.55)
-    filePin(c, x, y, true)
-    filePin(c, 111, y + 1)
+    cord(c, x, y, 111, y + 1)
+    tack(c, x, y, true)
+    tack(c, 111, y + 1)
     action(key, 99, y - 21, 368, 114)
   }
   text(c, '‹   단서로', 44, 593, 16, red)
@@ -538,27 +480,16 @@ function statementSlip(c, img, who, y, first, second) {
   c.save()
   c.translate(97, y)
   c.rotate(rose ? 0.047 : -0.064)
-  c.shadowColor = '#27160d99'
-  c.shadowOffsetY = 7
-  c.shadowOffsetX = 3
-  c.shadowBlur = 9
-  c.fillStyle = '#f1e6ca'
-  c.fillRect(-50, -57, 100, 117)
-  c.shadowColor = 'transparent'
-  c.fillStyle = '#bc9f77'
-  c.fillRect(-45, -52, 90, 100)
-  c.save()
-  c.beginPath()
-  c.rect(-45, -52, 90, 100)
-  c.clip()
-  fit(c, rose ? img.rose : img.M, -45, -51, 90, 111, 1.09, 0.35, 0)
-  c.restore()
-  filePin(c, 0, -51)
+  c.translate(-50, -57)
+  scrap(c, img, 100, 117, rose ? 8 : 7)
+  cameo(c, img, who, 5, 5, 90, 103)
+  c.translate(50, 57)
+  tack(c, 0, -51)
   c.restore()
   const name = rose ? 'Rose Blake' : 'Martin Vale'
   script(c, name, 161, y - 27, 28, 'left', ink)
   if (!first && !second) {
-    text(c, '아직 듣지 못한 진술', 162, y + 13, 16, weak)
+    line(c, 162, y + 13, 424, y + 13, dim, 0.8)
     return
   }
   const lines = rose
@@ -574,7 +505,7 @@ function statementSlip(c, img, who, y, first, second) {
 export function ledger(c, img, template, s, hot, action, left) {
   start(c, template)
   footing(c, left ? 20 : 21)
-  if (left) return proof(c, s, hot, action)
+  if (left) return proof(c, img, s, hot, action)
   {
     section(c, 'MEMORANDUM', '14  SEPT.')
     title(c, '두 사람의 말', 51, 108, 28)
@@ -589,15 +520,12 @@ export function ledger(c, img, template, s, hot, action, left) {
       }
     }
     rule(c, 417)
-    const asks = [
-      '서재 문 앞에서 무슨 일이 있었지?',
-      '누가 문을 열었을까?',
-      '마틴은 언제 안경을 잃었다고 했나?',
-      '경이 다친 건 문이 열리기 전이었을까?',
-    ]
-    text(c, asks[s.count], 52, 460, 17, red)
+    if (s.heard && s.count === links.length && !s.retract) {
+      strokeAction(c, '결론 쓰기', 319, 488, 134, hot === 'conclusion')
+      action('conclusion', 319, 488, 134, 38)
+    }
     if (s.count) {
-      text(c, s.retract ? '마지막 추론을 지울까?' : '마지막 추론 지우기', 53, 515, 16, weak)
+      text(c, s.retract ? '마지막 추론을 지울까?' : '↶  한 단계 취소', 53, 515, 16, weak)
       if (s.retract) {
         for (const [i, t] of ['지우기', '취소'].entries()) {
           text(c, t, 275 + i * 95, 515, 16, red)
@@ -617,19 +545,37 @@ export function transcript(c, img, template, s, hot, action, left) {
   if (left) {
     section(c, 'STATEMENTS', 'BLAKE HOUSE')
     title(c, '진술록', 50, 106)
-    if (!rows.length) {
-      para(c, ['서재 앞 복도에서 한 사람씩 만나 보자.', '들은 이야기를 여기에 적어 두면 되겠지.'], 180, 17)
-      script(c, 'E. Hawthorne', 430, 286, 34, 'right')
-    }
-    for (let i = 0; i < rows.length; i++) {
-      const { w, q, id } = rows[i],
-        y = 148 + i * 66
-      const on = selected === rows[i]
-      mark(c, 'hear' + id, action, 42, y - 20, 418, 62, hot === 'hear' + id)
-      if (on) ornament(c, 57, y + 15, 0.68)
-      text(c, w.title, 84, y, 15, on ? red : weak)
-      text(c, q, 84, y + 28, 16, on ? red : ink)
-      line(c, 80, y + 40, 457, y + 40, dim, 0.7)
+    for (const [idx, w] of witnesses.entries()) {
+      const y = 186 + idx * 134
+      const recorded = rows.filter((row) => row.w === w)
+      const current = selected?.w === w
+      c.save()
+      c.translate(50, y - 51)
+      c.rotate(idx === 1 ? 0.045 : -0.048)
+      scrap(c, img, 85, 103, idx + 2, current)
+      cameo(c, img, w.id, 5, 5, 75, 88)
+      tack(c, 61, 4, current)
+      c.restore()
+      text(c, w.title, 151, y - 30, 19, ink)
+      if (!recorded.length) {
+        mark(c, 'call' + w.id, action, 45, y - 58, 407, 111, hot === 'call' + w.id)
+        script(c, w.en, 154, y + 17, 25)
+      }
+      for (const [j, row] of recorded.entries()) {
+        const baseline = y + 3 + 32 * j,
+          key = 'hear' + row.id
+        const chosen = row === selected
+        action(key, 40, j === 0 ? y - 58 : y + 9, 426, j === 0 ? 67 : 45)
+        text(c, row.q, 151, baseline, 16.6, chosen ? red : ink)
+        if (chosen || hot === key) {
+          c.save()
+          c.font = '16.6px FolioKR,serif'
+          swoop(c, 151, baseline + 7, c.measureText(row.q).width)
+          c.restore()
+        }
+      }
+
+      if (idx < 2) line(c, 150, y + 66, 455, y + 66, dim, 0.7)
     }
     text(c, '복도로 가기   ›', 455, 550, 15, red, 'right')
     mark(c, 'hall', action, 323, 527, 137, 32, hot === 'hall')
@@ -642,10 +588,13 @@ export function transcript(c, img, template, s, hot, action, left) {
     const { w, i, id, q } = selected
     title(c, w.title, 52, 108)
     c.save()
-    c.globalCompositeOperation = 'multiply'
-    c.drawImage({ M: img.M, B: img.steward, R: img.rose }[w.id], 177, 119, 136, 204)
+    c.translate(116, 132)
+    c.rotate(-0.052)
+    scrap(c, img, 156, 194, 33, false, '#fff4d7')
+    cameo(c, img, w.id, 7, 7, 142, 173)
+    tack(c, 107, 5, true)
     c.restore()
-    script(c, w.en, 428, 310, 25, 'right')
+    script(c, w.en, 449, 295, 27, 'right')
     text(c, q, 52, 359, 16.2, red)
     c.save()
     c.font = '17px FolioKR,serif'
@@ -659,11 +608,11 @@ export function transcript(c, img, template, s, hot, action, left) {
     c.restore()
     para(c, lines, 397, 17, 52, 26)
     if (!s.muted) {
-      text(c, s.speaking ? '재생 중지' : '진술 다시 듣기', 52, 528, 16, red)
+      strokeAction(c, s.speaking ? '■   정지' : '▷   듣기', 47, 502, 110, hot === 'play' + id, false)
       mark(c, 'play' + id, action, 48, 503, 137, 38, hot === 'play' + id)
     }
     if (i === 1 && w.id !== 'R') {
-      text(c, '단서로 돌아가기    ›', 455, 528, 16, red, 'right')
+      strokeAction(c, '단서 보기', 307, 502, 140, hot === 'inspect' + w.id)
       mark(c, 'inspect' + w.id, action, 291, 503, 171, 38, hot === 'inspect' + w.id)
     }
   }
@@ -692,7 +641,13 @@ export function travel(c, img, template, data, left, hot, action) {
       canRead = !!data.copy[k]
     if (canRead) mark(c, id, action, 46, y - 24, 416, 128, on)
     if (!on) line(c, 53, y + 104, 455, y + 104, dim, 0.63)
-    sketch(c, k, 103, y + 33, 0.89)
+    c.save()
+    c.translate(51, y - 12)
+    c.rotate(i === 1 ? 0.05 : -0.07)
+    scrap(c, img, 104, 96, i + 5, on)
+    sketch(c, k, 52, 50, 0.8)
+    tack(c, 72, 4, on)
+    c.restore()
     title(c, data.ids[k], 171, y, 18)
     script(c, subs[k], 458, y, 18, 'right')
     const words = data.notes[k].split(' '),
@@ -719,7 +674,7 @@ export function travel(c, img, template, data, left, hot, action) {
     }
     c.restore()
     para(c, rows, y + 25, 15, 171, 21)
-    if (canRead) text(c, '다시 읽기  ›', 455, y + 92, 14, red, 'right')
+    if (canRead) text(c, '›', 455, y + 95, 25, red, 'right', 'Caslon')
   }
   if (!entries.length) {
     if (left) {
@@ -727,13 +682,11 @@ export function travel(c, img, template, data, left, hot, action) {
       script(c, 'E. Hawthorne', 249, 272, 60, 'center', ink)
       label(c, 'PRIVATE INQUIRIES   •   VEYRHOLT', 254, 306, 12, 'center', weak, 2.7)
       seal(c, 252, 397, 'PRIVATE', 'E.  HAWTHORNE', 50)
-      text(c, '표나 편지에 적힌 내용을 여기 옮겨 두자.', 254, 519, 16, weak, 'center')
     } else {
       script(c, '17 October', 454, 161, 26, 'right')
       panorama(c, 52, 306, 398)
       script(c, 'Vesper Rail', 254, 401, 46, 'center')
       ornament(c, 250, 444)
-      text(c, '눈에 띄는 물건이 있으면 적어 두자.', 254, 519, 16, weak, 'center')
     }
   } else if (entries.length === 1) {
     if (left) {

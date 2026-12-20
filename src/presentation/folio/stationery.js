@@ -130,15 +130,41 @@ export function strokeAction(c, words, x, y, w, active, primary = true) {
   c.save()
   c.translate(x + w / 2, y + 19 - (active ? 2 : 0))
   if (primary) {
-    c.scale(w / 156, 1)
-    const path = new Path2D(
-      'M -84 -9 Q -70 -11 -78 -15 L -23 -17 L -57 -18 L 65 -17 L 78 -14 L 70 -12 L 83 -9 L 76 -6 L 85 4 L 75 6 L 81 10 L 63 13 L 74 15 L -19 17 L -74 15 L -63 13 L -79 10 L -75 4 L -84 2 L -78 -4 Z',
-    )
-    c.fillStyle = active ? '#9e301b' : '#611915'
-    c.fill(path)
-    line(c, -58, -13, 60, -13, gilt, 0.7)
-    line(c, 56, 13, -60, 13, gilt, 0.7)
-    c.scale(156 / w, 1)
+    const half = w / 2 - 3
+    c.save()
+    c.shadowColor = '#31160680'
+    c.shadowBlur = 6
+    c.shadowOffsetY = 4
+    const g = c.createLinearGradient(0, -20, 0, 20)
+    g.addColorStop(0, active ? '#b54629' : '#7d3021')
+    g.addColorStop(0.45, active ? '#902419' : '#631b15')
+    g.addColorStop(1, '#45120e')
+    const rim = new Path2D()
+    rim.moveTo(-half + 11, -18)
+    rim.lineTo(half - 11, -18)
+    rim.quadraticCurveTo(half - 10, -10, half, -9)
+    rim.lineTo(half, 9)
+    rim.quadraticCurveTo(half - 10, 10, half - 11, 18)
+    rim.lineTo(-half + 11, 18)
+    rim.quadraticCurveTo(-half + 10, 10, -half, 9)
+    rim.lineTo(-half, -9)
+    rim.quadraticCurveTo(-half + 10, -10, -half + 11, -18)
+    rim.closePath()
+    c.fillStyle = g
+    c.fill(rim)
+    c.shadowColor = 'transparent'
+    c.scale(1 - 3 / half, 0.84)
+    c.strokeStyle = active ? '#ffdb84' : gilt
+    c.lineWidth = 0.9
+    c.stroke(rim)
+    c.restore()
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate((half - 10) * side, 0)
+      c.fillStyle = gilt
+      c.fill(new Path2D('M 0 -4 L 2 0 L 0 4 L -2 0 Z'))
+      c.restore()
+    }
   } else {
     line(c, -w * 0.39, 14, w * 0.37, 12, active ? wine : '#866644ac', active ? 2 : 1)
     if (active) line(c, -w * 0.29, 16, w * 0.19, 14, wine, 1)
