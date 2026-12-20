@@ -200,6 +200,10 @@ function turning(parent) {
   }
   return {
     use,
+    bind(first, second) {
+      front.material.map = first
+      back.material.map = second
+    },
     draw(t) {
       front.visible = back.visible = t > 0 && t < 1
       if (!front.visible) return

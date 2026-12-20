@@ -15,10 +15,10 @@ import { visit } from './interview'
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const V = T.Vector3
 const layout = {
-  R: [-396, 108, 134, 166, 0.073, -42, -66],
-  M: [-253, 99, 135, 166, -0.037, 44, -67],
-  B: [-107, 112, 131, 162, -0.085, 39, -64],
-  G: [-366, -83, 198, 152, 0.083, -76, -53],
+  R: [-396, 108, 134, 166, 0.073, -46, 67],
+  M: [-253, 99, 135, 166, -0.037, 44, 68],
+  B: [-107, 112, 131, 162, -0.085, 39, 66],
+  G: [-366, -83, 198, 152, 0.083, -76, 57],
   D: [-149, -85, 208, 144, -0.052, 84, 57],
   a: [-402, -221, 138, 49, 0.035, 1, 18],
   b: [-253, -220, 136, 49, -0.017, -19, 18],
@@ -220,53 +220,84 @@ function build(frame, img, options, shared = false) {
     else if (isLeft) index(c, pageStock, s)
     else detail(c, img, pageStock, s, hot, apply)
   }
+  const sheets = [{ c: L, map: front.face.material.map }, { c: R, map: back.face.material.map }]
+  function corner(c, leftSide, accent) {
+    c.save()
+    if (leftSide) {
+      c.translate(W, 0)
+      c.scale(-1, 1)
+    }
+    c.translate(W, H)
+    const n = accent ? 45 : 24
+    c.beginPath()
+    c.moveTo(-n, 0)
+    c.lineTo(0, -n)
+    c.lineTo(-n * 0.72, -n * 0.7)
+    c.closePath()
+    c.shadowColor = '#392316a8'
+    c.shadowBlur = n * 0.68
+    c.shadowOffsetY = -2
+    const g = c.createLinearGradient(0, 0, -n * 0.6, -n * 0.67)
+    g.addColorStop(0, '#613716')
+    g.addColorStop(0.65, '#b78755')
+    g.addColorStop(1, '#ffe9bc')
+    c.fillStyle = g
+    c.fill()
+    c.restore()
+  }
+  function version(page, side, hot) {
+    if (trip) return ['train', hot, ...trip.entries].join('|')
+    const evidence = [s.count, s.heard?.size, s.seen?.size, s.traced?.size]
+    if (page === 0 && side === 0) return 'index'
+    if (page === 0) return JSON.stringify([hot, evidence, s.view, s.selected, s.target, s.review,
+      s.sweep, s.decision, s.mark, s.note, s.muted, s.speaking])
+    if (page === 1) return JSON.stringify([hot, evidence, s.retract])
+    if (page === 2) return JSON.stringify([hot, s.heard.size, s.quote, s.muted, s.speaking])
+    return JSON.stringify([hot, evidence, report.category, report.snapshot(), report.selected, report.error,
+      report.reviewing, stamped && t, drag?.moved && drag.item])
+  }
+  function leaf(page, side, hot = '') {
+    const slot = page * 2 + side
+    if (!sheets[slot]) {
+      const c = paint(W, H, 3)
+      sheets[slot] = { c, map: tex(c) }
+    }
+    const sheet = sheets[slot]
+    const leftSide = side === 0
+    const key = version(page, side, hot)
+    if (sheet.key !== key) {
+      const { c } = sheet
+      const rects = []
+      const add = (id, x, y, w, h) => rects.push({ id, x, y, w, h, side })
+      if (trip) travel(c, img, leftSide ? left : right, trip, leftSide, hot, add)
+      else {
+        print(c, page, leftSide, hot, add)
+        if (leftSide === (page !== 0)) {
+          corner(c, leftSide, hot === 'corner')
+          add('corner', leftSide ? 0 : W - 45, H - 46, 45, 46)
+        }
+      }
+      sheet.key = key
+      sheet.rects = rects
+      sheet.map.needsUpdate = true
+    }
+    return sheet
+  }
   function redraw() {
     const hot = keyboard || hover
-    actionRects = []
-    const add = (side) => (id, x, y, w, h) => actionRects.push({ id, x, y, w, h, side })
-    if (trip) {
-      travel(L, img, left, trip, true, hot, add(0))
-      travel(R, img, right, trip, false, hot, add(1))
-    } else if (moving) {
-      print(L, lo, true)
-      print(R, hi, false)
-    } else {
-      print(L, s.page, true, hot, add(0))
-      print(R, s.page, false, hot, add(1))
-    }
-    if (!trip && !moving) {
-      const leftSide = s.page !== 0,
-        c = leftSide ? L : R,
-        accent = hot === 'corner'
-      c.save()
-      if (leftSide) {
-        c.translate(W, 0)
-        c.scale(-1, 1)
-      }
-      c.translate(W, H)
-      const n = accent ? 45 : 24
-      c.beginPath()
-      c.moveTo(-n, 0)
-      c.lineTo(0, -n)
-      c.lineTo(-n * 0.72, -n * 0.7)
-      c.closePath()
-      c.shadowColor = '#392316a8'
-      c.shadowBlur = n * 0.68
-      c.shadowOffsetY = -2
-      const g = c.createLinearGradient(0, 0, -n * 0.6, -n * 0.67)
-      g.addColorStop(0, '#613716')
-      g.addColorStop(0.65, '#b78755')
-      g.addColorStop(1, '#ffe9bc')
-      c.fillStyle = g
-      c.fill()
-      c.restore()
-      add(leftSide ? 0 : 1)('corner', leftSide ? 0 : W - 45, H - 46, 45, 46)
-    }
-    front.redraw()
-    back.redraw()
+    const mark = moving || tabs[hot] || cards[hot] ? '' : hot
+    const a = leaf(moving ? lo : s.page, 0, mark)
+    const b = leaf(moving ? hi : s.page, 1, mark)
+    front.face.material.map = a.map
+    back.face.material.map = b.map
+    if (moving) fold.bind(leaf(lo, 1).map, leaf(hi, 0).map)
+    actionRects = moving ? [] : a.rects.concat(b.rects)
     for (const [id, { p, m, caption, tab }] of Object.entries(tabs)) {
       const accent = id === ['board', 'ledger', 'statements', 'conclusion'][s.page],
         on = id === hot
+      tab.position.x = on ? -530 : -523
+      if (tab.userData.accent === accent) continue
+      tab.userData.accent = accent
       const g = p.createLinearGradient(0, 0, 80, 0)
       const c = accent ? '#ffe3ad' : '#421e11'
       g.addColorStop(0, accent ? '#722016' : '#b48858')
@@ -279,7 +310,6 @@ function build(frame, img, options, shared = false) {
       line(p, 4, 5, 76, 5, c, 0.63)
       line(p, 4, 46, 76, 46, c, 0.63)
       text(p, caption, 30, 32, 16, c, 'center')
-      tab.position.x = on ? -530 : -523
       m.map.needsUpdate = true
     }
     controls = [...(!trip && !s.page ? s.available : []), ...actionRects.map((a) => a.id)]
@@ -438,13 +468,8 @@ function build(frame, img, options, shared = false) {
     s.retract = false
     hover = keyboard = ''
     manual = held
-    const a = paint(W, H, 2),
-      b = paint(W, H, 2)
     lo = Math.min(to, s.page)
     hi = Math.max(to, s.page)
-    print(a, lo, false)
-    print(b, hi, true)
-    fold.use(a.canvas, b.canvas)
     dirty = true
     moving = true
     direction = to === hi ? 1 : -1
@@ -1010,6 +1035,7 @@ function build(frame, img, options, shared = false) {
     cancelAnimationFrame(raf)
     raf = 0
     loupe.dispose()
+    sheets.forEach(({map}) => map.dispose())
     dispose()
     r.dispose()
     r.forceContextLoss()
@@ -1064,6 +1090,19 @@ function build(frame, img, options, shared = false) {
   function wake() {
     if (!raf && !closed) raf = requestAnimationFrame(tick)
   }
+  function prepareSpreads() {
+    const pending = [2, 3, ...(s.heard ? [4, 5] : []), ...(report ? [6, 7] : [])]
+    function prepare() {
+      if (closed || trip || closing || inspecting) return
+      if (!moving && !drag && !auto && !stamped) {
+        const slot = pending.shift()
+        const page = Math.floor(slot / 2)
+        if (s.page !== page) r.initTexture(leaf(page, slot % 2).map)
+      }
+      if (pending.length) requestAnimationFrame(prepare)
+    }
+    requestAnimationFrame(prepare)
+  }
   function tick(ts) {
     raf = 0
     if (inspecting) return
@@ -1090,7 +1129,7 @@ function build(frame, img, options, shared = false) {
       }
     }
     if (moving) {
-      if (!manual) flip = clamp(flip + (direction * dt) / (reduced ? 0.13 : 0.68))
+      if (!manual) flip = clamp(flip + (direction * dt) / (reduced ? 0.13 : 0.4))
       const next = flip >= 0.5 ? hi : lo
       if (next !== s.page) {
         s.page = next
@@ -1140,6 +1179,7 @@ function build(frame, img, options, shared = false) {
       drawn = true
     }
     if (angle === 1 && prior !== 1) {
+      if (!trip) prepareSpreads()
       frame.show()
       frame.status(trip ? null : s, narrow, pageFocus)
     }
