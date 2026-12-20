@@ -57,8 +57,8 @@ function receiver(body, {bronze,gold,black,rubber}) {
     const ferrule=group(grip,s*138,0,0)
     ferrule.rotation.y=s*Math.PI/2
     barrel(ferrule,bronze,0,0,0,15,86)
-    for (const h of [-38,-30,21,27]) rim(ferrule,gold,0,0,h,17,3)
-    for (const h of [-32,-26,-17]) rim(ferrule,gold,0,0,h,24,2)
+    for (const h of [-19,-14,10,15]) rim(ferrule,gold,0,0,h,17,3)
+    for (const h of [-43,-35,-27]) rim(ferrule,gold,0,0,h,24,2)
     const pivot=group(grip,s*184,0,0)
     turned(pivot,bronze,0,0,0,[[22,-31],[22,11],[18,19],[12,21],[9,33],[0,34]])
     for(const z of [-24,7,14]) rim(pivot,gold,0,0,z,22,2)
