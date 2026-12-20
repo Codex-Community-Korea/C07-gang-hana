@@ -394,6 +394,9 @@ try {
     } else {
       await key('r')
       await test(() => window.audit().inquiry.time.v < 0.49)
+      if (id === 'G') {
+        assert(await mark.evaluate((el) => getComputedStyle(el, '::after').content.includes('안경이 떨어짐')))
+      }
       await shot(id + '2')
     }
     await test(() => window.audit().inquiry.time.v === 0)

@@ -40,7 +40,14 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     rail.append(dot)
     return { source, at, dot }
   })
-  let hovered, bookmark = 1
+  let hovered, passing, shown, bookmark = 1, until = 0
+  function showEvent() {
+    const next = hovered || passing
+    if (next === shown) return
+    shown?.dot.classList.remove('hover')
+    shown = next
+    shown?.dot.classList.add('hover')
+  }
   function hover(x, y) {
     let next
     if (id && y > innerHeight * 0.84) {
@@ -56,9 +63,8 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       }
     }
     if (hovered === next) return
-    hovered?.dot.classList.remove('hover')
     hovered = next
-    hovered?.dot.classList.add('hover')
+    showEvent()
   }
   let spoken = false
   let position = -1
@@ -187,7 +193,9 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       lens.updateMatrixWorld()
     }
     bookmark = v > 0 && v < 1 ? v : 1
+    passing = undefined
     hover(-1, -1)
+    showEvent()
     scale.hidden = true
     id = ink.selected = ''
     observed = false
@@ -435,12 +443,22 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
         if (!snd.muted) ctx.narrator.say(94 + ids.indexOf(id))
       }
       if (on) {
+        let crossed
         for (const event of discoveries) {
-          if (event.source !== id || !event.dot.hidden) continue
-          if (event.at < Math.min(last, v) || event.at > Math.max(last, v)) continue
-          event.dot.hidden = false
-          nextTick = age + 0.125
+          if (event.dot.hidden && event.source !== id) continue
+          const passed = (event.at - last) * (event.at - v) <= 0
+          if (!passed && (event.dot.hidden || Math.abs(event.at - v) >= 0.005)) continue
+          if (event.dot.hidden) {
+            event.dot.hidden = false
+            nextTick = age + 0.125
+          }
+          if (!crossed || Math.abs(event.at - v) < Math.abs(crossed.at - v)) crossed = event
         }
+        if (crossed) {
+          passing = crossed
+          until = age + 1.2
+        } else if (age >= until) passing = undefined
+        showEvent()
       }
       pose(dt)
       sounds.scrub(id, last, v, Math.abs(v - last) > dt * 0.52)
