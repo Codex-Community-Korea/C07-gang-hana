@@ -1,5 +1,6 @@
+import { focusObject } from '../engine/render/contour'
 import { bindBack } from './back'
-import { command, glyph } from '../presentation/commands'
+import { command, glyph, pointLabel } from '../presentation/commands'
 import { bindKeyboard } from './keyboard'
 import type { desk, pocket } from '../scenes/train/desk'
 import type { papers } from '../scenes/train/papers'
@@ -1071,11 +1072,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     el('aim').classList.toggle('inspectable', !!text && !id)
     const lens = !drag && (text || (walk.active && inquiry.inspectable))
     canvas.style.cursor = drag ? 'grabbing' : lens ? 'var(--lens) 14 14, zoom-in' : 'grab'
-    if (!id && text) {
-      if (tag.textContent !== text) tag.textContent = text
-      tag.style.left = clamp(px, 140, innerWidth - 140) + 'px'
-      tag.style.top = Math.min(py, innerHeight - 116) + 'px'
-    }
+    if (!id && text) pointLabel(tag, text, px, py)
   }
   function pick(a: number, b: number) {
     if (a < 0 || id || state !== 'room' || drag || !el('leaf').hidden) return ''
@@ -1501,6 +1498,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   function update(dt: number, t: number, distance: number) {
     let eyeBlur = 0
     if (state === 'photo') return 0
+    focusObject.current = null
     inquiry.tick(
       dt,
       !paused && !folio && !meeting && !openingFolio,
@@ -1608,7 +1606,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         px = following() ? innerWidth / 2 : -1
         py = innerHeight / 2
       }
-      hover = pick(px, py)
+      hover = paused || meeting || folio || openingFolio ? '' : pick(px, py)
+      if (hover) focusObject.current = obj[hover]
       cursor(hover ? ids[hover] : '')
       el('hint').style.opacity = String(1 - smooth((elapsed - 6) / 2))
     } else if (!id || returning || drag || blend < 0.95 || !el('leaf').hidden || state !== 'room') cursor('')

@@ -46,18 +46,6 @@ footer {
   background: #ffebc9;
   box-shadow: 0 0 4px black;
 }
-#hit {
-  position: absolute;
-  left: 50%;
-  top: 53%;
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, #22130bce 15%, #22130bce 85%, transparent);
-  padding: 0.28em 2em;
-  white-space: nowrap;
-}
-#hit:empty {
-  display: none;
-}
 kbd {
   font:
     1em Caslon,

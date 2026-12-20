@@ -49,3 +49,19 @@ export function legend(items) {
     )
     .join('')
 }
+
+export function pointLabel(label, name, x, y) {
+  if (label.textContent !== name) {
+    label.replaceChildren()
+    if (name) {
+      const text = document.createElement('span')
+      text.textContent = name
+      label.append(text)
+    }
+  }
+  if (!name) return
+  label.style.left = x + 'px'
+  label.style.top = y + 'px'
+  label.classList.toggle('right', x < Math.min(290, innerWidth * 0.45))
+  label.classList.toggle('above', y > innerHeight * 0.69)
+}

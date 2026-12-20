@@ -519,6 +519,7 @@ export function evidence(study: T.Scene) {
   }), 96, 1, (u, v) => point(
     T.MathUtils.lerp(start, stop, (u * 4096 - 80) / 3936), r + traceOrigin.z + (v - 0.5) * 0.054,
   ).toArray())
+  trail.userData.trace = true
   trail.castShadow = false
   const transfer = canvas(512, 512, (c) => {
     let state = 788

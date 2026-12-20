@@ -1,3 +1,6 @@
+import { pointLabel } from '../presentation/commands'
+import { focusObject } from '../engine/render/contour'
+import callout from '../presentation/callout.css?inline'
 import { findings } from '../cases/blake/conclusion.js'
 import { createReport } from './report.js'
 import * as T from 'three'
@@ -22,8 +25,8 @@ export function field(ctx) {
   host.style.setProperty('--paper', 'url(' + fibre + ')')
   root.innerHTML =
     '<style>' +
-    css +
-    '</style><div id="hud" hidden><i id="sight"></i><div id="hit"></div><div id="objective"></div></div><div id="time" hidden><figure></figure><strong></strong><output></output><footer></footer></div><div id="modal"></div>'
+    css + callout +
+    '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div></div><div id="time" hidden><figure></figure><strong></strong><output></output><footer></footer></div><div id="modal"></div>'
   document.body.append(host)
   const get = (id) => root.getElementById(id),
     hud = get('hud'),
@@ -89,6 +92,10 @@ export function field(ctx) {
     return clock
   }
   let opening = 1, destination = 1
+  const marks = {
+    G: props.glasses, D: props.plate, handle: props.handle, K: props.knife, F: props.stains,
+    medical: tray.report, A: study.study.getObjectByName('transfer'), L: study.study.getObjectByName('letterToPolice'),
+  }
   const handle = ['handle', '문손잡이']
   const plate = ['D', '황동판']
   const lamp = new T.PointLight(0xffecca, 0, 2.12)
@@ -430,8 +437,8 @@ export function field(ctx) {
   function tick(dt, visible, active, room) {
     if (active && visible && !mode) {
       if (!time.active) swing(dt)
-      const label = time.active ? timeLabel : hit
-      if (!ctx.freeLook()) {
+      const label = timeLabel
+      if (time.active && !ctx.freeLook()) {
         const [x, y] = ctx.aim()
         label.style.left = clamp(x, innerWidth * 0.16, innerWidth * 0.84) + 'px'
         label.style.top = Math.min(y + 20, innerHeight - 56) + 'px'
@@ -448,7 +455,8 @@ export function field(ctx) {
     get('sight').hidden = !active || !ctx.freeLook()
     if (active) {
       const item = target()
-      show(hit, item ? item[1] : '')
+      focusObject.current = item ? marks[item[0]] : null
+      pointLabel(hit, item ? item[1] : '', ...ctx.aim())
       show(objective, '')
     } else {
       show(hit, '')

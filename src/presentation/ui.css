@@ -624,23 +624,6 @@ small,
 #actions #tr[aria-pressed='false'] svg {
   opacity: 0.64;
 }
-#tag {
-  position: absolute;
-  transform: translate(-50%, 27px);
-  font: clamp(16px, 1.23vw, 28px) var(--display);
-  background: linear-gradient(90deg, transparent, #1b100bf2 20% 80%, transparent);
-  white-space: nowrap;
-  padding: 0.36em 2.4em;
-  animation: engrave 0.22s both;
-}
-#tag::before,
-#tag::after {
-  content: '✦';
-  color: #d6b47a;
-  font-size: 0.62em;
-  vertical-align: middle;
-  margin: 0 1em;
-}
 @keyframes engrave {
   from {
     opacity: 0;

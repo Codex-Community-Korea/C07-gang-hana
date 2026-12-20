@@ -1,3 +1,4 @@
+import { contour } from './contour'
 import { printPass } from '../../presentation/folio/ink'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import * as T from 'three'
@@ -86,9 +87,19 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
   vec3 lo=min(min(l,r),min(t,b)),hi=max(max(l,r),max(t,b));
   float range=dot(hi-lo,vec3(.25,.64,.11));
   c+=clamp(band,-.064,.064)*(.33-.32*smoothstep(.08,.4,range));
+  if(strength>0.){
+    vec2 stepUV = max(1.,1./(900.*resolution.y)) * resolution.xy;
+    vec2 h=vec2(stepUV.x,0.),v=vec2(0.,stepUV.y);
+    float fill=texture2D(contour,vUv).r;
+    float surround=max(max(texture2D(contour,vUv+h).r,texture2D(contour,vUv-h).r),
+                       max(texture2D(contour,vUv+v).r,texture2D(contour,vUv-v).r));
+    float edge=max(0.,surround-fill);
+    c=mix(c,vec3(1.,.84,.51),strength*edge*.88);
+  }
   gl_FragColor=vec4(c,1.);
  `,
     )
+  const outline = contour(r, target.depthTexture!, aa)
   const finishing = `
  #include <tonemapping_pars_fragment>
  vec3 vp(vec2 p){
@@ -295,6 +306,7 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     r.setRenderTarget(graded)
     r.render(pass, ortho)
     aa.uniforms.tDiffuse.value = print(quad, pass, ortho, graded, target.depthTexture, head)
+    outline(head, !data.opacity.value)
     aa.uniforms.resolution.value.set(1 / w, 1 / h)
     quad.material = aa
     r.setRenderTarget(null)
