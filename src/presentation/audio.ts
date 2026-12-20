@@ -1,3 +1,14 @@
+type Stage = 'study' | 'return' | 'braking' | 'corridor' | 'platform' | 'greeting' | 'carriage' | 'manor'
+
+const ambience: Partial<Record<Stage, number[][]>> = {
+  study: [[123, 1.8, 0.19, -0.22], [405, 1.1, 0.027, 0.64]],
+  braking: [[132, 1.4, 0.28, 0.29], [622, 0.9, 0.04, -0.5]],
+  corridor: [[96, 1.3, 0.44, -0.32], [330, 1.5, 0.086, 0.52], [1309, 0.8, 0.027, -0.7]],
+  platform: [[152, 1.3, 0.26, -0.26], [334, 1.1, 0.108, 0.5], [617, 1.2, 0.038, -0.3], [1830, 1, 0.017, -0.77]],
+  carriage: [[87, 1.2, 0.58, 0.17], [233, 1.7, 0.19, -0.64], [985, 0.8, 0.025, 0.7]],
+  manor: [[86, 1.6, 0.32, 0.23], [242, 1.3, 0.084, -0.67], [1100, 0.85, 0.014, 0.51]],
+}
+
 export class Rail {
   ctx: AudioContext | OfflineAudioContext
   get now() {
@@ -7,6 +18,14 @@ export class Rail {
   volume: GainNode
   bed: GainNode
   private wheels: GainNode
+  private stage?: Stage
+  private space: GainNode
+  private layers: AudioBufferSourceNode[] = []
+  private stopped = false
+  private lastBrake = -Infinity
+  private lastSteam = -Infinity
+  private footfall = 0
+  private nextDetail = 0
   air: AudioBuffer
   muted = false
   prev = 0
@@ -40,32 +59,40 @@ export class Rail {
       [1230, 0.6, 0.027, 0.73],
       [51, 4, 0.42, -0.4],
     ]) {
-      let source = c.createBufferSource()
-      source.buffer = this.air
-      source.loop = true
-      source.playbackRate.value = 1 + pan * 0.2
-      let filter = c.createBiquadFilter()
-      filter.type = 'bandpass'
-      filter.frequency.value = f
-      filter.Q.value = q
-      let gain = c.createGain()
-      gain.gain.value = g
+      const { source, gain } = this.layer(f, q, g, pan, this.wheels)
       if (f === 1230) this.airGain = gain
       this.links.push(source)
-      const p = c.createStereoPanner()
-      p.pan.value = pan
-      source.connect(filter).connect(gain).connect(p).connect(this.wheels)
-      source.start(0, Math.random() * this.air.duration)
     }
     for (const f of [326, 405, 489]) this.note(f, 2.7, 0.027, 0.26, -0.78, 'sine', f * 0.962, true, this.bed)
     this.china(1.74, this.bed)
+  }
+  private layer(f: number, q: number, level: number, pan: number, bus: GainNode) {
+    const c = this.ctx
+    const source = c.createBufferSource()
+    source.buffer = this.air
+    source.loop = true
+    source.playbackRate.value = 1 + pan * 0.2
+    const filter = c.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = f
+    filter.Q.value = q
+    const gain = c.createGain()
+    gain.gain.value = level
+    const p = c.createStereoPanner()
+    p.pan.value = pan
+    source.connect(filter).connect(gain).connect(p).connect(bus)
+    source.start(this.now, Math.random() * this.air.duration)
+    return { source, gain }
   }
   mute() {
     this.muted = !this.muted
     if (this.ctx) this.volume.gain.setTargetAtTime(this.muted ? 0 : 0.54, this.now, 0.033)
   }
   fade(g: number) {
-    if (this.ctx) this.bed.gain.setTargetAtTime(g, this.now, 0.3)
+    if (!this.ctx) return
+    if (this.stage === 'study' && g >= 1) return this.changeStage('return')
+    this.bed.gain.setTargetAtTime(g, this.now, 0.3)
+    if (this.stage === 'study') this.space.gain.setTargetAtTime(g < 0.01 ? 0.16 : 1, this.now, 0.19)
   }
   note(freq, len, gain, delay = 0, pan = 0, kind = 'sine', end = freq, long = false, bus = this.volume) {
     const c = this.ctx
@@ -89,8 +116,8 @@ export class Rail {
       f.frequency.linearRampToValueAtTime(end, t + len)
       src.buffer = this.air
       src.connect(f).connect(g)
-      src.loop = true
-      src.start(t, Math.random() * this.air.duration)
+      src.loop = len > this.air.duration
+      src.start(t, Math.random() * Math.max(0, this.air.duration - len))
       src.stop(t + len)
     } else {
       const src = c.createOscillator()
@@ -163,8 +190,124 @@ export class Rail {
     }
     if (i % 7 === 4) this.china(0.17, this.wheels)
   }
+  private stopTrain() {
+    if (this.stopped) return
+    this.stopped = true
+    this.wheels.gain.setTargetAtTime(0, this.now, 0.11)
+    this.wheelJoint(0, 0.85, this.volume)
+    this.note(187, 0.59, 0.072, 0.08, -0.6, 'noise', 55, true)
+    this.note(1793, 0.41, 0.009, 0.16, 0.73)
+    this.note(1302, 0.21, 0.078, 0.156, 0.68, 'noise', 330)
+    this.note(1980, 1.36, 0.046, 0.19, 0.72, 'noise', 578, true)
+  }
+  private changeStage(stage: Stage) {
+    const t = this.now
+    const was = this.stage
+    this.stage = stage
+    if (stage === 'greeting' || (was === 'greeting' && stage === 'platform')) {
+      this.space?.gain.setTargetAtTime(stage === 'greeting' ? 0.4 : 1, t, 0.19)
+      return
+    }
+    this.footfall = 0
+    this.nextDetail = t + 1.2
+    if (this.space) {
+      this.space.gain.setTargetAtTime(0, t, 0.15)
+      for (const source of this.layers) source.stop(t + 1.1)
+    }
+    this.space = this.ctx.createGain()
+    this.space.gain.value = 0
+    this.space.gain.setTargetAtTime(1, t, stage === 'corridor' ? 1.1 : 0.45)
+    this.space.connect(this.volume)
+    this.layers = (ambience[stage] ?? []).map(([f, q, g, p]) => this.layer(f, q, g, p, this.space).source)
+    if (stage === 'study') {
+      this.fade(0.02)
+    } else if (stage === 'return') {
+      this.stopped = false
+      this.fade(1)
+    } else if (stage === 'braking') {
+      this.sound('brake')
+    } else if (stage === 'corridor') {
+      this.stopTrain()
+      this.fade(0)
+      this.note(231, 1.5, 0.35, 0, -0.74, 'noise', 110, true)
+      this.note(1074, 1.6, 0.062, 0.17, -0.68, 'noise', 750, true)
+    } else if (stage === 'platform') {
+      this.fade(0)
+      this.sound('platform')
+      this.footfall = 0.42
+      this.nextDetail = t + 4.2
+    } else if (stage === 'carriage') {
+      this.nextDetail = t + 0.24
+      this.note(156, 0.45, 0.15, 0, 0.2, 'sine', 53)
+      this.note(727, 0.34, 0.23, 0.013, 0.18, 'noise', 102)
+    } else if (stage === 'manor') {
+      for (const f of [146.8, 294, 352, 441, 592, 788]) this.note(f, 5.7, 2.7 / f, 0.4, -0.76)
+    }
+  }
+  private detail(stage: Stage) {
+    const p = Math.random() * 1.6 - 0.8
+    const bus = this.space
+    if (stage === 'carriage') {
+      const pace = 0.71 + Math.random() * 0.06
+      for (const d of [0, 0.073, pace * 0.5, pace * 0.5 + 0.094]) {
+        const side = d < 0.3 ? 0.32 : -0.32
+        const pitch = 235 + Math.random() * 60
+        this.note(pitch, 0.137, 0.06, d, side, 'sine', 97, false, bus)
+        this.note(pitch * 3, 0.163, 0.17, d, side, 'noise', 208, false, bus)
+      }
+      this.note(1577, 0.2, 0.008, 0.16, p, 'sine', 1572, false, bus)
+      return pace
+    }
+    if (stage === 'corridor' || stage === 'platform') {
+      this.note(353, 1.9, 0.138, 0, p, 'noise', 507, true, bus)
+      this.note(723, 1.3, 0.046, 0.21, -p, 'noise', 379, true, bus)
+      this.note(581, 0.46, 0.162, 0.38, p, 'noise', 122, true, bus)
+      this.note(132, 0.26, 0.086, 0.65, p, 'sine', 69, false, bus)
+      this.note(2021, 0.17, 0.048, 0.67, p, 'noise', 1011, false, bus)
+      return 2.2 + Math.random() * 3.5
+    }
+    if (stage === 'study' || stage === 'manor') {
+      this.note(365, 3.47, 0.049, 0, p, 'noise', 168, true, bus)
+      this.note(957, 2.5, 0.01, 0.36, -p, 'noise', 584, true, bus)
+      if (stage === 'study' && p > 0) {
+        this.note(166, 0.62, 0.006, 0.71, -p, 'triangle', 142, true, bus)
+        this.note(413, 0.45, 0.049, 0.78, -p, 'noise', 163, true, bus)
+      }
+    }
+    return 5 + Math.random() * 7
+  }
+  journey(stage: Stage, dt: number, walking: boolean) {
+    if (!this.ctx) return
+    if (this.stage !== stage) this.changeStage(stage)
+    if (stage === 'braking' && this.speed <= 0.3) this.stopTrain()
+    if (dt <= 0) return
+    if (this.now >= this.nextDetail) this.nextDetail = this.now + this.detail(stage)
+    this.footfall = Math.max(0, this.footfall - dt)
+    if (walking && !this.footfall && (stage === 'study' || stage === 'corridor' || stage === 'platform')) {
+      this.step(stage === 'corridor')
+      this.footfall = stage === 'platform' ? 0.39 : 0.43
+      if (stage === 'platform') this.note(547, 0.38, 0.076, 0.08, -this.shoe * 0.54, 'noise', 239)
+    }
+  }
   sound(id: string, delay = 0) {
-    if (['article', 'letter', 'ticket', 'identity', 'journal'].includes(id)) {
+    if (!this.ctx) return
+    if (id === 'brake') {
+      if (this.now < this.lastBrake + 2.5) return
+      this.lastBrake = this.now
+      this.note(524, 2.9, 0.162, delay, -0.57, 'noise', 284, true)
+      this.note(2897, 2.6, 0.05, delay + 0.22, -0.33, 'noise', 1090, true)
+      this.note(1177, 2.3, 0.021, delay + 0.32, -0.44, 'sine', 1132, true)
+      this.note(1185, 1.9, 0.012, delay + 0.43, -0.52, 'sine', 1134, true)
+      this.note(884, 1.93, 0.019, delay + 1.02, 0.39, 'triangle', 804, true)
+    } else if (id === 'platform') {
+      if (this.now < this.lastSteam + 2.5) return
+      this.lastSteam = this.now
+      this.note(139, 0.28, 0.132, delay, 0.12, 'sine', 58)
+      this.note(927, 0.28, 0.29, delay + 0.017, 0.16, 'noise', 192)
+      this.note(2530, 1.68, 0.136, delay, -0.53, 'noise', 1180, true)
+      this.note(1118, 2.17, 0.16, delay + 0.11, 0.19, 'noise', 346, true)
+      this.note(5249, 1.24, 0.033, delay + 0.15, 0.62, 'noise', 2010, true)
+    } else if (['article', 'letter', 'ticket', 'identity', 'journal'].includes(id)) {
       for (let i = 0; i < 7; i++)
         this.note(
           1200 + Math.random() * 2400,
@@ -181,10 +324,10 @@ export class Rail {
       this.note(1218, 0.132, 0.037, delay + 0.069, 0.28, 'triangle', 792)
       this.note(2921, 0.091, 0.043, delay + 0.102, 0.26, 'noise', 1350)
       if (id === 'luggage') {
-        this.note(630, 0.5, 0.15, delay + 0.07, -0.22, 'noise', 207, true)
-        this.note(192, 0.27, 0.021, delay + 0.11, -0.18, 'triangle', 259, true)
-        this.note(91, 0.34, 0.079, delay + 0.34, -0.31, 'sine', 58)
-        this.note(1172, 0.23, 0.12, delay + 0.34, -0.32, 'noise', 489)
+        this.note(630, 0.5, 0.31, delay + 0.07, -0.22, 'noise', 207, true)
+        this.note(192, 0.27, 0.053, delay + 0.11, -0.18, 'triangle', 259, true)
+        this.note(91, 0.34, 0.147, delay + 0.34, -0.31, 'sine', 58)
+        this.note(1172, 0.23, 0.2, delay + 0.34, -0.32, 'noise', 489)
         this.note(1532, 0.16, 0.011, delay + 0.35, -0.32)
         this.note(2711, 0.1, 0.008, delay + 0.36, -0.32)
       } else if (id === 'caseOpen') {
@@ -222,7 +365,9 @@ export class Rail {
       this.note(1640, 0.081, 0.053, 0.012, 0.64, 'noise')
       this.note(2197, 0.36, 0.008, 0.061, 0.65)
     } else if (id === 'door') {
-      this.note(287, 0.72, 0.24, 0, -0.83, 'noise', 156)
+      this.note(974, 0.15, 0.19, 0, -0.73, 'noise', 245)
+      this.note(287, 0.63, 0.22, 0, -0.83, 'noise', 156, true)
+      this.note(387, 0.47, 0.018, 0.16, -0.77, 'triangle', 304, true)
       this.note(76, 0.267, 0.14, 0.47, -0.7)
     } else if (id === 'memory') {
       this.note(687, 3, 0.094, 0, -0.36)
