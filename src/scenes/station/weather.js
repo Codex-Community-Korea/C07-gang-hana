@@ -160,7 +160,7 @@ export function* weather(scene) {
           sprite.scale.set(5, 4, 1)
         } else {
           sprite.position.set(3.22 - phase * 1.86, 0.03 + phase * 1.08, 8 - (i - 7) * 1.2 + phase * 1.6)
-          sprite.material.opacity = (0.27 + 0.5 * Math.cos(i) ** 2) * Math.sin(PI * phase)
+          sprite.material.opacity = (0.15 + 0.22 * Math.cos(i) ** 2) * Math.sin(PI * phase)
           sprite.scale.set(2 + phase * 4, 1 + phase * 2, 1)
         }
         sprite.material.rotation = t * 0.08 + i

@@ -87,7 +87,7 @@ function* buildStation() {
       camera.position.copy(eye).lerp(fixed, ease)
       camera.quaternion.slerpQuaternions(start, destination, ease)
     }
-    camera.fov = Math.min(81, (55 - 6 * smoothstep(conversation, 0, 0.85)) * Math.max(1, 1.31 / aspect))
+    camera.fov = Math.min(81, (55 - 9 * smoothstep(conversation, 0, 0.85)) * Math.max(1, 1.31 / aspect))
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -101,6 +101,9 @@ function* buildStation() {
     scene,
     camera,
     step,
+    get portrait() {
+      return smoothstep(conversation, 0.15, 1.15)
+    },
     look(dx, dy) {
       if (talking) return
       yaw -= dx * 0.0022
@@ -116,8 +119,9 @@ function* buildStation() {
       if (talking) return
       talking = true
       start.copy(camera.quaternion)
-      fixed.copy(mark).add(new T.Vector3(0.1, 1.579, 1.47))
-      destination.setFromRotationMatrix(new T.Matrix4().lookAt(fixed, new T.Vector3(mark.x, 1.324, mark.z), camera.up))
+      fixed.copy(mark).add(new T.Vector3(0.47, 1.574, 1.32))
+      const center = new T.Vector3(mark.x + 0.117, 1.378, mark.z - 0.021)
+      destination.setFromRotationMatrix(new T.Matrix4().lookAt(fixed, center, camera.up))
     },
     dispose() {
       air.dispose()
