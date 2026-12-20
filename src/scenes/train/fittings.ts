@@ -203,7 +203,33 @@ export function doorFittings(p: Obj) {
 export function hallway(c: Obj) {
   const amber = paint('#ffe7c3', 0.36, 0, undefined, { emissive: 0xffbe64, emissiveIntensity: 1.82 })
   const linen = paint('#b58f62', 0.85)
-  const runner = canvas(512, 1024, (k) => {
+  const runner = runnerPattern()
+  runner.repeat.set(1, 7)
+  flat(c, paint('#ddcca5', 0.92, 0, runner), 0, 0.0168, 0, 0.523, 9).rotation.x = -PI * 0.5
+  for (let y of [0.728, 0.84, 1.851, 2.115]) {
+    box(c, cross, -0.35, y, 0, 0.073, 0.061, 9, 0.01)
+    box(c, old, -0.31, y + 0.026, 0, 0.017, 0.008, 9)
+  }
+  for (let i = -3; i < 4; i++) {
+    const z = i * 1.34
+    ball(c, amber, 0, 2.124, z, 0.095, 0.089, 0.095, 20)
+    ring(c, gold, 0, 2.107, z, 0.099, 0.005).rotation.x = PI * 0.5
+    box(c, linen, -0.329, 1.799, z + 0.665, 0.025, 0.109, 1.18, 0.008)
+    box(c, green, -0.365, 0.416, z + 0.663, 0.049, 0.563, 1.13, 0.019)
+    for (let h of [0.128, 0.707]) box(c, old, -0.331, h, z + 0.663, 0.015, 0.012, 1.099)
+    if (i === 0) continue
+    const panel = group(c, 0.34, 0, z)
+    panel.rotation.y = -PI / 2
+    box(panel, green, 0, 1, 0.019, 0.608, 2.014, 0.04, 0.019)
+    for (let x of [-0.292, 0.292]) box(panel, trim, x, 1, 0.046, 0.042, 2.049, 0.067, 0.008)
+    box(panel, old, 0, 1.462, 0.053, 0.514, 0.856, 0.014, 0.004)
+    box(panel, paint('#182b28', 0.217, 0.27), 0, 1.462, 0.068, 0.493, 0.837, 0.015, 0.004)
+    ball(panel, gold, 0.212, 0.975, 0.132, 0.035, 0.035, 0.048)
+  }
+}
+
+export function runnerPattern() {
+  return canvas(512, 1024, (k) => {
     k.fillStyle = '#6c2521'
     k.fillRect(0, 0, 512, 1024)
     k.lineWidth = 2
@@ -231,26 +257,4 @@ export function hallway(c: Obj) {
       k.stroke()
     }
   })
-  runner.repeat.set(1, 7)
-  flat(c, paint('#ddcca5', 0.92, 0, runner), 0, 0.0168, 0, 0.523, 9).rotation.x = -PI * 0.5
-  for (let y of [0.728, 0.84, 1.851, 2.115]) {
-    box(c, cross, -0.35, y, 0, 0.073, 0.061, 9, 0.01)
-    box(c, old, -0.31, y + 0.026, 0, 0.017, 0.008, 9)
-  }
-  for (let i = -3; i < 4; i++) {
-    const z = i * 1.34
-    ball(c, amber, 0, 2.124, z, 0.095, 0.089, 0.095, 20)
-    ring(c, gold, 0, 2.107, z, 0.099, 0.005).rotation.x = PI * 0.5
-    box(c, linen, -0.329, 1.799, z + 0.665, 0.025, 0.109, 1.18, 0.008)
-    box(c, green, -0.365, 0.416, z + 0.663, 0.049, 0.563, 1.13, 0.019)
-    for (let h of [0.128, 0.707]) box(c, old, -0.331, h, z + 0.663, 0.015, 0.012, 1.099)
-    if (i === 0) continue
-    const panel = group(c, 0.34, 0, z)
-    panel.rotation.y = -PI / 2
-    box(panel, green, 0, 1, 0.019, 0.608, 2.014, 0.04, 0.019)
-    for (let x of [-0.292, 0.292]) box(panel, trim, x, 1, 0.046, 0.042, 2.049, 0.067, 0.008)
-    box(panel, old, 0, 1.462, 0.053, 0.514, 0.856, 0.014, 0.004)
-    box(panel, paint('#182b28', 0.217, 0.27), 0, 1.462, 0.068, 0.493, 0.837, 0.015, 0.004)
-    ball(panel, gold, 0.212, 0.975, 0.132, 0.035, 0.035, 0.048)
-  }
 }

@@ -12,7 +12,9 @@ import { handleInspection, inHand } from './inspection'
 import { temporal } from './time'
 import { folioAudio } from '../presentation/folio/sound'
 import { text, exhibits } from '../cases/blake/proof'
-import { reconstruction, station } from './resolution'
+import { reconstruction } from './resolution'
+import { prepareCorridor, journey } from './journey'
+import journeyStyle from './journey.css?inline'
 const { smoothstep, clamp } = T.MathUtils
 const btn = (id, label, cls = '') =>
   '<button data-act="' + id + '" class="' + cls + '">' + label + '</button>'
@@ -28,7 +30,7 @@ export function field(ctx) {
   host.style.setProperty('--paper', 'url(' + fibre + ')')
   root.innerHTML =
     '<style>' +
-    css + callout +
+    css + callout + journeyStyle +
     '</style><div id="hud" hidden><i id="sight"></i><div class="callout" id="hit"></div><div id="objective"></div><footer id="tools" class="controls">' +
     legend([
       ['mouse', 'E', '조사'],
@@ -269,10 +271,6 @@ export function field(ctx) {
     update(0)
   }
   function act(k) {
-    if (mode === 'arrival') {
-      if (k === 'restart' && sceneTime > 1) location.reload()
-      return
-    }
     if (mode === 'replay') return
     if (mode === 'closing') {
       if (k === 'return') {
@@ -328,25 +326,15 @@ export function field(ctx) {
         '</nav>',
     )
   }
-  let platform = null
+  let route, enterCorridor
   function arrive() {
     arrived = true
-    change('arrival')
+    mode = host.dataset.inquiry = 'arrival'
+    hud.hidden = true
     ctx.land()
-    platform = station()
-    sceneTime = 0
-    modal.innerHTML =
-      '<div id="sceneText"><em>모로펜역</em><div id="arrival"><h1>VESTIGE</h1><h2>첫 번째 의뢰　·　모로펜 저택</h2><p>“호손 탐정님이시죠? 저택으로 모시겠습니다. 아가씨가 유품을 직접 보여 드리겠답니다.”</p>' +
-      btn('restart', '처음부터 다시 시작') +
-      '</div></div>'
-    update = (dt) => {
-      sceneTime += dt
-      if (sceneTime >= 1.9 && sceneTime - dt < 1.9 && !snd.muted) ctx.narrator.say(18)
-      platform.step(sceneTime)
-      get('arrival').style.opacity = smoothstep(sceneTime, 1.1, 3.1)
-      get('arrival').style.visibility = sceneTime < 1.1 ? 'hidden' : 'visible'
-    }
-    update(0)
+    route = journey(ctx, modal, enterCorridor)
+    enterCorridor = null
+    route.step(0, true)
   }
   const ray = new T.Raycaster()
   const screen = new T.Vector2()
@@ -396,6 +384,7 @@ export function field(ctx) {
     return found
   }
   function pick(x, y) {
+    if (route) return route.act(x, y)
     if (time.active) {
       time.click(x, y)
       return
@@ -421,7 +410,8 @@ export function field(ctx) {
       else if (!mode) time.lift()
       return true
     }
-    if (mode === 'arrival' || mode === 'replay') return true
+    if (route) return route.key(k)
+    if (mode === 'replay') return true
     if (mode === 'closing') {
       if (k === 'Enter') act('return')
       return true
@@ -447,6 +437,7 @@ export function field(ctx) {
     if (solved && room && !arrived && k === 'KeyE') {
       if (!ctx.letterRead()) ctx.readLetter()
       else if (phase === 'return') {
+        enterCorridor = prepareCorridor()
         ctx.bag()
         phase = 'bag'
       } else if (phase === 'bag') {
@@ -459,6 +450,14 @@ export function field(ctx) {
     return false
   }
   function tick(dt, visible, active, room) {
+    if (route) {
+      route.step(dt, visible)
+      sceneTime = route.elapsed
+      phase = route.stage
+      if (visible) snd.journey?.(phase, dt, route.walking)
+      return
+    }
+    if (phase && visible) snd.journey?.(phase === 'return' ? 'return' : 'braking', dt, false)
     if (active && visible && !mode) {
       if (!time.active) {
         swing(dt)
@@ -491,7 +490,7 @@ export function field(ctx) {
               ? 'E　문 열기'
               : life > 0
                 ? ''
-                : 'E　모로펜역에서 내리기',
+                : 'E　복도로 나가기',
       )
     }
   }
@@ -503,6 +502,7 @@ export function field(ctx) {
     report: reportSheet,
     replay,
     hide() {
+      if (route) modal.hidden = true
       hud.hidden = true
       get('time').hidden = true
     },
@@ -513,7 +513,7 @@ export function field(ctx) {
       return !!mode
     },
     get platform() {
-      return platform
+      return route?.scene
     },
     get reveal() {
       return mode === 'replay' ? 1 - smoothstep(sceneTime, 0, 0.83) : 0
