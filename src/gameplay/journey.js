@@ -1,0 +1,114 @@
+import { MathUtils } from 'three'
+import { pointLabel } from '../presentation/commands'
+import { corridor } from '../scenes/journey/corridor'
+import { hall } from '../scenes/station/hall'
+import { station } from './resolution'
+
+const { smoothstep } = MathUtils
+export function journey(ctx, modal) {
+  const { snd, keys, narrator } = ctx
+  const sound = (id) => snd.sound(id)
+  modal.innerHTML =
+    '<section id="journey"><h1>VESTIGE</h1><i></i><div class="callout"></div><p role="status"></p><b></b></section>'
+  const [title, sight, hit, subtitle, fade] = modal.firstElementChild.children
+  let stage = 'corridor',
+    elapsed = 0,
+    walking = false,
+    voice = 0,
+    speechTime = 0,
+    scene = corridor(hall)
+  function enter(next, create) {
+    scene.dispose()
+    scene = create()
+    elapsed = 0
+    stage = next
+    walking = false
+    voice = 0
+    say('')
+  }
+  function say(text, seconds = 4) {
+    speechTime = seconds
+    subtitle.textContent = text
+  }
+  function target(x, y) {
+    const aimed = scene.target?.(x, y)
+    if (stage === 'corridor') return aimed ? '승강장' : ''
+    if (stage === 'platform') return aimed ? '마부' : ''
+    return typeof aimed === 'string' ? aimed : ''
+  }
+  function act(x, y) {
+    if (x === undefined) {
+      ;[x, y] = ctx.aim()
+      if (!target(x, y)) [x, y] = [innerWidth / 2, innerHeight / 2]
+    }
+    if (!target(x, y)) return
+    if (stage === 'corridor') {
+      scene.leave()
+      sound('door')
+    } else if (stage === 'platform') {
+      scene.greet()
+      stage = 'greeting'
+      elapsed = 0
+      walking = false
+      keys.clear()
+    } else scene.act?.(x, y)
+  }
+  function step(dt, visible) {
+    modal.hidden = !visible
+    if (!visible) return
+    elapsed += dt
+    speechTime -= dt
+    if (speechTime <= 0 && subtitle.textContent) say('')
+    walking = !!scene.step(elapsed, dt, keys)
+    let cover = 0
+    if (stage === 'corridor') {
+      cover = Math.max(1 - smoothstep(elapsed, 0, 0.54), smoothstep(scene.exit, 0.88, 1.41))
+      if (scene.exit > 1.48) enter('platform', station)
+    } else if (stage === 'platform') {
+      cover = 1 - smoothstep(elapsed, 0, 0.38)
+    } else if (stage === 'greeting') {
+      if (!voice && elapsed > 0.52) {
+        voice = 1
+        say('호손 탐정님이시죠? 저택으로 모시겠습니다.', 3.1)
+        if (!snd.muted) narrator.say(18)
+      }
+      if (voice === 1 && elapsed > 3.6) {
+        voice = 2
+        say('아가씨께서 아버님의 유품을 직접 보여 드리고 싶어 하십니다.', 3.86)
+      }
+    }
+    fade.style.opacity = String(cover)
+    const amount = stage === 'platform' ? smoothstep(elapsed, 0.84, 1.78) * (1 - smoothstep(elapsed, 2.72, 4.6)) : 0
+    title.style.opacity = String(amount)
+    title.style.letterSpacing = 0.23 + 0.1 * smoothstep(elapsed, 0.92, 4.9) + 'em'
+    const [x, y] = ctx.aim()
+    const label = target(x, y)
+    pointLabel(hit, label, x, y)
+    sight.hidden = !ctx.freeLook() || amount > 0.2 || stage === 'greeting'
+    ctx.cursor(label)
+  }
+  return {
+    step,
+    act,
+    key(k) {
+      if (k === 'KeyP') return false
+      if (k === 'KeyM') ctx.audio()
+      if (k === 'KeyE' || k === 'Enter') act()
+      if (k === 'Escape') scene.back?.()
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(k)) keys.add(k)
+      return true
+    },
+    get elapsed() {
+      return elapsed
+    },
+    get scene() {
+      return scene
+    },
+    get stage() {
+      return stage
+    },
+    get walking() {
+      return walking
+    },
+  }
+}

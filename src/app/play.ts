@@ -138,6 +138,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   document.addEventListener('mousemove', (e) => {
     if (!freeLook || !following() || !wanted || document.hidden) return
     if (!locked() && (e.target !== canvas || !document.hasFocus())) return
+    if (state === 'station') {
+      if (!paused && !folio && !openingFolio)
+        inquiry.platform?.look(e.movementX * preferences.sensitivity, e.movementY * preferences.sensitivity)
+      return
+    }
     if (walk.active) {
       if (
         !inquiry.busy &&
@@ -264,7 +269,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     lastStatement = ''
   let paused = false
   let rolling = 1,
-    reveal = 0
+    reveal = 0,
+    takingBag = 0,
+    towardsDoor = 0
+  const luggageOrigin = obj.bag.position.clone()
   let studyItem: {
     id: string
     title: string
@@ -330,6 +338,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     locked: following,
     unlock,
     lock: resumeLook,
+    keys,
+    audio,
+    cursor: (label: string) => {
+      canvas.style.cursor = freeLook ? 'none' : drag ? 'grabbing' : label ? 'var(--lens) 14 14, zoom-in' : 'grab'
+    },
     returnTrain: () => {
       reset()
       reveal = 0.925
@@ -342,23 +355,37 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     letterRead: () => discover.has('letter'),
     readLetter: () => inspect('letter'),
     bag: () => {
-      snd.sound('bag')
-      obj.bag.visible = false
+      narrator.stop()
+      snd.sound('luggage')
+      takingBag = 0.001
+      luggageOrigin.copy(obj.bag.position)
       if (obj.bag.userData.contact) obj.bag.userData.contact.visible = false
     },
     openDoor: () => {
       doorOpen = true
+      towardsDoor = 0.001
+      if (!standing) {
+        standing = true
+        eye.set(-0.24, 1.592, 0.687)
+        snd.sound('rise')
+      }
       snd.sound('door')
       snd.fade(0.19)
     },
     land: () => {
+      narrator.stop()
       snd.fade(0)
+      rolling = 0
+      drag = false
+      keys.clear()
+      pointerOverlay.hidden = true
       el('game').hidden = true
       state = 'station'
     },
   })
   function pause() {
-    if (paused || meeting || openingFolio || folio || !el('leaf').hidden || !(state === 'room' || walk.active))
+    if (paused || meeting || openingFolio || folio || !el('leaf').hidden ||
+        !(state === 'room' || walk.active || state === 'station'))
       return
     const resume = following(),
       inStudy = walk.active
@@ -802,6 +829,14 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   }
   function inspect(item: string) {
     if (!item || id || state !== 'room') return
+    if (
+      inquiry.solved &&
+      ((item === 'bag' && inquiry.phase === 'return' && discover.has('letter')) ||
+        (item === 'door' && ['bag', 'door'].includes(inquiry.phase)))
+    ) {
+      inquiry.key('KeyE', false, true)
+      return
+    }
     narrator.stop()
     el('hint').hidden = true
     snd.sound(item)
@@ -815,7 +850,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       obj.bulb.emissiveIntensity = lit ? 4 : 0.38
       return
     }
-    if (item === 'bag' && !obj.bag.visible) return
+    if (item === 'bag' && (!obj.bag.visible || takingBag)) return
     if (item === 'door') {
       doorOpen = inquiry.solved || !doorOpen
       if (doorOpen && !inquiry.solved) reflect(65)
@@ -1106,7 +1141,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     while (o) {
       let match = names.find((k) => obj[k] === o)
       if (match) {
-        if (match === 'bag' && !obj.bag.visible) return ''
+        if (match === 'bag' && (!obj.bag.visible || takingBag)) return ''
         if (match === 'door') {
           const { origin, direction } = ray.ray
           const z = origin.z + ((-1.13 - origin.x) * direction.z) / direction.x
@@ -1123,8 +1158,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     return node?.closest('button') as HTMLButtonElement | null
   }
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || inquiry.busy || paused || meeting || openingFolio || folio) return
-    if (walk.active) {
+    if (e.button !== 0 || (inquiry.busy && state !== 'station') || paused || meeting || openingFolio || folio) return
+    if (walk.active || state === 'station') {
       if (inquiry.time.active && inquiry.time.down()) {
         if (!locked()) canvas.setPointerCapture(e.pointerId)
         return
@@ -1185,10 +1220,11 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       dy = b - py
     px = a
     py = b
-    if (walk.active) {
+    if (walk.active || state === 'station') {
       if (drag) {
         if (Math.hypot(px - sx, py - sy) > 4) moved = true
-        walk.look(dx * preferences.sensitivity, dy * preferences.sensitivity)
+        const stage = state === 'station' ? inquiry.platform : walk
+        stage.look(dx * preferences.sensitivity, dy * preferences.sensitivity)
       }
       return
     }
@@ -1218,8 +1254,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     }
     if (!drag) return
     drag = false
-    if (walk.active) {
-      if (!moved && !inquiry.busy) inquiry.pick(e.clientX, e.clientY)
+    if (walk.active || state === 'station') {
+      if (!moved && (state === 'station' || !inquiry.busy)) inquiry.pick(e.clientX, e.clientY)
       return
     }
     if (!moved && !id) inspect(pick(e.clientX, e.clientY))
@@ -1239,7 +1275,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       elapsed = 5
       return
     }
-    if (state !== 'room' && state !== 'memory') return
+    if (state !== 'room' && state !== 'memory' && state !== 'station') return
     if (inquiry.busy || inquiry.time.active) {
       inquiry.key('Escape', walk.active, false)
       return
@@ -1591,7 +1627,20 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
     if (virtual) pointerOverlay.classList.toggle('hot', !!target)
     let movedDistance = 0
     if (id && !walk.active) lift(dt, t)
-    if (handoff) obj.cushion.step(dt, true, 1 - blend, true)
+    if (takingBag) {
+      if (obj.bag.visible) {
+        takingBag += dt
+        const lift = smooth(takingBag / 0.46),
+          lower = smooth((takingBag - 0.36) / 0.57)
+        obj.bag.position.copy(luggageOrigin)
+        obj.bag.position.x -= 0.15 * lift
+        obj.bag.position.y += 0.34 * lift - 1.57 * lower
+        obj.bag.position.z += 0.59 * lift + 0.74 * lower
+        obj.bag.rotation.z = -0.11 * Math.sin(lift * PI)
+        obj.bag.visible = takingBag < 0.94
+      }
+      obj.cushion.step(dt, true, takingBag, false)
+    } else if (handoff) obj.cushion.step(dt, true, 1 - blend, true)
     else obj.cushion.step(dt, id === 'bag', blend, returning)
     if (!id && state === 'room' && el('leaf').hidden) {
       const z = Number(keys.has('KeyS')) - Number(keys.has('KeyW')),
@@ -1622,6 +1671,15 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
         }
         eye.set(a, 1.595, b)
       } else eye.copy(start)
+      if (towardsDoor && standing) {
+        towardsDoor += dt
+        const gain = (1 - Math.exp(-dt * 7)) * smooth(towardsDoor / 0.44)
+        rot.y += Math.atan2(cos(rot.y), sin(rot.y)) * gain
+        rot.x += (-0.16 - rot.x) * gain
+        eye.x += (-0.29 - eye.x) * gain
+        eye.z += (-0.591 - eye.z) * gain
+        if (towardsDoor >= 0.86 || x || z) towardsDoor = 0
+      }
       if (freeLook) {
         px = following() ? innerWidth / 2 : -1
         py = innerHeight / 2

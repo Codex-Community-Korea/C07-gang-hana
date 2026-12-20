@@ -44,6 +44,7 @@ export function station() {
   function step(t, dt = 0, keys = new Set()) {
     dt = clamp(dt, 0, 0.1)
     const aspect = innerWidth / innerHeight
+    let walking = false
     if (!talking) {
       const f = Number(keys.has('KeyW')) - Number(keys.has('KeyS'))
       const s = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
@@ -57,8 +58,9 @@ export function station() {
         eye.z = clamp(eye.z - d * (s * Math.sin(yaw) + f * Math.cos(yaw)), mark.z + 1.12, 5.76)
       }
       const distance = Math.hypot(eye.x - beforeX, eye.z - beforeZ)
+      walking = distance > 0.0001
       phase += distance * 6.2
-      bob = T.MathUtils.damp(bob, distance > 0.0001 ? 1 : 0, 10, dt)
+      bob = T.MathUtils.damp(bob, walking ? 1 : 0, 10, dt)
       camera.position.copy(eye)
       camera.position.y += 0.026 * bob * Math.sin(phase)
       camera.rotation.set(
@@ -79,6 +81,7 @@ export function station() {
     camera.updateMatrixWorld()
     driver.update(t, camera.position, conversation)
     air.step(t, camera)
+    return walking
   }
   step(0)
   return {
