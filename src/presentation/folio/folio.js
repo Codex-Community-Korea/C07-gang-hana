@@ -357,13 +357,11 @@ function build(frame, img, options, shared = false) {
         id.startsWith('time') ||
         (s.page === 3 && report.card(id))
           ? 'grab'
-          : id.startsWith('quote')
-            ? 'text'
-            : id
-              ? 'pointer'
-              : s.selected && !s.target
-                ? 'crosshair'
-                : 'default'
+          : id
+            ? 'pointer'
+            : s.selected && !s.target
+              ? 'crosshair'
+              : 'default'
     }
     wake()
   }
@@ -833,9 +831,9 @@ function build(frame, img, options, shared = false) {
       }
       if (drag.id.startsWith('quote') && drag.moved) {
         const idx = +drag.id.at(-1),
-          edge = [174, 211, 446][idx]
-        const x = clamp(drag.fromX, 54, edge)
-        s.mark = { idx, x, delta: clamp(point.x, 54, edge) - x }
+          edge = [194, 239, 456][idx]
+        const x = clamp(drag.fromX, 82, edge)
+        s.mark = { idx, x, delta: clamp(point.x, 82, edge) - x }
         dirty = true
         wake()
         return

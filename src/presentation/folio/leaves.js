@@ -167,6 +167,15 @@ function mark(c, id, action, x, y, w, h, hot) {
   }
   action(id, x, y, w, h)
 }
+function choice(c, x, y, checked, hot) {
+  const color = checked || hot ? red : weak
+  ellipse(c, x, y, 8, 8.4, color, hot ? 1.65 : 1.15, -0.14)
+  if (checked) {
+    ellipse(c, x, y, 10, 9, red, 0.7, 0.26)
+    line(c, x - 5, y - 1, x - 1, y + 4, red, 2.1)
+    line(c, x - 1, y + 4, x + 11, y - 10, red, 2.1)
+  } else if (hot) ellipse(c, x, y, 2, 2, red, 3)
+}
 export function detail(c, img, template, s, hot, action) {
   start(c, template)
   const a = s.view,
@@ -342,16 +351,27 @@ export function detail(c, img, template, s, hot, action) {
   } else {
     text(c, '로즈가 들어오기 전에 이미 안경은 바닥에 있었다.', 51, 161, 17, ink)
     script(c, 'Martin Vale', 54, 226, 33)
+    text(c, '진술 선택', 453, 220, 16, red, 'right')
+    line(c, 50, 237, 459, 237, dim, 0.7)
     for (const [i, t] of R.M.lines.entries()) {
-      const y = 274 + 50 * i
-      const x = 54,
-        w = [132, 174, 406][i]
-      mark(c, 'quote' + i, action, 48, y - 29, w, 43, hot === 'quote' + i)
-      text(c, t, x, y, 17.2)
+      const y = 271 + 55 * i
+      const key = 'quote' + i
+      const active = hot === key, checked = s.decision === i
+      action(key, 44, y - 31, 422, 52)
+      if (active || checked) {
+        const wash = c.createLinearGradient(44, 0, 466, 0)
+        wash.addColorStop(0, '#80220000')
+        wash.addColorStop(0.13, checked ? '#80220021' : '#80220014')
+        wash.addColorStop(1, '#80220000')
+        c.fillStyle = wash
+        c.fillRect(44, y - 27, 422, 44)
+      }
+      choice(c, 61, y - 6, checked, active)
+      text(c, t, 82, y, 17, checked || active ? red : ink)
+      line(c, 81, y + 18, 459, y + 18, '#875b363e', 0.72)
       if (s.mark?.idx === i) swoop(c, s.mark.x, y + 9, s.mark.delta)
-      else if (s.decision === i) swoop(c, x, y + 9, w - 15)
+      else if (checked) swoop(c, 82, y + 9, [112, 157, 374][i])
     }
-    if (s.decision === -1) script(c, '?', 433, 246, 54, 'center', red)
     if (!s.muted) button('voice', s.speaking ? '■   정지' : '▷   듣기', 52, 498, 137, false)
     if (s.decision !== -1) button('confirm', '이 말에 반박', 300, 498, 157)
   }
@@ -446,9 +466,11 @@ function timeline(c, n, physical = false, hot = '') {
       ellipse(c, x - 1, y - 27, 2, 2, ink)
     } else if (physical) {
       c.setLineDash([3, 3])
-      ellipse(c, x, y - 36, 56, 31, hot === 'time' + i ? red : dim, hot === 'time' + i ? 1.9 : 1, -0.07)
+      const active = hot === (i === 0 ? 'time0' : 'time1')
+      ellipse(c, x, y - 36, 56, 31, active ? red : dim, active ? 1.9 : 1, -0.07)
       c.setLineDash([])
       if (!on) script(c, '?', x, y - 24, 30, 'center', weak)
+      choice(c, x - 56, y + 33, on, active)
     } else if (on) {
       for (let j of [-1, 1]) {
         ellipse(c, x + j * 14, y - 35, 11, 11, red, 2)
