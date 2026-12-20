@@ -1,9 +1,9 @@
 import { finish, patina } from './finishes'
 import { wool as tweed } from '../train/textiles'
-import { strap, wear } from '../../engine/geometry/kit'
+import { strap, wear, ring, cylinder } from '../../engine/geometry/kit'
 import { portrait } from './portrait'
 import * as T from 'three'
-import { ball, box, canvas, combine, flat, group, rod, PI, shadow, surface, wire } from '../../engine/geometry/kit'
+import { ball, box, canvas, combine, flat, group, PI, shadow, surface, wire } from '../../engine/geometry/kit'
 import { waxSeal } from '../train/seal'
 
 const cloth = (color, specular = 0x141111, shininess = 13) => new T.MeshPhongMaterial({ color, specular, shininess })
@@ -29,26 +29,83 @@ function garment(parent, material, profile, folds = 0) {
   })
 }
 
-function sleeve(p, material, from, to, s) {
-  const a = new T.Vector3(...from),
-    b = new T.Vector3(...to),
-    dir = b.clone().sub(a)
-  const across = new T.Vector3(1, 0, 0)
-  const down = new T.Vector3().crossVectors(dir, across).normalize()
-  across.crossVectors(down, dir).normalize()
-  surface(p, material, 24, 26, (u, v) => {
-    const angle = u * 2 * PI
-    const crease =
-      (0.5 * cos(6 * angle + v * 4) + 0.68 * sin(v * 46 + 0.8 * sin(3 * angle)) + 0.18 * cos(13 * angle)) *
-      (0.003 + 0.004 * v)
-    const radius = 0.076 + 0.003 * cos(3 * angle) + 0.006 * sin(v * PI) - 0.01 * v + crease
-    const point = a.clone().lerp(b, v)
-    point.x += s * 0.014 * sin(v * PI)
-    return point
-      .addScaledVector(across, radius * cos(angle))
-      .addScaledVector(down, radius * sin(angle))
-      .toArray()
+function sleeve(parent, s, wool, band, shirt, gold) {
+  const extra = s === 1 ? 0.007 : -0.004
+  const profile = [
+    [0.159, 1.437, 0.005, 0.001, 0],
+    [0.178, 1.424, 0.008, 0.049, 0.1],
+    [0.194, 1.399, 0.008, 0.067, 0.15],
+    [0.204, 1.344, 0.008, 0.076, 0.2],
+    [0.214, 1.297, 0.011, 0.073, 0.23],
+    [0.221, 1.212, 0.029, 0.067, 0.24],
+    [0.227, 1.151, 0.041, 0.067, 0.31],
+    [0.233, 1.097, 0.055, 0.064, 0.57],
+    [0.237, 1.071, 0.084, 0.068, 1.2],
+    [0.238, 1.079, 0.124, 0.071, 1.94],
+    [0.236, 1.102, 0.168, 0.066, 2.07],
+    [0.234, 1.127, 0.211, 0.059, 2.07],
+    [0.236, 1.154, 0.255, 0.052, 2.07],
+  ]
+  surface(parent, wool, 36, 48, (u, v) => {
+    const a = u * 2 * PI,
+      i = Math.min(11, Math.floor(v * 12))
+    const [x, y, z, r, t] = profile[i].map((d, k) => T.MathUtils.lerp(d, profile[i + 1][k], v * 12 - i))
+    const pinch = Math.exp(-((v - 0.58) ** 2) / 0.063)
+    const radius =
+      r *
+      (1 +
+        0.042 * cos(5 * a + v * 3) +
+        (0.024 + 0.083 * pinch) * cos(58 * v + 3 * sin(a + 0.3)) +
+        0.016 * sin(11 * a - 14 * v))
+    return [x * s + radius * cos(a), y + extra * v + radius * sin(a) * sin(t), z + radius * sin(a) * cos(t)]
   })
+  const cuff = group(parent, 0.236 * s, 1.151 + extra, 0.251)
+  cuff.rotation.x = 1.052
+  cylinder(cuff, band, 0, 0, 0, 0.054, 0.066, 0.063, 32)
+  for (const y of [-0.026, 0.023]) ring(cuff, gold, 0, y, 0, 0.057 - y * 0.127, 0.0012, 30).rotation.x = PI / 2
+  cylinder(cuff, shirt, 0, 0.035, 0, 0.044, 0.018, 0.046, 26)
+  for (const y of [-0.015, 0.005]) ball(cuff, gold, 0.052 * s, y, 0.021, 0.006, 0.006, 0.006, 10)
+}
+
+function grip(board, s, hand, seam) {
+  const palm = group(board, s * 0.234, s > 0 ? -0.055 : -0.063, -0.028)
+  ball(palm, hand, s * 0.008, 0.009, -0.011, 0.044, 0.052, 0.028, 18)
+  ball(palm, hand, s * 0.022, 0.024, 0.008, 0.023, 0.034, 0.022, 14)
+  for (let i = 0; i < 4; i++) {
+    const h = 0.037 - i * 0.019
+    const reach = [0.046, 0.051, 0.041, 0.031][i]
+    const path = [
+      [s * 0.021, h * 0.62, -0.006],
+      [-s * 0.008, h, 0.006],
+      [-s * reach, h + 0.01, 0.008],
+    ]
+    wire(palm, hand, path, 0.0104, false, 10, 9)
+    ball(palm, hand, ...path[2], 0.012, 0.01, 0.01, 10)
+  }
+  const z = s > 0 ? 0.058 : 0.049
+  const tip = [-s * 0.034, s > 0 ? 0.028 : 0.018, z - 0.005]
+  const arch = [
+    [s * 0.017, -0.014, 0.004],
+    [s * 0.024, -0.006, 0.021],
+    [s * 0.013, 0.006, z - 0.002],
+    [-s * 0.013, 0.017, z + 0.001],
+    tip,
+  ]
+  ball(palm, hand, s * 0.018, -0.004, 0.021, 0.018, 0.026, 0.022, 14).rotation.x = 0.51
+  wire(palm, hand, arch, 0.0124, false, 22, 12)
+  ball(palm, hand, ...tip, 0.014, 0.011, 0.012, 14).rotation.z = -s * 0.23
+  ball(palm, hand, 0.018 * s, -0.012, 0.005, 0.024, 0.026, 0.024, 14)
+  for (let i = 0; i < 3; i++) ball(palm, hand, s * 0.022, 0.052 - i * 0.014, -0.002, 0.018, 0.011, 0.019, 12)
+  ball(palm, hand, 0, -0.019, -0.025, 0.039, 0.046, 0.044, 18)
+  wire(
+    palm,
+    seam,
+    arch.slice(2).map(([x, y, z]) => [x, y + 0.009, z + 0.009]),
+    0.00088,
+    false,
+    9,
+    5,
+  )
 }
 
 function paperGrain(c) {
@@ -57,12 +114,18 @@ function paperGrain(c) {
   c.drawImage(wear.image, 0, 0, c.canvas.width, c.canvas.height)
   c.restore()
 }
-function papers(parent, wool) {
-  const board = group(parent, -0.02, 1.242, 0.34)
-  board.rotation.x = -0.137
-  box(board, wool, 0, 0, 0, 0.598, 0.159, 0.011, 0.007)
+function papers(parent, hand, seam) {
+  const board = group(parent, 0, 1.246, 0.338)
+  board.rotation.set(-0.088, -0.062, 0.031)
+  box(board, seam, 0, 0, 0, 0.478, 0.14, 0.01, 0.004)
+  for (const s of [-1, 1]) grip(board, s, hand, seam)
+  combine(board)
   const lettering = canvas(1536, 384, (c) => {
-    c.fillStyle = '#f6e1b5'
+    const paper = c.createRadialGradient(841, 133, 24, 720, 208, 825)
+    paper.addColorStop(0, '#ffefd2')
+    paper.addColorStop(0.74, '#f3dfbc')
+    paper.addColorStop(1, '#af875e')
+    c.fillStyle = paper
     c.fillRect(0, 0, 1536, 384)
     c.strokeStyle = '#8b6838'
     for (const a of [11, 24]) {
@@ -70,22 +133,41 @@ function papers(parent, wool) {
       c.strokeRect(a, a, 1536 - 2 * a, 384 - 2 * a)
     }
     c.fillStyle = '#261b14'
-    c.font = 'bold 168px Georgia'
+    c.font = 'bold 144px Georgia'
     c.textAlign = 'center'
-    c.fillText('E. HAWTHORNE', 768, 252, 1348)
+    c.fillText('E. HAWTHORNE', 768, 224, 1220)
+    c.fillStyle = '#976331'
+    c.fillRect(430, 288, 676, 3)
+    for (const x of [404, 1132]) {
+      c.beginPath()
+      c.arc(x, 289, 6, 0, 2 * PI)
+      c.fill()
+    }
     paperGrain(c)
   })
-  flat(board, new T.MeshPhongMaterial({ map: lettering }), 0, 0, 0.006, 0.588, 0.149)
-  const letter = group(board, 0.188, -0.111, 0.01)
-  letter.rotation.z = -0.17
+  flat(board, new T.MeshPhongMaterial({ map: lettering }), 0, 0, 0.006, 0.474, 0.136)
+  const letter = group(board, 0.172, -0.089, 0.011)
+  letter.rotation.z = 0.144
+  letter.scale.setScalar(0.829)
   const paper = cloth('#dcb984')
   box(letter, paper, 0, 0, 0, 0.212, 0.124, 0.005, 0.002)
   const lines = canvas(640, 360, (c) => {
-    c.fillStyle = '#f0d9ae'
+    const side = c.createLinearGradient(0, 0, 640, 360)
+    side.addColorStop(0, '#eadab7')
+    side.addColorStop(0.49, '#a78257')
+    side.addColorStop(1, '#e4cfa9')
+    c.fillStyle = side
     c.fillRect(0, 0, 640, 360)
-    c.fillStyle = '#ead0a3'
+    const fold = c.createLinearGradient(0, 0, 0, 360)
+    fold.addColorStop(0, '#ffe7ba')
+    fold.addColorStop(0.52, '#e2c699')
+    fold.addColorStop(1, '#f2dcb9')
+    c.fillStyle = fold
     c.strokeStyle = '#876942'
-    c.lineWidth = 4
+    c.lineWidth = 3
+    c.shadowColor = '#49280789'
+    c.shadowBlur = 12
+    c.shadowOffsetY = 6
     for (const d of [1, -1]) {
       const y = d === 1 ? 360 : 0
       c.beginPath()
@@ -95,6 +177,7 @@ function papers(parent, wool) {
       c.fill()
       c.stroke()
     }
+    c.shadowColor = 'transparent'
     paperGrain(c)
   })
   flat(letter, new T.MeshPhongMaterial({ map: lines }), 0, 0, 0.0026, 0.209, 0.123)
@@ -111,13 +194,14 @@ function papers(parent, wool) {
 
 export function* coachman(scene) {
   const body = group(scene, -0.5, 0, -3.8)
-  const wool = finish(tweed, '#415469'),
-    band = finish(tweed, '#25282b'),
+  const wool = finish(tweed, '#455464'),
+    band = finish(tweed, '#202636'),
     gold = patina('#dfa556', 0.61, 0.73, 0.002),
     boot = finish(strap, '#34241c', 0.39),
-    scarf = finish(tweed, '#973934'),
-    hand = finish(strap, '#624235', 0.55),
-    piping = finish(strap, '#ac8250', 0.41)
+    scarf = finish(tweed, '#74222a'),
+    shirt = finish(tweed, '#ebdfc3'),
+    hand = finish(strap, '#714834', 0.69),
+    piping = finish(strap, '#785231', 0.47)
   for (const material of [wool, band, scarf]) {
     material.map.repeat.set(6, 7)
     material.bumpMap.repeat.set(6, 7)
@@ -130,19 +214,25 @@ export function* coachman(scene) {
     wool,
     [
       [0.488, 0, 0],
-      [0.493, 0.258, 0.21],
-      [0.51, 0.258, 0.211],
+      [0.493, 0.231, 0.178],
+      [0.51, 0.231, 0.179],
       [0.75, 0.217, 0.163],
       [0.955, 0.182, 0.135],
-      [1.097, 0.179, 0.134],
-      [1.22, 0.201, 0.147],
-      [1.338, 0.211, 0.154],
-      [1.411, 0.214, 0.117],
-      [1.446, 0.18, 0.094],
-      [1.486, 0.086, 0.081],
+      [1.027, 0.165, 0.129],
+      [1.096, 0.166, 0.133],
+      [1.122, 0.168, 0.128],
+      [1.146, 0.172, 0.134],
+      [1.222, 0.192, 0.145],
+      [1.304, 0.192, 0.151],
+      [1.368, 0.202, 0.141],
+      [1.408, 0.203, 0.123],
+      [1.432, 0.181, 0.109],
+      [1.449, 0.146, 0.103],
+      [1.472, 0.091, 0.078],
+      [1.486, 0.069, 0.061],
       [1.49, 0, 0],
     ],
-    0.014,
+    0.01,
   )
   for (const s of [-1, 1]) {
     yield
@@ -169,219 +259,211 @@ export function* coachman(scene) {
     ball(leg, boot, 0, 0.069, 0.048, 0.067, 0.067, 0.142)
     box(leg, band, 0, 0.019, 0.05, 0.132, 0.037, 0.277, 0.032)
     shadow(leg, 0, 0.009, 0.045, 0.36, 0.65)
-    const shoulder = [0.193 * s, 1.365, 0],
-      elbow = [0.273 * s, 1.042, 0.075],
-      wrist = [0.263 * s, 1.17, 0.287]
-    const sphere = (p, r, m = wool) => ball(arms, m, ...p, r, r, r, 14)
-    sphere(shoulder, 0.079)
-    sphere(elbow, 0.072)
-    sleeve(arms, wool, shoulder, elbow, s)
-    sleeve(arms, wool, elbow, wrist, s)
-    rod(arms, band, [0.263 * s, 1.123, 0.212], wrist, 0.074, 20)
-    rod(arms, piping, [0.263 * s, 1.144, 0.241], [0.263 * s, 1.147, 0.247], 0.074, 20)
-    sphere(wrist, 0.052, hand)
-    ball(arms, hand, 0.269 * s - 0.02, 1.189, 0.311, 0.051, 0.056, 0.039, 18)
-    wire(
-      arms,
-      hand,
-      [
-        [0.28 * s - 0.02, 1.183, 0.29],
-        [0.25 * s - 0.02, 1.21, 0.294],
-        [0.238 * s - 0.02, 1.231, 0.31],
-      ],
-      0.014,
-      false,
-      9,
-    )
-    ball(arms, hand, 0.238 * s - 0.02, 1.231, 0.313, 0.016, 0.022, 0.014, 12)
-    for (let i = 0; i < 4; i++) {
-      const x = s * (0.285 - i * 0.019) - 0.02
-      const top = 1.197 + [0, 0.008, 0.003, -0.009][i]
-      const depth = s > 0 ? 0.37 : 0.358
-      ball(arms, hand, x - s * 0.009, top, depth, 0.0104, 0.014, 0.012, 12)
-      wire(
-        arms,
-        hand,
-        [
-          [x, 1.199, 0.306],
-          [x + s * 0.003, 1.152, 0.34],
-          [x, 1.16, depth + 0.006],
-          [x - s * 0.004, 1.181, depth + 0.006],
-          [x - s * 0.009, top, depth],
-        ],
-        0.0105,
-        false,
-        12,
-      )
-    }
-    for (const y of [0.715, 0.844, 0.973, 1.102]) {
-      ball(
-        chest,
-        gold,
-        s * 0.078,
-        y,
-        0.144 + 0.052 * Math.max(0, 0.85 - y) - 0.02 * Math.cos((y - 1.03) * 9),
-        0.012,
-        0.012,
-        0.007,
-        12,
-      )
-    }
+    sleeve(arms, s, wool, band, shirt, gold)
   }
-  garment(
-    chest,
-    scarf,
-    [
-      [1.36, 0.051, 0.056, 0.06],
-      [1.443, 0.086, 0.095, 0.014],
-      [1.479, 0.103, 0.098, 0.011],
-      [1.501, 0.095, 0.097, 0.01],
-      [1.501, 0.081, 0.081, 0.019],
-      [1.536, 0.091, 0.089, 0.011],
-    ],
-    0.004,
-  )
-  garment(
-    chest,
-    wool,
-    [
-      [1.266, 0.279, 0.178],
-      [1.284, 0.283, 0.177],
-      [1.407, 0.256, 0.145],
-      [1.455, 0.186, 0.111],
-      [1.471, 0.116, 0.099],
-      [1.484, 0.096, 0.074],
-    ],
-    0.005,
-  )
   yield
-  const lapel = band.clone()
-  lapel.side = T.DoubleSide
-  for (const s of [-1, 1]) {
-    const fold = [
-      [0.01, 1.248, 0.185],
-      [0.126, 1.374, 0.143],
-      [0.086, 1.389, 0.144],
-      [0.153, 1.422, 0.114],
-      [0.102, 1.508, 0.086],
-    ]
-    surface(chest, lapel, 10, 4, (u, v) => {
-      const [x, y, z] = fold[Math.round(v * 4)]
-      return [s * (x * u + (1 - u) * v * 0.051), y - 0.013 * (1 - u), z + 0.021 * sin(PI * u) + 0.024 * (1 - u)]
-    })
-    wire(
-      chest,
-      piping,
-      fold.map(([x, y, z]) => [s * x, y, z + 0.002]),
-      0.0026,
-    )
-    wire(
-      chest,
-      band,
-      [
-        [s * 0.178, 1.412, 0.107],
-        [s * 0.211, 1.408, 0.092],
-        [s * 0.239, 1.39, 0.077],
-      ],
-      0.012,
-    )
-    for (const y of [1.311, 1.123])
-      ball(chest, gold, s * 0.084, y, 1.365 - y > 0.2 ? 0.131 : 0.165, 0.011, 0.011, 0.005, 10)
+  const roll = finish(tweed, '#2f3b49', 0.68)
+  const lining = finish(tweed, '#ad4541', 0.51)
+  const facing = finish(tweed, '#526071', 0.74)
+  for (const m of [roll, lining, facing, shirt]) {
+    m.side = T.DoubleSide
   }
-  wire(
+  surface(chest, roll, 44, 8, (u, v) => {
+    const a = (u - 0.5) * PI * 1.34
+    return [(0.111 - 0.036 * v) * sin(a), 1.449 + 0.058 * v - 0.014 * cos(a), -(0.114 - 0.033 * v) * cos(a)]
+  })
+  garment(
+    chest,
+    shirt,
+    [
+      [1.403, 0.081, 0.071, 0.016],
+      [1.453, 0.083, 0.084, 0.013],
+      [1.49, 0.072, 0.069, 0.012],
+      [1.504, 0.062, 0.063, 0.008],
+      [1.508, 0.048, 0.048, 0.008],
+    ],
+    0.0013,
+  )
+  garment(
     chest,
     scarf,
     [
-      [-0.09, 1.474, 0.086],
-      [0.01, 1.473, 0.118],
-      [0.09, 1.495, 0.068],
+      [1.264, 0.006, 0.008, 0.149],
+      [1.324, 0.04, 0.028, 0.139],
+      [1.385, 0.056, 0.034, 0.128],
+      [1.411, 0.059, 0.031, 0.116],
+      [1.435, 0.044, 0.033, 0.102],
+      [1.463, 0.03, 0.018, 0.09],
+      [1.48, 0.014, 0.011, 0.092],
     ],
-    0.022,
+    0.003,
+  )
+  surface(chest, lining, 32, 20, (u, v) => {
+    const w = 0.014 + 0.038 * sin(PI * v)
+    const x = (2 * u - 1) * w
+    const z = 0.163 - 0.066 * v * v + 0.009 * sin(PI * v) + 0.004 * cos(6 * PI * u - v * 3)
+    return [x + 0.009 * (1 - v), 1.302 + 0.161 * v, z - 0.012 * (2 * u - 1) ** 2]
+  })
+  const knot = group(chest, 0, 1.45, 0.123)
+  knot.rotation.z = -0.086
+  garment(
+    knot,
+    lining,
+    [
+      [-0.021, 0.012, 0.011, 0.009],
+      [-0.018, 0.018, 0.016, 0.009],
+      [0.011, 0.029, 0.017, 0.001],
+      [0.016, 0.028, 0.016],
+      [0.023, 0.016, 0.012, -0.003],
+      [0.024, 0.001, 0.001],
+    ],
+    0.002,
   )
   wire(
-    chest,
+    knot,
     scarf,
     [
-      [-0.071, 1.489, 0.077],
-      [-0.007, 1.491, 0.109],
-      [0.089, 1.46, 0.087],
+      [-0.023, 0.011, 0.011],
+      [-0.009, 0.008, 0.018],
+      [0.019, -0.005, 0.016],
     ],
-    0.016,
+    0.002,
   )
-  for (const s of [1, -1]) {
+  ball(chest, gold, 0, 1.396, 0.169, 0.012, 0.014, 0.003, 16)
+  ball(chest, band, 0, 1.396, 0.172, 0.008, 0.01, 0.003, 12)
+  const front = (x, y) =>
+    (0.157 - 0.516 * Math.max(0, y - 1.353) - 0.095 * Math.max(0, 1.32 - y)) *
+    Math.sqrt(Math.max(0.01, 1 - (x / 0.215) ** 2))
+  for (const s of [-1, 1]) {
+    const wing = (u, v) => {
+      const x = 0.007 + 0.02 * (1 - v) + (0.048 + 0.009 * v) * u
+      const y = 1.42 + 0.066 * v + 0.042 * u - 0.029 * u * v + 0.006 * sin(PI * u)
+      const z = 0.142 - 0.039 * v - 0.026 * u - 0.039 * u * u + 0.012 * sin(PI * v)
+      return [x * s, y, z]
+    }
+    const collar = shirt.clone()
+    collar.vertexColors = true
+    const colors = []
+    const wingTip = surface(chest, collar, 18, 12, (u, v) => {
+      const tone = 0.84 - 0.25 * u - 0.25 * v + 0.16 * sin(v * PI)
+      colors.push(tone, tone, tone)
+      return wing(u, v)
+    })
+    wingTip.geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     wire(
       chest,
-      scarf,
-      [
-        [s * 0.006, 1.502, 0.094],
-        [s * 0.066, 1.51 + 0.009 * s, 0.063],
-        [s * 0.082, 1.525 - 0.011 * s, -0.019],
-        [s * 0.046, 1.518, -0.067],
-      ],
-      0.017,
+      shirt,
+      Array.from({ length: 16 }, (_, i) => wing(0, i / 15)),
+      0.00145,
       false,
-      19,
-      14,
+      16,
+      5,
     )
+    const section = [
+      [1.202, 0.003, 0.011, 0.156, 0.154],
+      [1.264, 0.014, 0.061, 0.166, 0.155],
+      [1.329, 0.032, 0.112, 0.172, 0.145],
+      [1.387, 0.042, 0.153, 0.154, 0.11],
+      [1.396, 0.045, 0.119, 0.148, 0.116],
+      [1.411, 0.049, 0.145, 0.139, 0.101],
+      [1.463, 0.057, 0.102, 0.099, 0.068],
+      [1.501, 0.061, 0.077, 0.053, 0.023],
+      [1.508, 0.064, 0.076, -0.011, -0.023],
+      [1.499, 0.022, 0.043, -0.069, -0.084],
+      [1.492, -0.003, 0, -0.077, -0.094],
+    ]
+    const point = (u, v) => {
+      const i = Math.min(9, Math.floor(v * 10))
+      const [y, x0, x1, z0, z1] = section[i].map((a, j) => T.MathUtils.lerp(a, section[i + 1][j], v * 10 - i))
+      return [
+        s * T.MathUtils.lerp(x0, x1, u),
+        y - 0.004 * sin(u * PI),
+        T.MathUtils.lerp(z0, z1, u) + 0.012 * sin(u * PI),
+      ]
+    }
+    surface(chest, roll, 18, 40, point)
+    for (const [width, m, r] of [
+      [1, band, 0.0038],
+      [0.96, facing, 0.0014],
+      [0.033, band, 0.0022],
+    ]) {
+      const edge = Array.from({ length: 41 }, (_, i) => point(width, i / 40))
+      wire(chest, m, edge, r, false, 54, 6)
+    }
+    for (const [y, x, z] of [
+      [0.717, 0.059, 0.165],
+      [0.831, 0.063, 0.153],
+      [0.942, 0.069, 0.133],
+      [1.05, 0.07, 0.124],
+      [1.159, 0.076, 0.131],
+      [1.269, 0.092, 0.141],
+      [1.361, 0.12, 0.124],
+    ]) {
+      const button = group(chest, s * x, y, z)
+      button.rotation.y = s * x * 3.6
+      ball(button, band, 0, 0, -0.005, 0.015, 0.015, 0.007, 14)
+      ball(button, gold, 0, 0, 0, 0.0115, 0.0115, 0.005, 16)
+      ring(button, piping, 0, 0, 0.004, 0.007, 0.0011, 14)
+      ball(button, gold, 0, 0, 0.005, 0.003, 0.004, 0.0017, 9)
+    }
+    const pocket = (u, v) => [
+      s * (0.095 + u * 0.086),
+      0.895 - 0.046 * u + 0.037 * v,
+      0.136 - 0.055 * u * u + 0.005 * sin(v * PI),
+    ]
+    surface(chest, roll, 16, 6, pocket)
     wire(
       chest,
       band,
-      [
-        [s * 0.06, 1.49, 0.094],
-        [s * 0.174, 1.437, 0.104],
-        [s * 0.241, 1.402, 0.076],
-      ],
-      0.014,
-    )
-    for (const d of [-1, 1])
-      wire(
-        chest,
-        piping,
-        [
-          [s * 0.119, 1.473 + d * 0.01, 0.101],
-          [s * 0.173, 1.443 + d * 0.01, 0.115],
-          [s * 0.221, 1.416 + d * 0.01, 0.099],
-        ],
-        0.002,
-      )
-    ball(chest, gold, s * 0.206, 1.433, 0.098, 0.012, 0.012, 0.008, 12)
-    wire(
-      chest,
-      band,
-      [
-        [s * 0.107, 0.877, 0.133],
-        [s * 0.143, 0.847, 0.11],
-        [s * 0.18, 0.829, 0.073],
-      ],
-      0.008,
-    )
-    wire(
-      chest,
-      band,
-      [
-        [s * 0.004, 0.491, 0.212],
-        [s * 0.002, 0.755, 0.164],
-        [s * 0.001, 0.955, 0.139],
-        [0, 1.233, 0.149],
-      ],
+      [0, 0.25, 0.5, 0.75, 1].map((u) => pocket(u, 0.94)),
       0.003,
     )
-  }
-  for (const y of [1.268, 1.274]) {
+    const seam = [
+      [s * 0.181, 1.421, 0.032],
+      [s * 0.168, 1.379, 0.091],
+      [s * 0.151, 1.332, 0.109],
+      [s * 0.156, 1.255, 0.098],
+      [s * 0.137, 1.188, 0.095],
+    ]
+    wire(chest, band, seam, 0.0019)
     wire(
       chest,
-      band,
-      [-0.27, -0.211, -0.115, 0, 0.115, 0.211, 0.27].map((x) => [x, y, 0.178 * Math.sqrt(1 - (x / 0.283) ** 2)]),
-      0.004,
+      facing,
+      seam.map(([x, y, z]) => [x + s * 0.002, y, z - 0.002]),
+      0.0015,
     )
   }
+  wire(
+    chest,
+    band,
+    [
+      [0.04, 0.495, 0.18],
+      [0.047, 0.75, 0.162],
+      [0.049, 0.95, 0.133],
+      [0.043, 1.11, 0.132],
+      [0, 1.213, 0.145],
+    ],
+    0.0026,
+  )
+  const chain = Array.from({ length: 15 }, (_, i) => {
+    const u = i / 14,
+      x = 0.164 - 0.044 * u,
+      y = 1.391 - 0.047 * sin(PI * u) - 0.03 * u
+    return [x, y, front(x, y) + 0.011]
+  })
+  for (const [x, y, z] of [chain[0], chain[14]]) {
+    ball(chest, gold, x, y, z - 0.007, 0.008, 0.008, 0.017, 14)
+    ball(chest, band, x, y, z + 0.009, 0.0045, 0.0045, 0.002, 10)
+  }
+  wire(chest, gold, chain, 0.00165, false, 26, 6)
+  for (let i = 1; i < 14; i++) ring(chest, gold, ...chain[i], 0.004, 0.0008, 8).rotation.y = i % 2 ? 1.1 : 0.2
   yield
   combine(chest)
   combine(arms)
   yield
   const face = yield* portrait(chest, wool, band, gold)
   yield
-  papers(arms, wool)
+  papers(arms, hand, piping)
   return {
     body,
     knees: body.position.clone().setY(0.35),
@@ -390,10 +472,11 @@ export function* coachman(scene) {
       const angle = Math.atan2(eye.x - body.position.x, eye.z - body.position.z)
       body.rotation.y = angle * 0.72 + 0.037
       chest.rotation.z = -0.011 + 0.006 * sin(t * 0.87)
-      arms.rotation.z = 0.014 + 0.006 * sin(t * 0.85)
+      arms.rotation.z = chest.rotation.z
       face(t, angle * 0.28, speaking)
-      arms.rotation.x = 0.018 * T.MathUtils.smoothstep(speaking, 0.21, 1.2)
-      arms.position.y = -0.022 * T.MathUtils.smoothstep(speaking, 0.21, 1.2)
+      arms.rotation.x = 0.081 * T.MathUtils.smoothstep(speaking, 0.21, 1.2) + 0.004 * sin(t * 1.705)
+      arms.position.z = -1.38 * sin(arms.rotation.x)
+      arms.position.y = 1.38 * (1 - cos(arms.rotation.x))
       chest.scale.y = arms.scale.y = 1 + 0.0016 * sin(2.64 * t)
     },
   }
