@@ -16,12 +16,20 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   const title = area.querySelector('strong'),
     help = area.querySelector('footer'),
     focus = area.querySelector('output')
+  const scale = document.createElement('div')
+  scale.className = 'timeline'
+  scale.hidden = true
+  scale.innerHTML =
+    '<span>과거</span><span>발견 당시</span><div role="meter" aria-label="시간 위치" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
+  area.append(scale)
+  const rail = scale.lastElementChild
+  let position = -1
   const banner = {
     clock: legend([['clock', 'Q', '시계 넣기']]),
     select: legend([['mouse', 'E', '조사'], ['clock', 'Q', '시계 넣기']]),
   }
   for (const [icon, label] of [['stop', '멈추기'], ['rewind', '되감기'], ['play', '재생']])
-    banner[icon] = legend([['wheel', '← →', '시간 조절'], [icon, 'E', label], ['back', '우클릭', '돌아가기']])
+    banner[icon] = legend([['wheel', '휠 ↑↓', '시간 조절'], [icon, 'E', label], ['back', '우클릭', '돌아가기']])
   let current = ''
   const write = (el, t) => {
     if (el.textContent !== t) el.textContent = t
@@ -130,6 +138,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       lens.copy(saved)
       lens.updateMatrixWorld()
     }
+    scale.hidden = true
     id = ink.selected = ''
     observed = false
     assist = gripped = false
@@ -147,6 +156,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     doorAngle = p.door.rotation.y
     saved.copy(lens)
     id = ink.selected = key
+    scale.hidden = false
     pan.x = pan.y = 0
     lifetime = 0
     v = target = last = 1
@@ -359,6 +369,12 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       const delta = target - v
       v += clamp(delta * (1 - Math.exp(-19 * dt)), -dt * 0.91, dt * 0.91)
       if (Math.abs(v - target) < 0.0012) v = target
+      const marker = Math.round(1000 * v)
+      if (marker !== position) {
+        position = marker
+        rail.style.setProperty('--at', marker / 10 + '%')
+        rail.setAttribute('aria-valuenow', String(marker / 10))
+      }
       pose(dt)
       const beats = { K: [0.68, 0.22], G: [0.68, 0.52], D: [p.firstContact], F: [0.4, 0.122] }[id]
       if (beats.some((b) => last >= b && v < b)) {
@@ -393,7 +409,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     if (id) {
       still += dt
       title.style.opacity = String(1 - step(lifetime, 1.26, 2.06))
-      help.style.opacity = String(1 - step(still, 2.5, 3.45))
+      help.style.opacity = String(1 - 0.23 * step(still, 2.5, 3.45))
     } else {
       title.style.opacity = '1'
       help.style.opacity = '1'
