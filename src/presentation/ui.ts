@@ -1,3 +1,4 @@
+import { chapter } from './chapter'
 import './ui.css'
 export const ids = {
   pen: '만년필',
@@ -49,6 +50,7 @@ export const copy = {
     '손에 든 물건은 드래그로 돌리고 F 키로 뒤집습니다. 물건을 다시 클릭하거나 E 키로 열고 펼칩니다. 우클릭이나 Esc 키로 내려놓습니다.',
     '문서에서 원하는 문장에 마우스를 대고 휠을 올리면 그 부분이 확대됩니다. T 키로 번역을 숨기거나 다시 표시합니다. R 키로 글을 크게 읽습니다. N 키는 수첩, M 키는 소리, H 키는 화면 안내를 켜고 끕니다.',
     '펼친 신문에서 서재 삽화를 누르면 지난 사건을 떠올립니다.',
+    '성곡 세리프 © 국민대학교 · CC BY-ND',
   ],
 }
 export const reading = {
@@ -93,8 +95,9 @@ export function interfaceShell() {
  <div id="verso" class="translation"></div><div id="recto" class="translation"></div>
  </section>
  <section id="leaf" hidden><article id="book"></article></section>
- <section id="end" hidden><small>9월 14일 &nbsp; · &nbsp; 블레이크 저택</small><h2>문이 열린 동안</h2><div><button id="enterStudy">현장 조사 시작</button>　<button id="return">객실로 돌아가기</button></div></section>
+ <section id="end" hidden></section>
  <div id="veil" hidden></div>`
+  chapter(overlay)
   document.body.append(overlay)
   if (new URLSearchParams(location.search).get('hud') === '0') overlay.hidden = true
 }

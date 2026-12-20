@@ -1,0 +1,286 @@
+#end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4vh;
+  background: radial-gradient(ellipse, #1f100912, #100804b5);
+  backdrop-filter: blur(5px) saturate(0.7);
+  overflow: hidden;
+  animation: caseFade 0.32s both;
+}
+.case-leaf {
+  font-size: min(6vw, 11vh, 116px);
+  position: relative;
+  width: 12.9em;
+  height: 5.67em;
+  filter: drop-shadow(0.13em 0.26em 0.23em #0d0605ba);
+  animation: settleLeaf 0.74s 0.16s both cubic-bezier(0.21, 0.74, 0.16, 1);
+}
+.case-leaf::before,
+.case-leaf::after {
+  content: '';
+  position: absolute;
+  left: -0.25em;
+  top: -0.17em;
+  width: 1.22em;
+  height: 1.35em;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(136deg, #efe2c6 27%, #ad3524 28% 40%, #b29979 41%);
+  z-index: -1;
+}
+.case-leaf::after {
+  inset: auto -0.25em -0.17em auto;
+  rotate: 180deg;
+}
+.case-plate {
+  position: absolute;
+  inset: 0;
+  color: #281811;
+  text-shadow: none;
+  border-radius: 0.08em;
+  background:
+    linear-gradient(100deg, #b5916347, transparent 38%, #9e75402a),
+    linear-gradient(#f6e8cdde, #f1dfbedb),
+    var(--stock) center/cover,
+    #f1e6cc;
+  mask:
+    radial-gradient(circle at 0 50%, transparent 0.31em, #000 0.32em) left/51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 0.31em, #000 0.32em) right/51% 100% no-repeat;
+}
+.case-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0.07em 0.037em;
+  border-inline: 0.046em dotted #4a251893;
+}
+.case-plate::after {
+  content: '✦';
+  position: absolute;
+  top: 13%;
+  left: 46%;
+  color: #3a221b;
+  font: 0.46em Georgia;
+  text-shadow:
+    0.55em -0.3em #8a3023,
+    -1.5em 3em #9e492f;
+}
+.case-index {
+  position: absolute;
+  top: 13%;
+  left: 7%;
+  padding: 0.33em 1em;
+  font:
+    0.245em FolioKR,
+    Carriage,
+    serif;
+  letter-spacing: 0.29em;
+  background: #903426;
+  color: #ffefd2;
+}
+.case-index::before,
+.case-index::after {
+  content: '✦';
+  font-size: 0.8em;
+  margin: 0 0.45em;
+}
+.case-plate time {
+  position: absolute;
+  top: 39%;
+  left: 7%;
+  font-size: 0.302em;
+  letter-spacing: 0.13em;
+  border-bottom: 1px solid #63361d9e;
+  padding: 0 1.3em 0.43em 0;
+}
+.case-plate h2 {
+  position: absolute;
+  left: 6.6%;
+  top: 52%;
+  font: 0.78em/1.23 var(--display);
+  letter-spacing: 0.035em;
+}
+.case-plate i {
+  position: absolute;
+  left: 9%;
+  top: 75%;
+  font:
+    0.65em Scriptorium,
+    'EB Garamond',
+    serif;
+  color: #802016;
+  animation: sign 0.62s 0.64s both;
+}
+.imprint {
+  position: absolute;
+  right: 2%;
+  top: 1%;
+  width: 53%;
+  height: 98%;
+  background: var(--room) center/cover;
+  filter: grayscale(1) contrast(1.45) brightness(1.22);
+  mix-blend-mode: multiply;
+  mask: var(--wash) center/100% 100% no-repeat;
+  animation: blot 0.88s 0.29s both cubic-bezier(0.28, 0.68, 0.25, 1);
+}
+#end nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 5vw, 6rem);
+  animation: caseFade 0.35s 0.52s both;
+}
+#end button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font: clamp(16px, 1.45vw, 34px) var(--display);
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 6px #000;
+}
+#end kbd {
+  font:
+    0.79em 'EB Garamond',
+    serif;
+  color: #edc88d;
+  letter-spacing: 0.05em;
+}
+#end button:before {
+  content: '✦';
+  color: #e2c590;
+  font-size: 0.7em;
+}
+#end button:after {
+  content: '';
+  position: absolute;
+  inset: auto 4% 0;
+  height: 1px;
+  background: linear-gradient(90deg, #e6c798, transparent);
+  transform: scaleX(0);
+  transition: transform 0.23s;
+  transform-origin: left;
+}
+#end button:is(:hover, :focus-visible, .pointed):after {
+  transform: scaleX(1);
+}
+.shutter {
+  position: absolute;
+  inset: -50%;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+.shutter i {
+  position: absolute;
+  inset: 0 0 49%;
+  background: #100d0b;
+  animation: part 0.73s backwards;
+  transform: translateY(-105%);
+}
+.shutter i + i {
+  inset: 49% 0 0;
+  rotate: 180deg;
+}
+.shutter i::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1.8vh;
+  height: 2vh;
+  background: #100d0b;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 71%,
+    76% 26%,
+    89% 74%,
+    59% 44%,
+    62% 80%,
+    51% 39%,
+    38% 95%,
+    48% 42%,
+    24% 59%,
+    30% 33%,
+    0 67%
+  );
+}
+.shutter i::before {
+  content: '✦';
+  position: absolute;
+  bottom: 1.2vh;
+  left: 24%;
+  width: 23%;
+  line-height: 1px;
+  text-align: right;
+  background: currentColor;
+  color: #e4bc76;
+  height: 1px;
+}
+.shutter i + i::before {
+  color: #b7482d;
+}
+@keyframes part {
+  0% {
+    transform: translateY(-104%);
+  }
+  32%,
+  48% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-103%);
+  }
+}
+@keyframes caseFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settleLeaf {
+  from {
+    opacity: 0;
+    transform: translateY(4%) rotate(0.5deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes blot {
+  from {
+    mask-size: 2% 3%;
+    opacity: 0.1;
+  }
+}
+@keyframes sign {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .case-leaf {
+    font-size: 7vw;
+    height: 8em;
+  }
+  .imprint {
+    width: 50%;
+    opacity: 0.68;
+  }
+  .case-plate h2 {
+    font-size: 1em;
+  }
+  .case-index,
+  .case-plate time {
+    font-size: 0.4em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #end,
+  #end * {
+    animation: none;
+  }
+  .shutter {
+    display: none;
+  }
+}
