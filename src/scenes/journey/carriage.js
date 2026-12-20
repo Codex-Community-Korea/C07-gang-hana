@@ -421,8 +421,15 @@ export function carriage() {
     sun.shadow.updateMatrices(sun)
     const settle = 1 - smoothstep(t, 5.7, 9.15)
     const rise = smoothstep(t, 3.1, 9.2)
+    const focus = smoothstep(t, 6.39, 10.81)
+    camera.fov = 63 - focus * 6
     camera.position.set(0.011 * cos(t * 4) * speed, 1.269 + 0.034 * rise + 0.015 * jolt, 0.628 - 0.428 * rise)
-    camera.rotation.set(0.066 * rise + 0.009 * jolt + pitch * settle, yaw * settle, 0.005 * sin(t * 5.2) * speed, 'YXZ')
+    camera.rotation.set(
+      0.066 * rise + 0.009 * jolt + 0.018 * focus + pitch * settle,
+      yaw * settle,
+      0.005 * sin(t * 5.2) * speed,
+      'YXZ',
+    )
     for (const drop of tassels) drop.rotation.x = sin(t * 4.9) * speed * 0.0094
     for (let i = 0; i < pos.count; i++) {
       const p = (i * 0.712 + t * (0.012 + 0.016 * sin(i * 0.65) ** 4)) % 1
