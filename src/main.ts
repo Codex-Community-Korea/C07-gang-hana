@@ -10,7 +10,7 @@ renderer.toneMapping=T.ACESFilmicToneMapping
 const camera=new T.PerspectiveCamera(66,1,.015,160)
 camera.position.set(-.191,1.166,1.329)
 camera.rotation.order='YXZ'
-camera.lookAt(.66,.79,-1.7)
+camera.lookAt(.62,.785,-1.7)
 function resize(){
   renderer.setSize(innerWidth,innerHeight)
   camera.aspect=innerWidth/innerHeight
@@ -35,7 +35,7 @@ renderer.setAnimationLoop(now=>{
   last=now
   train.travel(location.search.includes('still')?0:elapsed)
   gi.update(train.sun.intensity/6.6,train.lamp.intensity>0)
-  desk.clock.seconds.rotation.y=-elapsed*Math.PI/30
+  desk.wallClock.seconds.rotation.y=desk.clock.seconds.rotation.y=-elapsed*Math.PI/30
   renderer.render(train.world,camera)
   document.getElementById('loading')?.remove()
 })

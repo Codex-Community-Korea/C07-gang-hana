@@ -96,7 +96,7 @@ export async function architecture(url:string,lighting:string,key:Finish){
       const side=Math.abs(normal[3*j])>23000
       const top=Math.abs(normal[3*j+1])>21000
       uv[2*j]=cloth?x/1.2+.5:skin?(x+z)*1.35:(side?z:x)*.74
-      uv[2*j+1]=cloth?z/2.11+.46:skin?(y-z*.45)*1.65:(top?z:y)*.9
+      uv[2*j+1]=cloth?z/2.7+.42:skin?(y-z*.45)*1.65:(top?z:y)*.9
       uv1[2*j]=packed[k+3]
       uv1[2*j+1]=packed[k+4]
       if(packed[k+3])hasLight=true
@@ -109,11 +109,11 @@ export async function architecture(url:string,lighting:string,key:Finish){
     shape.setIndex(new T.BufferAttribute(new Uint32Array(buffer,cursor,total),1))
     cursor+=4*total
     if(timber)color.multiply(new T.Color(2.15,3.15,3.42))
-    if(skin)color.multiplyScalar(1.6)
-    if(cloth)color.set(0xffffff)
+    if(skin)color.multiplyScalar(2.2)
+    if(cloth)color.set(0xc0907c)
     const mat=new T.MeshStandardMaterial({
       map:timber?wood:skin?leather:cloth?carpet:null,color,
-      metalness:metal?.77:.02,roughness:metal?.32:skin?.4:timber?.47:.76,
+      metalness:metal?.77:.02,roughness:metal?.32:skin?.31:timber?.35:.76,
       lightMap:hasLight?indirect:null,lightMapIntensity:key.gain,
       emissive:key.glow.includes(id)?new T.Color(1.5,1,.55):0
     })

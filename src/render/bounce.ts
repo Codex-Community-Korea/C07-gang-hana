@@ -53,6 +53,14 @@ export async function cabinLight(root:T.Scene){
           bounce=mix(bounce,incident,step(.0002,vLightMapUv.x)*.83);
         #endif
         irradiance += power*bounce;
+        float beam = smoothstep(2.03,2.055,cell.y - cell.x*.35);
+        float rack = step(cell.z,-1.1)*smoothstep(1.58,1.68,cell.y)*(1.-smoothstep(2.24,2.32,cell.y));
+        irradiance += vec3(10.,8.2,6.15)*beam*rack*sunlight;
+        float table=step(.12,cell.x)*step(cell.z,.8)*step(.0,cell.z)*step(.761,cell.y)*step(cell.y,.769);
+        reflectedLight.indirectSpecular+=vec3(.078,.088,.104)*table*smoothstep(.34,1.1,cell.x)*max(dir.y,0.);
+        float sweep = 1.-smoothstep(.23,.65,abs(cell.z-.64+(1.16-cell.x)*.89));
+        float depth = 1.-smoothstep(.15,1.14,1.16-cell.x);
+        reflectedLight.indirectSpecular+=vec3(.031,.026,.021)*depth*sweep;
       `)
     }
   })

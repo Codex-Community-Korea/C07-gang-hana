@@ -1,3 +1,4 @@
+import {collection} from './collection'
 import * as T from 'three'
 import {v,block,solid,place,brass,texture,type Point} from '../render/space'
 import roomImage from '../art/folio-room.webp'
@@ -16,7 +17,7 @@ export function ink(w:number,h:number,draw:(ctx:CanvasRenderingContext2D)=>void)
 const finish=(color:number,roughness=.52)=>new T.MeshStandardMaterial({color,roughness})
 const black=finish(0x211711)
 const sheet=finish(0xe2cda0)
-const porcelain=finish(0xfff5dc,.18)
+
 function disc(root:T.Object3D,mat:T.Material,center:Point,r:number,h:number,base=r){
   return solid(root,new T.CylinderGeometry(r,base,h,64),mat,center)
 }
@@ -46,7 +47,7 @@ function contact(parent:T.Object3D,w:number,h:number,at:Point){
 }
 function paperMap(image:HTMLImageElement){
   return ink(1050,1450,c=>{
-    c.fillStyle='#e1cfaa';c.fillRect(0,0,1050,1450)
+    c.fillStyle='#cabb9f';c.fillRect(0,0,1050,1450)
     c.textAlign='center';c.fillStyle='#2a1b0d'
     const centered=(s:string,size:number,y:number)=>{
       c.font='bold '+size+'px "Times New Roman"';c.fillText(s,525,y,990)
@@ -75,7 +76,7 @@ export function timekeeper(parent:T.Object3D){
   disc(body,brass,[0,0,0],.032,.011)
   ring(body,[0,.005,0],.03,.002)
   const dial=ink(768,768,c=>{
-    c.fillStyle='#fff5de';c.fillRect(0,0,768,768)
+    c.fillStyle='#fdefd5';c.fillRect(0,0,768,768)
     c.translate(384,384);c.fillStyle='#271809';c.textAlign='center'
     c.font='58px Georgia'
     const numerals='XII I II III IV V VI VII VIII IX X XI'.split(' ')
@@ -88,6 +89,7 @@ export function timekeeper(parent:T.Object3D){
   })
   const face=solid(body,new T.CircleGeometry(.029,64),new T.MeshStandardMaterial({map:dial}),[0,.0056,0])
   face.rotation.x=-Math.PI/2
+  ;(face.material as T.MeshStandardMaterial).color.set(0xafa28b)
   const hands=[-.84,1.14,3.4].map((a,i)=>{
     const pivot=place(body,new T.Group(),[0,.006+i*.00045,0])
     block(pivot,i===2?finish(0x871b15):black,[0,0,-.009],[i===2?.00042:.0014,.0003,.018+i*.006])
@@ -100,6 +102,13 @@ export function timekeeper(parent:T.Object3D){
   disc(lid,brass,[.032,0,0],.0318,.002)
   ring(lid,[.032,-.001,0],.029,.001)
   lid.rotation.z=1.93
+  const crest=print(lid,ink(512,512,c=>{
+    c.fillStyle='#b7843d';c.fillRect(0,0,512,512)
+    c.strokeStyle=c.fillStyle='#553419';c.lineWidth=4
+    for(const r of [172,185,212]){c.beginPath();c.arc(256,256,r,0,Math.PI*2);c.stroke()}
+    c.font='italic 82px Georgia';c.textAlign='center';c.fillText('EH',256,283)
+  }),.041,.041,[.032,-.0012,0])
+  crest.rotation.x=Math.PI/2
   return {body,lid,seconds:hands[2]}
 }
 
@@ -114,16 +123,17 @@ export async function furnish(world:T.Scene){
     return group
   }
   const y=.768
-  const paper=object('paper',[.58,y,.408],-.12)
-  for(let i=0;i<6;i++)block(paper,sheet,[0,.0007*i,0],[.301,.00065,.413]).rotation.y=i*.004
-  print(paper,paperMap(image.image as HTMLImageElement),.30,.412,[0,.004,0])
+  line(world,brass,[[-1.24,.944,-.323],[-1.185,.95,-.323],[-1.185,1.107,-.323],[-1.24,1.115,-.323]],.012)
+  const paper=object('paper',[.588,y+.002,.444],-.173)
+  for(let i=0;i<6;i++)block(paper,sheet,[0,.0007*i,0],[.311,.00065,.424]).rotation.y=i*.004
+  print(paper,paperMap(image.image as HTMLImageElement), .311,.424,[0,.004,0])
   contact(paper,.53,.64,[0,-.00035,0])
-  const message=object('letter',[.329,y,.318],.29)
-  block(message,sheet,[0,.001,0],[.18,.002,.113])
-  for(const side of [-1,1])line(message,finish(0x8e693e),[[.09*side,.002,-.055],[.045*side,.002,-.024],[0,.002,.009]],.00048)
-  disc(message,finish(0x97190c),[0,.004,.009],.013,.004)
-  ring(message,[0,.006,.009],.009,.00045)
-  const ticket=object('ticket',[.86,y,.612],.13)
+  const message=object('letter',[.259,y+.001,.391],-.157)
+  block(message,sheet,[0,.001,0],[.19,.002, .271])
+  for(const side of [-1,1])line(message,finish(0x8e693e),[[.095*side,.002,-.135],[.046*side,.002,-.084],[0,.002,-.04]],.00048)
+  disc(message,finish(0x97190c),[0,.004,-.04],.013,.004)
+  ring(message,[0,.006,-.04],.009,.00045)
+  const ticket=object('ticket',[.852,y,.65],-.14)
   block(ticket,sheet,[0,0,0],[.169,.001,.082])
   print(ticket,ink(700,340,c=>{
     c.fillStyle='#ddae71';c.fillRect(0,0,700,340);c.fillStyle='#41230e'
@@ -132,46 +142,41 @@ export async function furnish(world:T.Scene){
     c.font='bold 56px Georgia';c.fillText('MORROWFEN',350,180)
     c.font='30px Georgia';c.fillText('15  OCT  1894      /     No. 0027',350,267)
   }),.169,.082,[0,.0007,0])
-  const watch=object('watch',[.343,y+.006,.486],.22)
+  const watch=object('watch',[.289,.779,.476],-1.452)
   const clock=timekeeper(watch)
-  line(watch,brass,[[0,0,-.045],[.062,-.004,-.041],[.065,-.004,.018],[.077,-.004,.104],[-.015,-.004,.138]],.0015)
+  const wallClock=timekeeper(world)
+  wallClock.lid.visible=false
+  wallClock.body.position.set(.749,1.636,-1.605)
+  wallClock.body.rotation.x=Math.PI/2
+  wallClock.body.scale.setScalar(3.97)
+  wallClock.body.children[6].visible=false
+  wallClock.body.children[7].visible=false
+  const set=await collection(grain)
+  world.add(set.chain)
   contact(watch,.144,.088,[0,-.005,0])
-  const cup=object('cup',[.983,y,.464],-.18)
-  contact(cup,.25,.205,[0,0,0])
-  disc(cup,porcelain,[0,.006,0],.078,.01,.052)
-  ring(cup,[0,.011,0],.076,.0014)
-  solid(cup,new T.LatheGeometry([[.016,.011],[.022,.011],[.023,.019],[.033,.022],[.042,.032],[.049,.061],[.046,.061],[.041,.036],[.024,.021]].map(([x,y])=>new T.Vector2(x,y)),72),porcelain,[0,0,0])
-  disc(cup,finish(0x491602,.13),[0,.051,0],.045,.002)
-  ring(cup,[0,.061,0],.048,.0013)
-  line(cup,porcelain,[[.044,.052,0],[.069,.055,0],[.065,.038,0],[.039,.027,0]],.0043)
-  const pen=object('pen',[.45,y+.006,.121],.28)
-  disc(pen,black,[0,0,0],.006,.149).rotation.z=Math.PI/2
-  for(const x of [-.069,.028,.073])disc(pen,brass,[x,0,0],.0063,.004).rotation.z=Math.PI/2
-  contact(pen,.211,.039,[0,-.005,0])
-  const bag=object('bag',[-.416,.457,-1.26],.38)
-  bag.scale.set(1.14,1.11,1.06)
-  const skin=new T.MeshStandardMaterial({color:0x8b4325,map:grain,roughness:.46})
-  const trim=finish(0x36170b)
-  block(bag,skin,[0,.139,0],[.465,.276,.188],.044)
-  block(bag,skin,[0,.184,.082],[.451,.157,.04],.018)
-  contact(bag,.78,.395,[0,.019,0])
-  for(const x of [-.156,.156]){
-    block(bag,trim,[x,.139,.104],[.03,.265,.009],.003)
-    block(bag,trim,[x,.273,0],[.03,.009,.16])
-    block(bag,brass,[x,.141,.112],[.039,.046,.008],.004)
-    block(bag,trim,[x,.142,.116],[.029,.033,.004])
-    block(bag,brass,[x,.146,.118],[.004,.028,.004])
-    for(let j=0;j<5;j++)disc(bag,black,[x,.03+.014*j,.109],.002,.002).rotation.x=Math.PI/2
-  }
-  block(bag,brass,[0,.131,.11],[.071,.053,.012],.006)
-  block(bag,black,[0,.126,.117],[.006,.012,.002])
-  line(bag,trim,[[-.082,.273,0],[-.065,.333,0],[0,.348,0],[.065,.333,0],[.082,.273,0]],.013)
-  for(const x of [-.082,.082])block(bag,brass,[x,.278,0],[.036,.014,.038],.003)
-  for(const x of [-.202,.202]){
-    line(bag,trim,[[x,.025,.085],[x,.116,.097],[x,.238,.095],[x,.266,.061],[x,.265,-.06],[x,.23,-.088]],.004)
-  }
-  const plaid=object('plaid',[.44,.458,-1.25],-.53)
-  contact(plaid,.68,.56,[0,.017,0])
+  const cup=object('cup',[.976,y,.554],-.48)
+  set.saucer.position.copy(cup.position)
+  set.saucer.rotation.copy(cup.rotation)
+  world.add(set.saucer)
+  cup.add(set.cup)
+  contact(set.saucer,.255,.22,[0,0,0])
+  const pen=object('pen',[.393,.777,.151],.27)
+  set.pen.rotation.x=-Math.PI/2
+  pen.add(set.pen)
+  contact(pen,.037,.181,[0,-.009,0])
+  const bag=object('bag',[-.359,.48,-1.234],.414)
+  bag.add(set.bag)
+  const tag=print(bag,ink(512,256,c=>{
+    c.fillStyle='#bd915e';c.fillRect(0,0,512,256)
+    c.lineWidth=8;c.strokeRect(12,12,488,232)
+    c.fillStyle='#37271a';c.textAlign='center';c.font='bold 41px Georgia'
+    c.fillText('E. HAWTHORNE',256,124);c.font='24px Georgia';c.fillText('VEYRHOLT',256,177)
+  }),.121,.066,[0,.112,.132])
+  tag.rotation.x=0
+  contact(bag,.8,.46,[0,-.005,0])
+  const plaid=object('plaid',[.529,.46,-1.245],-.42)
+  contact(plaid, .68,.56,[0,.017,0])
+  plaid.scale.set(1.06,1.04,1)
   const fabric=new T.MeshStandardMaterial({map:ink(256,256,c=>{
     c.fillStyle='#a08059';c.fillRect(0,0,256,256)
     for(let i=0;i<2;i++){
@@ -183,6 +188,6 @@ export async function furnish(world:T.Scene){
       c.translate(256,0);c.rotate(Math.PI/2)
     }
   })})
-  for(let i=0;i<3;i++)block(plaid,fabric,[.012*i,.028+i*.05,0],[.441,.059,.358],.028)
-  return {pieces,clock}
+  for(let i=0;i<3;i++)block(plaid,fabric,[.013*i,.028+i*.05,.023*Math.sin(i*4)],[.441,.059,.358],.028).rotation.y=.12*Math.sin(i*3.86)
+  return {pieces,clock,set,wallClock}
 }
