@@ -6,8 +6,9 @@ import lightField from './platform.bin?url&inline'
 export function lighting(scene) {
   const data = new Uint16Array(decode(lightField).buffer)
   const texels = 64 * 64 * 4
-  const faces = Array.from({ length: 6 }, (_, i) =>
-    new T.DataTexture(data.subarray(i * texels, (i + 1) * texels), 64, 64, T.RGBAFormat, T.HalfFloatType),
+  const faces = Array.from(
+    { length: 6 },
+    (_, i) => new T.DataTexture(data.subarray(i * texels, (i + 1) * texels), 64, 64, T.RGBAFormat, T.HalfFloatType),
   )
   const environment = new T.CubeTexture(faces)
   environment.type = T.HalfFloatType
@@ -40,6 +41,11 @@ export function lighting(scene) {
     lamp.position.set(x, 2.3, -2)
     scene.add(lamp)
   }
+  const window = new T.PointLight('#ffcf96', 4.8, 4.9)
+  window.position.set(-2.04, 2.67, -2.33)
+  const skylight = new T.PointLight('#bedfff', 5.7, 4.2)
+  skylight.position.set(0.88, 2.68, -5.12)
+  scene.add(window, skylight)
   return () => {
     sun.shadow.dispose()
     grid.dispose()
