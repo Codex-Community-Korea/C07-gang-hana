@@ -102,6 +102,7 @@ export function station() {
       const resources = new Set()
       scene.traverse((o) => {
         if (o.isMesh) resources.add(o.geometry)
+        if (o.isInstancedMesh) resources.add(o)
         if (o.material) {
           resources.add(o.material)
           for (const prop of Object.values(o.material)) if (prop?.isTexture && prop !== contact) resources.add(prop)

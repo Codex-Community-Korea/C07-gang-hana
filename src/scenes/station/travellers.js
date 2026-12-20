@@ -57,7 +57,7 @@ export function travellers(scene) {
     trunk(x, 0, z, a, 1, leather)
     trunk(x, 0.429, z, a + 0.16, 0.73, hide)
   }
-  trunk(-3.37, 0.498, -1.42, 1.17, 0.68, leather)
+  trunk(-3.6, 0.498, 3.52, 1.17, 0.68, leather)
   combine(luggage)
   const waiting = group(scene)
   function passenger(x, z, angle, color, dress = false, travel = 0) {
