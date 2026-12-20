@@ -362,8 +362,12 @@ try {
       assert.equal((await read()).inquiry.hand, undefined)
     }
     await test((id) => window.audit().inquiry.time.id === id && window.audit().inquiry.time.amount === 1, id)
-    const mark = p.locator('[data-inquiry] .timeline b')
-    assert(await mark.isHidden())
+    const rail = p.locator('[data-inquiry] .timeline')
+    const mark = rail.locator('b[data-source="' + id + '"]')
+    assert(await mark.first().isHidden())
+    for (const prior of order.slice(0, i)) {
+      assert(await rail.locator('b[data-source="' + prior + '"]').first().isVisible())
+    }
     await shot(id + '1')
     if (i === 0) await metric('entry')
     if ((method + i) % 4 === 1) {
@@ -386,7 +390,13 @@ try {
     await wait(lean ? 155 : 720)
     await metric(id)
     profile[id].watch = (await read()).inquiry.time.watch
-    assert(await mark.isVisible())
+    assert.equal(await mark.count(), id === 'K' ? 2 : 1)
+    for (const dot of await mark.all()) assert(await dot.isVisible())
+    if (!simulate) {
+      const point = await mark.first().boundingBox()
+      await p.mouse.move(point.x + point.width / 2, point.y + point.height / 2)
+      await test(() => !!document.querySelector('[data-inquiry]').shadowRoot.querySelector('.timeline b.hover'))
+    }
     await shot(id + '0')
     assert((await read()).seenEvidence.includes(id), id)
     if (method === 0) await key('Escape', 330)

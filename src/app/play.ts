@@ -146,6 +146,13 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     if (walk.active) {
+      if (inquiry.time.assist && !inquiry.time.grip && !paused) {
+        if (px < 0) centrePointer()
+        px = locked() ? clamp(px + e.movementX, 0, innerWidth) : e.clientX
+        py = locked() ? clamp(py + e.movementY, 0, innerHeight) : e.clientY
+        inquiry.time.hover(px, py)
+        if (py > innerHeight * 0.82) return
+      }
       if (
         !inquiry.busy &&
         !lesson.guided &&
@@ -1199,6 +1206,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
   canvas.onpointerdown = (e) => {
     if (e.button !== 0 || (inquiry.busy && state !== 'station') || paused || meeting || openingFolio || folio) return
     if (walk.active || state === 'station') {
+      if (!locked() && inquiry.time.selected) inquiry.time.hover(e.clientX, e.clientY)
       if (inquiry.time.active && inquiry.time.down()) {
         if (!locked()) canvas.setPointerCapture(e.pointerId)
         return
@@ -1252,7 +1260,10 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       py = e.clientY
       return
     }
-    if (!freeLook) moveTo(e.clientX, e.clientY)
+    if (!freeLook) {
+      if (inquiry.time.selected) inquiry.time.hover(e.clientX, e.clientY)
+      moveTo(e.clientX, e.clientY)
+    }
   }
   function moveTo(a: number, b: number) {
     let dx = a - px,
@@ -1666,7 +1677,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       (state !== 'room' && !walk.active) ||
       following() ||
       !el('leaf').hidden
-    const virtual = locked() && browsing() && !returning
+    const virtual = locked() && (browsing() || inquiry.time.assist) && !returning
     pointerOverlay.hidden = !virtual
     if (virtual) {
       if (px < 0) centrePointer()

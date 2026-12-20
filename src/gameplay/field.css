@@ -392,6 +392,7 @@ figure small {
   border-right: 1px solid #f8dfab;
 }
 .timeline b {
+  z-index: 2;
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -401,6 +402,21 @@ figure small {
   background: radial-gradient(circle at 38% 30%, #ff7458, #ba2116 44%, #7c0f07);
   box-shadow: 0 0 0 1px #ffcf94, 0 0 7px #6b100a;
   animation: stain 380ms ease-out;
+}
+.timeline b.hover {
+  box-shadow: 0 0 0 2px #ffe2b2, 0 0 10px #ff9e56;
+}
+.timeline b.hover::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: 50%;
+  bottom: 1.45em;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 500;
+  color: #ffefcf;
+  padding: .3em 1.25em;
+  background: linear-gradient(90deg, transparent, #130908ed 16% 84%, transparent);
 }
 @keyframes stain {
   from { scale: 1.9; opacity: 0.2; }

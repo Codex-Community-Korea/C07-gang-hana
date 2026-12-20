@@ -24,10 +24,42 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     '<span>과거</span><span>발견 당시</span><div role="meter" aria-label="시간 위치" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
   area.append(scale)
   const rail = scale.lastElementChild
-  const discovery = document.createElement('b')
-  const noticed = new Set()
+  const discoveries = [
+    ['K', events.strike, '칼로 찌름'],
+    ['F', events.stain, '안경테에 피가 튐'],
+    ['G', events.impact, '안경이 떨어짐'],
+    ['D', events.open, '서재 문이 열리기 시작함'],
+    ['K', events.withdraw, '칼을 뽑음'],
+  ].map(([source, at, label]) => {
+    const dot = document.createElement('b')
+    dot.hidden = true
+    dot.dataset.source = source
+    dot.setAttribute('aria-label', label)
+    dot.style.left = at * 100 + '%'
+    rail.append(dot)
+    return { source, at, dot }
+  })
+  let hovered, bookmark = 1
+  function hover(x, y) {
+    let next
+    if (id && y > innerHeight * 0.84) {
+      const box = rail.getBoundingClientRect()
+      let best = 16
+      for (const event of discoveries) {
+        if (event.dot.hidden) continue
+        const distance = Math.hypot(x - box.left - event.at * box.width, y - box.top)
+        if (distance < best) {
+          next = event
+          best = distance
+        }
+      }
+    }
+    if (hovered === next) return
+    hovered?.dot.classList.remove('hover')
+    hovered = next
+    hovered?.dot.classList.add('hover')
+  }
   let spoken = false
-  rail.append(discovery)
   let position = -1
   const banner = {
     clock: legend([['clock', 'Q', '시계 넣기']]),
@@ -121,6 +153,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   }
   function lower(immediate = false) {
     if (id) release()
+    bookmark = 1
     if (on && !immediate) snd.sound('watch')
     if (on) snd.fade(0.02)
     on = false
@@ -144,6 +177,8 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       lens.copy(saved)
       lens.updateMatrixWorld()
     }
+    bookmark = v > 0 && v < 1 ? v : 1
+    hover(-1, -1)
     scale.hidden = true
     id = ink.selected = ''
     observed = false
@@ -164,11 +199,9 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
     id = ink.selected = key
     scale.hidden = false
     spoken = false
-    discovery.hidden = !noticed.has(key)
-    discovery.style.left = passages[key][0] * 100 + '%'
     pan.x = pan.y = 0
     lifetime = 0
-    v = target = last = 1
+    v = target = last = bookmark
     run = 0
     direction = -1
     assist = true
@@ -280,6 +313,10 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   }
   function down() {
     if (!id || gripped) return false
+    if (hovered) {
+      adjust(hovered.at)
+      return true
+    }
     windX = windY = 0
     origin = v
     beforeGrip = run
@@ -386,10 +423,14 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       }
       if (on && ink.amount > 0.61 && v < passages[id][0] && !spoken) {
         spoken = true
-        if (!noticed.has(id)) fx.foley('write')
-        noticed.add(id)
         if (!snd.muted) ctx.narrator.say(94 + ids.indexOf(id))
-        discovery.hidden = false
+      }
+      if (on && ink.amount > 0.61) {
+        for (const event of discoveries) {
+          if (event.source !== id || !event.dot.hidden || v > event.at) continue
+          event.dot.hidden = false
+          fx.foley('write')
+        }
       }
       pose(dt)
       const beats = { K: [events.withdraw, events.strike], G: [events.contact, events.impact], D: [events.contact], F: [events.impact, events.stain] }[id]
@@ -444,6 +485,7 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
   }
   return {
     warmup,
+    hover,
     select,
     click,
     key,
