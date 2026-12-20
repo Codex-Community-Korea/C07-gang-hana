@@ -2,6 +2,7 @@ import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
 import { leaf, frontispiece, heading, option } from './print'
+import { evening } from './evening'
 import './title.css'
 
 export function titleScreen(renderer, img) {
@@ -11,7 +12,9 @@ export function titleScreen(renderer, img) {
   const left = leaf(img, true), base = leaf(img, false), right = paint(W, H)
   frontispiece(left)
   heading(base)
-  const { scene, camera, book, pose, back, dispose } = makeScene(renderer, img, left, right)
+  const desk = makeScene(renderer, img, left, right)
+  const { scene, camera, book, pose, back, dispose } = desk
+  const lighting = evening(desk)
   const events = new AbortController()
   const listen = (node, name, fn) => node.addEventListener(name, fn, { signal: events.signal })
   const rows = [[start, 403], [full, 486]]
@@ -40,18 +43,18 @@ export function titleScreen(renderer, img) {
       width: (b.x-a.x)*50 + '%', height: (a.y-b.y)*50 + '%',
     })
   }
-  function draw() {
-    if (!dirty) return
+  function draw(now) {
+    if (!lighting(now, dirty)) return
     dirty = false
     const aspect = innerWidth / innerHeight
     pose(1, 0, aspect)
     camera.fov = 31
     const portrait = aspect < 1.03
-    const height = portrait ? Math.max(750, 600/aspect) : Math.max(838, 1190/aspect)
+    const height = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
     const d = height / (2*Math.tan(camera.fov*Math.PI/360))
     const x = portrait ? 251 : 0
     camera.position.set(x+70, -d*0.53, d*0.848)
-    camera.lookAt(x, 42, -14)
+    camera.lookAt(x, 67, -14)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     for (const [button,y] of rows) align(button,y)

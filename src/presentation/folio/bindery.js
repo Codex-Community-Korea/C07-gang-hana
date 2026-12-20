@@ -872,5 +872,6 @@ export function makeScene(renderer, img, left, right) {
     env.dispose()
     key.shadow.dispose()
   }
-  return { scene, camera, ruler, counter, tools, book, fold, front: insert, back, materials, pose, dispose }
+  return { scene, camera, ruler, counter, tools, book, fold, front: insert, back, materials, pose, dispose,
+    lights: { key, lamp, edge } }
 }

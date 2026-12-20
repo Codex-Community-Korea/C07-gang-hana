@@ -154,7 +154,7 @@ async function begin() {
   function draw(now: number) {
     if (title) {
       clock.last = now
-      if (game.onTitle) return title.draw()
+      if (game.onTitle) return title.draw(now)
       title.dispose()
       title = null
     }
