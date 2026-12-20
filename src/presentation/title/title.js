@@ -2,12 +2,13 @@ import * as T from 'three'
 import { makeScene, W, H } from '../folio/bindery'
 import { paint } from '../folio/materials'
 import { folioAudio } from '../folio/sound'
-import { leaf, frontispiece, heading, option, departure } from './print'
+import { leaf, frontispiece, heading, option, westbound } from './print'
 import { preferencesPage, setting } from './settings'
 import { evening } from './evening'
 import { railway } from './railway'
 import { watch } from './watch'
 import { study } from './reflections'
+import { departure } from './departure'
 import './title.css'
 
 export function titleScreen(renderer, img) {
@@ -17,18 +18,18 @@ export function titleScreen(renderer, img) {
   const veil = document.getElementById('veil')
   let base, prefs, audio
   const left = paint(W, H), home = leaf(img, false), right = paint(W, H)
-  const reverse = leaf(img, true)
-  frontispiece(reverse)
   const printed = leaf(img, true)
-  frontispiece(printed, true)
+  frontispiece(printed)
+  const reverse = paint(W,H)
+  reverse.drawImage(printed.canvas,0,0,W,H)
   left.drawImage(printed.canvas,0,0,W,H)
-  let shown = printed
   heading(home)
   const desk = makeScene(renderer, img, left, right, study())
   const { scene, camera, book, pose, fold, back, dispose } = desk
   const folded = paint(W,H)
   folded.drawImage(printed.canvas,0,0,W,H)
   const unfold = railway(book,img), wind = watch(book,img,folded)
+  const leave = departure(book,img,reverse)
   const lighting = evening(desk)
   const events = new AbortController()
   const listen = (node, name, fn, capture = false) =>
@@ -57,7 +58,7 @@ export function titleScreen(renderer, img) {
   function print() {
     if (departing) {
       right.drawImage(leaf(img,false).canvas,0,0,W,H)
-      departure(right)
+      westbound(right)
       back.redraw()
       return
     }
@@ -166,8 +167,8 @@ export function titleScreen(renderer, img) {
   function frame(aspect) {
     const portrait = aspect < 1.03
     const far = portrait ? Math.max(750, 600/aspect) : Math.max(916, 1230/aspect)
-    const f = departing ? smooth(page,.32,1) : 0
-    const lift = departing ? Math.sin(page*Math.PI) : 0
+    const f = departing ? smooth(page,.64,1) : 0
+    const lift = departing ? Math.sin(f*Math.PI) : 0
     const close = Math.max(380,390/aspect)
     const height = T.MathUtils.lerp(far, close, f) + 105*lift
     const wide = 1-smooth(approach,0,1)
@@ -197,29 +198,22 @@ export function titleScreen(renderer, img) {
       dirty = true
     }
     if (moving) {
-      const step = reduced.matches ? 1 : dt / (departing ? 1.05 : 1.25)
+      const step = reduced.matches ? 1 : dt / (departing ? 2.16 : 1.25)
       page = target ? Math.min(1, page+step) : Math.max(0, page-step)
-      if (departing) veil.style.opacity = String(smooth(page,.69,1))
+      if (departing) veil.style.opacity = String(smooth(page,.83,1))
       else if (target === page) reveal()
     }
     if (dirty || moving) {
       const aspect = innerWidth / innerHeight
-      const flip = smooth(page,0,departing ? .84 : .55)
+      const flip = smooth(page,0,departing ? .35 : .55)
       pose(1, flip, aspect)
-      if (moving) {
-        const side = departing && flip === 1 ? reverse : printed
-        if (side !== shown) {
-          left.drawImage(side.canvas,0,0,W,H)
-          desk.front.redraw()
-          shown = side
-        }
-      }
+      if (departing) leave(flip,smooth(page,.35,.62))
       frame(aspect)
       if (page === target) for (const { el, y } of current()) align(el,y)
       dirty = false
     }
     wind(departing ? 0 : smooth(page,.55,1), reduced.matches ? 0 : now*.001)
-    unfold(smooth(approach,.3,.94)*(1-smooth(page,0,.36)), reduced.matches ? 0 : now*.001, page < .48)
+    unfold(smooth(approach,.3,.94)*(1-smooth(page,0,departing ? .22 : .36)), reduced.matches ? 0 : now*.001, page < (departing ? .3 : .48))
     const tone = renderer.toneMapping
     renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(null)

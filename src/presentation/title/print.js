@@ -1,6 +1,5 @@
 import { W, H } from '../folio/bindery'
 import { paint, paper, text, line, ellipse } from '../folio/materials'
-import { sketch, panorama } from '../folio/journey'
 
 const ink = '#211c19', wine = '#802321', gold = '#81562f'
 const mid = W / 2
@@ -53,12 +52,7 @@ export function device(c, y) {
   }
 }
 
-export function frontispiece(c, theatre = false) {
-  if (!theatre) {
-    text(c, 'VESPER  RAIL', mid, 99, 17, wine, 'center', 'Caslon', 3)
-    panorama(c, 69, 395, 370)
-    sketch(c, 'watch', mid, 236, 2.45)
-  }
+export function frontispiece(c) {
   text(c, 'E. Hawthorne', mid, 490, 48, ink, 'center', 'Scriptorium')
   text(c, 'PRIVATE  INQUIRIES', mid, 522, 13, gold, 'center', 'Caslon', 3)
 }
@@ -70,11 +64,10 @@ export function heading(c) {
   device(c, 330)
 }
 
-export function departure(c) {
+export function westbound(c) {
   text(c, 'VESPER  RAIL', mid, 110, 18, wine, 'center', 'Caslon', 4)
-  text(c, '종착역까지', mid, 202, 42, ink, 'center', 'FolioKR', 4)
-  device(c, 243)
-  sketch(c, 'ticket', mid, 354, 3.13)
+  text(c, '종착역까지', mid, 189, 42, ink, 'center', 'FolioKR', 4)
+  device(c, 221)
   text(c, 'Westbound', mid, 527, 54, ink, 'center', 'Scriptorium')
 }
 
