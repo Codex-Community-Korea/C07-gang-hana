@@ -26,44 +26,30 @@ import { cameras, configureLens, registerShots } from './views'
 import { unavailable, openDisplay } from './display'
 interfaceShell()
 const { renderer, cnv, camera } = openDisplay()
-const textures = new Promise<void>((resolve, reject) => {
-  T.DefaultLoadingManager.onLoad = () => resolve()
-  T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
-})
-const { atlas, plaid, bench } = cabin()
-const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
-setLandscape(scene)
-const recall = memory()
-const travel = route()
-travel(0, 0)
-const sun = lightTrain(scene)
 async function begin() {
   const params = new URLSearchParams(location.search)
   const showTitle = !['cam', 'lab', 'timeline'].some((key) => params.has(key)) && params.get('hud') !== '0'
-  const [paperStock, lighting] = await Promise.all([
-    showTitle ? stock().catch(() => null) : null,
-    interiors().catch(() => null),
-    textures, loadPrint(), lightField(), localVisibility(props),
-  ])
+  const lightingData = interiors().catch(() => null)
+  const [paperStock] = await Promise.all([showTitle ? stock().catch(() => null) : null, loadPrint()])
   let title = paperStock && titleScreen(renderer, paperStock)
-  if (title) {
-    title.draw(performance.now())
-    renderer.setAnimationLoop(title.draw)
-  }
+  const opening = title?.prepare()
+  const textures = new Promise<void>((resolve, reject) => {
+    T.DefaultLoadingManager.onLoad = () => resolve()
+    T.DefaultLoadingManager.onError = () => reject(Error('An environment texture could not be loaded'))
+  })
+  const { atlas, plaid, bench } = cabin()
+  const props = { ...baggage(), ...desk(), ...pocket(), ...fountain() }
+  setLandscape(scene)
+  const recall = memory()
+  const travel = route()
+  travel(0, 0)
+  const sun = lightTrain(scene)
+  const [lighting] = await Promise.all([lightingData, textures, lightField(), localVisibility(props)])
   props.lamp.userData.bake = true
-  await atlas.apply(room)
-  await recall.mount()
+  await Promise.all([atlas.apply(room), recall.mount()])
   const setView = configureLens(camera)
   setView(cameras.hero)
   globals.bounce.value = 1.56
-  window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyG' || e.repeat) return
-    if (game.inStudy) {
-      recall.reflected.value = recall.reflected.value ? 0 : 11.8
-      return
-    }
-    globals.bounce.value = globals.bounce.value ? 0 : defaults.bounce
-  })
   if (lighting) {
     scene.environment = lighting.train
     scene.environmentIntensity = .85
@@ -75,7 +61,16 @@ async function begin() {
   if (new URLSearchParams(location.search).has('cam')) travel(0, 0, 5.67)
   const cushion = fitCushion(bench, props.bag)
   const world = { walk: recall.walk, study: recall, cushion, ...props, ...paper, plaid, door }
+  await opening
   const game = play(camera, world)
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyG' || e.repeat) return
+    if (game.inStudy) {
+      recall.reflected.value = recall.reflected.value ? 0 : 11.8
+      return
+    }
+    globals.bounce.value = globals.bounce.value ? 0 : defaults.bounce
+  })
   const clock = new Clock(performance.now())
   registerShots(
     setView,
@@ -86,7 +81,13 @@ async function begin() {
   const reflectors = reflections(camera)
   const render = film(renderer, camera, sun)
   const step = frameLoop(renderer, camera, world, game, travel, render)
-  title?.ready(game.preferences)
+  if (title) {
+    title.ready(game.preferences)
+    title.draw(performance.now())
+    requestAnimationFrame(() => {
+      if (title) render.prepare()
+    })
+  }
   clock.last = performance.now()
   if (new URLSearchParams(location.search).has('audit')) {
     ;(window as any).studyPose = () => [

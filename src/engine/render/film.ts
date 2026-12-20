@@ -244,11 +244,11 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
   let quad = new T.Mesh(new T.PlaneGeometry(2, 2), bright)
   quad.frustumCulled = false
   pass.add(quad)
-  return (
+  function render(
     eye = 0,
     other?: { study: T.Scene; key: T.DirectionalLight; lens: T.PerspectiveCamera },
     fade = 0,
-  ) => {
+  ) {
     const dw = r.domElement.width,
       dh = r.domElement.height
     const density = Math.min(1.36, Math.max(1, Math.sqrt(3950000 / (dw * dh))))
@@ -300,4 +300,19 @@ export function film(r: T.WebGLRenderer, cam: T.PerspectiveCamera, sun: T.Direct
     r.setRenderTarget(null)
     r.render(pass, ortho)
   }
+  render.prepare = () => {
+    const previous = r.getRenderTarget()
+    r.setRenderTarget(target)
+    try {
+      r.compile(scene, cam)
+      const effects = new T.Group()
+      for (const material of [bright, contactPass, finish, aa]) {
+        effects.add(new T.Mesh(quad.geometry, material))
+      }
+      r.compile(effects, ortho, pass)
+    } finally {
+      r.setRenderTarget(previous)
+    }
+  }
+  return render
 }

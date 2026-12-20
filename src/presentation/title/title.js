@@ -51,7 +51,6 @@ export function titleScreen(renderer, img) {
   const options = []
   const controls = [...menu]
   const current = () => target ? options : menu
-  splash.classList.add('desk')
   right.drawImage(home.canvas, 0, 0, W, H)
   option(right, start.textContent, 430, false, 24)
 
@@ -109,6 +108,7 @@ export function titleScreen(renderer, img) {
       listen(row.el, event, () => { if (page === target) print() })
   }
   function ready(preferences) {
+    splash.classList.add('desk')
     prefs = preferences
     const pageStock = preferencesPage(img, prefs, !full.hidden)
     base = pageStock.base
@@ -223,6 +223,20 @@ export function titleScreen(renderer, img) {
   return {
     draw,
     ready,
+    prepare() {
+      pose(1,0,innerWidth/innerHeight)
+      const objects = new T.Group()
+      scene.traverseVisible(o=>{
+        if (o.material) objects.children.push(o)
+      })
+      const tone = renderer.toneMapping
+      renderer.toneMapping = T.NoToneMapping
+      try {
+        return renderer.compileAsync(objects,camera,scene)
+      } finally {
+        renderer.toneMapping = tone
+      }
+    },
     get departing() {
       return departing && page < 1
     },
