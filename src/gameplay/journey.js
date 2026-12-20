@@ -21,8 +21,8 @@ export function journey(ctx, modal, enterCorridor) {
   const { snd, keys, narrator } = ctx
   const sound = (id) => snd.sound(id)
   modal.innerHTML =
-    '<section id="journey"><h1>VESTIGE</h1><i></i><div class="callout"></div><p role="status"></p><b></b></section>'
-  const [title, sight, hit, subtitle, fade] = modal.firstElementChild.children
+    '<section id="journey"><h1>VESTIGE</h1><i></i><div class="callout"></div><p role="status"></p><b></b><div class="epilogue" role="status" hidden>서막 끝</div></section>'
+  const [title, sight, hit, subtitle, fade, epilogue] = modal.firstElementChild.children
   let stage = 'corridor',
     elapsed = 0,
     sceneTime = 0,
@@ -81,6 +81,8 @@ export function journey(ctx, modal, enterCorridor) {
     speechTime -= dt
     if (speechTime <= 0 && subtitle.textContent) say('')
     walking = !!scene.step(sceneTime, dt, keys)
+    const hideEnding = !scene.atEpilogue || !!subtitle.textContent
+    if (epilogue.hidden !== hideEnding) epilogue.hidden = hideEnding
     let cover = 0
     if (stage === 'corridor') {
       cover = Math.max(1 - smoothstep(elapsed, 0, 0.54), smoothstep(scene.exit, 0.88, 1.41))

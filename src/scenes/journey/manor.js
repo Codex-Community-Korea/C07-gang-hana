@@ -275,6 +275,9 @@ export function manor({ sound = () => {}, say = () => {} } = {}) {
     target,
     act,
     back,
+    get atEpilogue() {
+      return mode === 'compare' && progress === 1
+    },
     get pointer() {
       return mode === 'open' || mode === 'lift' || mode === 'compare' || mode === 'zoom'
         ? [cursor[0] * innerWidth, cursor[1] * innerHeight]
