@@ -1,9 +1,9 @@
-import { likeness, portrait, tailoring, parasol } from './crowd'
+import { likeness, portrait, tailoring, parasol, sleeve, trousers, packClothes, reticule } from './crowd'
 import { finish as cover, patina } from './finishes'
 import { strap as binding, tan, canvas, flat, cross, ring, PI } from '../../engine/geometry/kit'
 import { wool } from '../train/textiles'
 import * as T from 'three'
-import { ball, box, combine, cylinder, group, lathe, rod, shadow, wire } from '../../engine/geometry/kit'
+import { ball, box, combine, cylinder, group, shadow, wire } from '../../engine/geometry/kit'
 
 const finish = (color, specular = 0x161314) => new T.MeshPhongMaterial({ color, specular, shininess: 24 })
 
@@ -13,7 +13,14 @@ export function* travellers(scene) {
     strap = cover(binding, '#563026', 0.44),
     brass = patina('#d9a05a', 0.74, 0.77, 0.002),
     dark = finish('#191c21'),
+    linen = finish('#e7d5b5'),
     head = likeness(),
+    trim = new T.MeshPhongMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      specular: 0x101010,
+      shininess: 26,
+    }),
     seal = finish('#752d23')
   const label = canvas(384, 214, (c) => {
     c.fillStyle = '#dac48c'
@@ -131,45 +138,25 @@ export function* travellers(scene) {
     root.rotation.y = angle
     const base = group(root)
     const torso = group(base)
-    const profile = dress
-      ? [
-          [0.306, 0.067],
-          [0.313, 0.15],
-          [0.225, 0.612],
-          [0.132, 1.079],
-          [0.18, 1.312],
-          [0.183, 1.377],
-          [0.083, 1.46],
-        ]
-      : [
-          [0.204, 0.478],
-          [0.221, 0.58],
-          [0.161, 1.024],
-          [0.216, 1.362],
-          [0.195, 1.411],
-          [0.109, 1.493],
-        ]
-    lathe(torso, coat, 0, 0, 0, profile, 12).scale.z = 0.82
-    cylinder(torso, dark, 0, 1.477, 0, 0.066, 0.131, 0.081, 10)
-    const watch = portrait(root, index, dress, coat, head, hair, dark, seal, brass)
-    tailoring(torso, coat, index % 2 === 0 ? dark : seal, brass, dress)
+    const watch = portrait(root, index, dress, coat, head, hair, dark, seal, brass, trim)
+    tailoring(torso, coat, index % 2 === 0 || index === 1 ? dark : seal, brass, dress, index, linen)
     const limbs = []
     for (const s of [-1, 1]) {
       const leg = group(base, 0.086 * s, 0.82, 0),
-        arm = group(base, 0.181 * s, 1.348, 0)
-      rod(leg, dark, [0, 0, 0], [0, -0.754, 0], 0.066, 8)
-      ball(leg, dark, 0, -0.758, 0.053, 0.064, 0.055, 0.123, 9)
-      rod(arm, coat, [0, 0, 0], [s * 0.051, -0.308, -0.025], 0.064, 8)
-      rod(arm, coat, [s * 0.051, -0.308, -0.025], [s * 0.067, -0.534, 0.073], 0.055, 8)
-      ball(arm, dark, s * 0.067, -0.581, 0.092, 0.037, 0.075, 0.044, 9)
-      ball(arm, coat, s * 0.051, -0.308, -0.025, 0.064, 0.066, 0.062, 9)
-      rod(arm, dark, [s * 0.065, -0.477, 0.048], [s * 0.067, -0.531, 0.072], 0.057, 9)
+        arm = group(base, (dress ? 0.154 : 0.181) * s, 1.348, 0)
+
+      const pose = s === -1 ? (index === 0 ? 1 : index === 3 ? 2 : 0) : 0
+      trousers(leg, dark)
+      sleeve(arm, s, coat, dark, brass, pose, linen)
       if (!travel) {
-        arm.rotation.x = s * 0.114 + 0.126 * Math.sin(index * 3.856)
+        arm.rotation.x = pose ? 0 : dress ? -0.042 : s * 0.099 + 0.11 * Math.sin(index * 3.856)
         leg.rotation.y = s * 0.18
         leg.position.z = s * 0.03
       }
-      if (s === 1 && dress && !travel) parasol(arm, dark, brass)
+      if (s === 1 && dress && !travel) {
+        if (index === 2) reticule(arm, leather, brass)
+        else parasol(arm, dark, brass)
+      }
       if (!dress && s === 1 && index % 3 !== 0) {
         box(arm, leather, s * 0.112, -0.814, 0.079, 0.163, 0.318, 0.51, 0.019, 1)
         box(arm, strap, s * 0.112, -0.665, 0.079, 0.167, 0.031, 0.513)
@@ -189,39 +176,51 @@ export function* travellers(scene) {
         )
       }
       if (travel) {
-        combine(leg)
-        combine(arm)
+        packClothes(leg, trim)
+        packClothes(arm, trim)
       }
       limbs.push({ s, leg, arm })
     }
     shadow(root, 0, 0.009, 0, 1.5, 1.19, 0.77)
     root.scale.setScalar((dress ? 0.93 : 0.992) + 0.037 * Math.cos(index * 1.33))
-    if (travel) combine(torso)
+    if (travel) packClothes(torso, trim)
     if (!travel) {
-      combine(base)
-      return watch
+      packClothes(base, trim)
+
+      return (t) => {
+        watch(t)
+        const phase = t * 0.94 + index * 1.94
+        const sway = 0.013 * Math.sin(phase) + 0.007 * Math.sin(phase * 1.74)
+        root.rotation.y = angle + sway
+        root.rotation.z = 0.005 * Math.cos(phase * 0.67)
+        base.scale.y = 1 + 0.0018 * Math.cos(phase * 2.17)
+      }
     }
     return (t) => {
       watch(t)
       const progress = (t * Math.abs(travel) + (travel > 0 ? 12 : Math.abs(z) - 6)) % 56
       const back = progress > 28
-      const stride = progress * 5.1
+      const stride = progress * ((Math.PI * (dress ? 100 : 90)) / 56)
       root.rotation.y = angle + Math.PI * smoothTurn(progress)
       root.position.z = (travel > 0 ? -34 : -6) + (back ? 56 - progress : progress) * Math.sign(travel)
       for (const { s, leg, arm } of limbs) {
-        leg.rotation.x = s * 0.313 * Math.sin(stride)
-        arm.rotation.x = -s * 0.164 * Math.sin(stride)
+        leg.rotation.x = s * (dress ? 0.204 : 0.281) * Math.sin(stride)
+        leg.position.y = 0.814 - 0.026 * Math.sin(stride) ** 2 + 0.029 * Math.max(0, -s * Math.cos(stride))
+        arm.rotation.x = -s * (s > 0 ? 0.107 : 0.195) * Math.sin(stride - 0.17)
       }
-      torso.position.y = 0.015 * Math.sin(2 * stride)
+      base.rotation.y = 0.032 * Math.cos(stride)
+      root.rotation.z = 0.013 * Math.sin(stride)
+      torso.position.y = 0.011 * Math.cos(2 * stride)
+      torso.rotation.x = dress ? 0.032 * Math.cos(stride) : 0.012 * Math.cos(stride)
     }
   }
   const smoothTurn = (t) => T.MathUtils.smoothstep(t, 27.5, 28.5) + T.MathUtils.smoothstep(t, 55, 56)
   const walkers = []
   const people = [
-    [-2.17, -8.42, 1.08, '#453e3d'],
-    [-1.46, -7.72, -1.86, '#8f5040', true],
-    [2.19, -10.35, 2.53, '#354f4a', true],
-    [1.17, -10.26, 1.14, '#675344'],
+    [-2.17, -8.42, 0.79, '#45413c'],
+    [-1.46, -7.72, -2.43, '#995948', true],
+    [2.036, -10.217, -1.173, '#354f4a', true],
+    [1.046, -10.26, 1.31, '#675344'],
     [1.84, -18.53, 1.51, '#354043'],
     [-1.78, -23.9, 0.31, '#283233'],
     [-2.82, -7, Math.PI, '#363e48', false, -0.89],
