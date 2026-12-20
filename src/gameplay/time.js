@@ -425,9 +425,10 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
         spoken = true
         if (!snd.muted) ctx.narrator.say(94 + ids.indexOf(id))
       }
-      if (on && ink.amount > 0.61) {
+      if (on) {
         for (const event of discoveries) {
-          if (event.source !== id || !event.dot.hidden || v > event.at) continue
+          if (event.source !== id || !event.dot.hidden) continue
+          if (event.at < Math.min(last, v) || event.at > Math.max(last, v)) continue
           event.dot.hidden = false
           fx.foley('write')
         }
@@ -501,6 +502,9 @@ export function temporal(ctx, root, tray, timepiece, record, fx, findTarget, pin
       gripped = false
     },
     wheel,
+    get overEvent() {
+      return !!hovered
+    },
     get selected() {
       return id
     },

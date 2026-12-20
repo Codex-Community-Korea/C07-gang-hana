@@ -146,7 +146,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       return
     }
     if (walk.active) {
-      if (inquiry.time.assist && !inquiry.time.grip && !paused) {
+      if (inquiry.time.selected && !inquiry.time.grip && !paused) {
         if (px < 0) centrePointer()
         px = locked() ? clamp(px + e.movementX, 0, innerWidth) : e.clientX
         py = locked() ? clamp(py + e.movementY, 0, innerHeight) : e.clientY
@@ -1678,7 +1678,8 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       (state !== 'room' && !walk.active) ||
       following() ||
       !el('leaf').hidden
-    const virtual = locked() && (browsing() || inquiry.time.assist) && !returning
+    const timelineCursor = inquiry.time.selected && (inquiry.time.assist || py > innerHeight * 0.82)
+    const virtual = ((locked() && browsing()) || (following() && timelineCursor)) && !returning && !paused
     pointerOverlay.hidden = !virtual
     if (virtual) {
       if (px < 0) centrePointer()
@@ -1690,7 +1691,7 @@ export function play(cam: T.PerspectiveCamera, obj: World) {
       pointed = target
       pointed?.classList.add('pointed')
     }
-    if (virtual) pointerOverlay.classList.toggle('hot', !!target)
+    if (virtual) pointerOverlay.classList.toggle('hot', !!target || inquiry.time.overEvent)
     let movedDistance = 0
     if (id && !walk.active) lift(dt, t)
     if (takingBag) {

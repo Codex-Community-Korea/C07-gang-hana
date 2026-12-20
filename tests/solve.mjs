@@ -402,12 +402,32 @@ try {
     profile[id].watch = (await read()).inquiry.time.watch
     assert.equal(await mark.count(), id === 'K' ? 2 : 1)
     for (const dot of await mark.all()) assert(await dot.isVisible())
-    if (!simulate) {
-      const point = await mark.first().boundingBox()
-      await p.mouse.move(point.x + point.width / 2, point.y + point.height / 2)
-      await test(() => !!document.querySelector('[data-inquiry]').shadowRoot.querySelector('.timeline b.hover'))
+    async function hoverEvent(dot) {
+      const box = await dot.boundingBox()
+      const x = box.x + box.width / 2, y = box.y + box.height / 2
+      if (simulate) {
+        await p.evaluate(([x, y]) => {
+          const cursor = new DOMMatrix(document.querySelector('#pointer').style.transform)
+          document.dispatchEvent(new MouseEvent('mousemove', { movementX: x - cursor.e, movementY: y - cursor.f }))
+        }, [x, y])
+      } else await p.mouse.move(x, y)
+      assert(await dot.evaluate((el) => el.classList.contains('hover') &&
+        getComputedStyle(el, '::after').content.includes(el.getAttribute('aria-label'))))
     }
+    await hoverEvent(mark.first())
     await shot(id + '0')
+    if (i > 0 && i === order.length - 1) {
+      const other = rail.locator('b[data-source="' + order[0] + '"]').first()
+      await hoverEvent(other)
+      const at = await other.evaluate((el) => parseFloat(el.style.left) / 100)
+      await p.mouse.down()
+      await p.mouse.up()
+      await test((t) => Math.abs(window.audit().inquiry.time.v - t) < 0.0001, at)
+      const time = (await read()).inquiry.time
+      assert.equal(time.id, id)
+      assert.equal(time.run, 0)
+      await shot('sharedTime')
+    }
     assert((await read()).seenEvidence.includes(id), id)
     if (method === 0) await key('Escape', 330)
     else await key('q', 570)
