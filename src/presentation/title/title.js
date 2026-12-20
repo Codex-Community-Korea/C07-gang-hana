@@ -82,9 +82,9 @@ export function titleScreen(renderer, img) {
     hold = 0
     focus = departing ? 1 : approach
     focusAfterTurn = keyboard
-    for (const { el } of controls) el.hidden = true
     if (to) fold.use(right.canvas, departing ? reverse.canvas : folded.canvas)
     target = to
+    for (const { el } of controls) el.hidden = true
     if (to) print()
     audio.foley('turn')
   }
